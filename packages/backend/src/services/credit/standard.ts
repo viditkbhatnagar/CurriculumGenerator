@@ -191,7 +191,13 @@ export function resolveStandard(input: Partial<CreditSelection>): CreditStandard
     contactShareRange,
     contactSource: shares.source,
     onlineShare,
-    onlineShareRange: delivery.onlineShareRange,
+    // The band always includes the default: UK blended with visa students defaults to 20% (inside
+    // UKVI's no-approval limit), below the 21-40% band, and every module flagged its own default
+    // (found in the live run of 30 November 2026).
+    onlineShareRange: [
+      Math.min(delivery.onlineShareRange[0], onlineShare),
+      Math.max(delivery.onlineShareRange[1], onlineShare),
+    ],
     liveHoursPerOnlineCredit: delivery.liveHoursPerOnlineCredit,
     liveShareOfContact: delivery.liveShareOfContact,
     deliverySource: delivery.source,

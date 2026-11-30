@@ -190,6 +190,18 @@ describe('acceptance: customisation and alerts', () => {
     expect(a.source?.url).toMatch(/Student_Sponsor_Guidance/);
   });
 
+  it("a module at the standard's own defaults raises no alert (UK blended with visa students)", () => {
+    const std = resolveStandard({
+      system: 'uk_credits',
+      programmeType: 'bachelor',
+      deliveryMode: 'blended',
+      internationalStudents: true,
+    });
+    const modules = applyCreditDefaults(mods(4), 60, std);
+    expect(modules[0].onlineSharePercent).toBe(20);
+    expect(checkCompliance({ modules, programmeCredits: 60, standard: std })).toEqual([]);
+  });
+
   it('Hungary: fewer than 200 contact hours a semester warns, citing the Act', () => {
     const hu = resolveStandard({
       system: 'ects',
@@ -290,4 +302,40 @@ describe('acceptance: delivery mode change', () => {
       deliveryChangePlan(edited, online, { replaceEdited: true }).modules[0].onlineSharePercent
     ).toBe(80);
   });
+});
+
+describe('defaults pass their own checks', () => {
+  const systems = ['uk_credits', 'ects', 'us_semester'] as const;
+  const types = [
+    'certificate',
+    'associate',
+    'bachelor',
+    'master',
+    'executive',
+    'apprenticeship',
+  ] as const;
+  const modes = ['in_person', 'blended', 'online'] as const;
+  for (const system of systems)
+    for (const programmeType of types)
+      for (const deliveryMode of modes)
+        for (const internationalStudents of [false, true]) {
+          it(`${system} ${programmeType} ${deliveryMode}${internationalStudents ? ' visa' : ''}`, () => {
+            const std = resolveStandard({
+              system,
+              programmeType,
+              deliveryMode,
+              internationalStudents,
+              usTerm: 'semester',
+            });
+            const credits = system === 'us_semester' ? 12 : 60;
+            const modules = applyCreditDefaults(mods(4), credits, std);
+            // Visa limits are a property of the mode itself (online is barred for UK visa students).
+            const alerts = checkCompliance({
+              modules,
+              programmeCredits: credits,
+              standard: std,
+            }).filter((a) => a.check !== 'visaLimits');
+            expect(alerts.map((a) => a.message)).toEqual([]);
+          });
+        }
 });
