@@ -30,6 +30,7 @@ import BloomVerbPicker from './BloomVerbPicker';
 import StepVersionHistory from './StepVersionHistory';
 import StaleStepNotice, { explainStepFailure } from './StaleStepNotice';
 import ModuleBlueprintPanel from './ModuleBlueprintPanel';
+import CreditCompliancePanel from './credit/CreditCompliancePanel';
 import ModuleCountControl from './ModuleCountControl';
 import { downloadFile } from '@/lib/download';
 import FastMovingBadge from './FastMovingBadge';
@@ -84,6 +85,10 @@ function ModuleEditModal({
   const [contactHours, setContactHours] = useState(module.contactHours || 0);
   const [selfStudyHours, setSelfStudyHours] = useState(independentHoursOf(module));
   const [credits, setCredits] = useState(module.credits || 0);
+  const [onlineShare, setOnlineShare] = useState<number | ''>(
+    (module as any).onlineSharePercent ?? ''
+  );
+  const [liveHours, setLiveHours] = useState<number | ''>((module as any).liveHours ?? '');
   const [year, setYear] = useState<number>(levelInfo?.year ?? 1);
   const [level, setLevel] = useState<number>(levelInfo?.level ?? 4);
 
@@ -95,6 +100,9 @@ function ModuleEditModal({
       contactHours,
       selfStudyHours,
       credits,
+      // Sent only when set: the delivery defaults the credit system gives (services/credit).
+      ...(onlineShare !== '' ? { onlineSharePercent: Number(onlineShare) } : {}),
+      ...(liveHours !== '' ? { liveHours: Number(liveHours) } : {}),
       // Sent only when changed: setting either marks the level as the author's own.
       ...(levelInfo && (year !== levelInfo.year || level !== levelInfo.level)
         ? { year, level }
@@ -225,6 +233,49 @@ function ModuleEditModal({
               onChange={(e) => setCredits(parseInt(e.target.value) || 0)}
               className="w-full px-4 py-3 bg-white border border-teal-300 rounded-lg text-teal-800 focus:outline-none focus:border-teal-500"
             />
+            <p className="mt-1 text-xs text-teal-500">
+              Whole numbers only. After saving, the other hours are rebalanced and checked against
+              the credit system; see Credits and study hours above the modules.
+            </p>
+          </div>
+
+          {/* Delivery (credit system defaults, Logan Pacey's spec, 25 November 2026) */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="module-online-share"
+                className="block text-sm font-medium text-teal-700 mb-2"
+              >
+                Online share (%)
+              </label>
+              <input
+                id="module-online-share"
+                type="number"
+                min={0}
+                max={100}
+                value={onlineShare}
+                onChange={(e) =>
+                  setOnlineShare(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                className="w-full px-4 py-3 bg-white border border-teal-300 rounded-lg text-teal-800 focus:outline-none focus:border-teal-500"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="module-live-hours"
+                className="block text-sm font-medium text-teal-700 mb-2"
+              >
+                Live (synchronous) hours
+              </label>
+              <input
+                id="module-live-hours"
+                type="number"
+                min={0}
+                value={liveHours}
+                onChange={(e) => setLiveHours(e.target.value === '' ? '' : Number(e.target.value))}
+                className="w-full px-4 py-3 bg-white border border-teal-300 rounded-lg text-teal-800 focus:outline-none focus:border-teal-500"
+              />
+            </div>
           </div>
         </div>
 
@@ -1827,6 +1878,18 @@ export default function Step4View({ workflow, onComplete, onRefresh, onOpenCanva
           />
         </div>
       )}
+
+      {/* Credits and hours against the confirmed credit system (services/credit). */}
+      <CreditCompliancePanel
+        workflowId={workflow._id}
+        modules={((workflow.step4?.modules || []) as any[]).map((m) => ({
+          id: m.id,
+          code: m.code || m.moduleCode,
+          lastCreditEdit: m.lastCreditEdit,
+        }))}
+        refreshKey={(workflow as any).updatedAt}
+        onChanged={onRefresh}
+      />
 
       {!hasStep4Data && !isCurrentlyGenerating ? (
         // Generation Form

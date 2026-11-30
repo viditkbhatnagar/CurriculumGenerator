@@ -37,6 +37,7 @@ import {
   MIN_PROGRAMME_LEVEL,
 } from '@/lib/programmeLevel';
 import StepDownloadButton from './StepDownloadButton';
+import CreditSystemPanel from './credit/CreditSystemPanel';
 
 interface Props {
   workflow: CurriculumWorkflow;
@@ -1134,6 +1135,14 @@ export default function Step1Form({ workflow, onComplete, onRefresh }: Props) {
 
         {/* ============================================================ */}
         {workflow.step1 && <Step1GeneratedPanel step1={workflow.step1} />}
+        {/* Credit system (Logan Pacey's spec, 25 November 2026): Step 4 waits for it. */}
+        {workflow.step1 && (
+          <CreditSystemPanel
+            workflowId={workflow._id}
+            refreshKey={(workflow as any).updatedAt}
+            onSaved={onRefresh}
+          />
+        )}
 
         {editedSinceGeneration && (
           <div
