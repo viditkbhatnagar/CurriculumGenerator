@@ -100,6 +100,10 @@ import { isStepDone, recordStepApproved } from '../services/stepGating';
 import { stepRunStatus } from '../services/stepRunStatus';
 import { retryNotice } from '../services/stepRetry';
 import { requirePreviousApproval } from '../middleware/approvalGate';
+import { requireCreditSystem } from './creditRoutes';
+import { complianceOf, standardOf, creditConfirmedAt } from '../services/credit/programme';
+import { matchPattern, rebalanceModule, EDITABLE_FIELDS } from '../services/credit/modules';
+import { recomputeStep4Totals } from '../services/credit/step4Totals';
 import {
   findSpecialisation,
   forSpecialisation,
@@ -172,6 +176,8 @@ for (let step = 2; step <= 13; step += 1) {
   router.post(`/:id/step${step}`, validateJWT, loadUser, requirePreviousApproval(step));
 }
 router.put('/:id/step14', validateJWT, loadUser, requirePreviousApproval(14));
+// Step 4 also waits for a confirmed credit system (routes/creditRoutes).
+router.post('/:id/step4', validateJWT, loadUser, requireCreditSystem);
 
 /**
  * Ensure every Step 3 PLO carries a sequential "PLO{n}" code. SME-added PLOs
@@ -2435,13 +2441,41 @@ router.put(
         levelFields = edit.fields;
       }
 
+      // Hours and credits go through the credit standard (services/credit): the changed values
+      // are kept, the rest rebalanced, and the old values kept for undo.
+      const creditEdit: Record<string, unknown> = {};
+      for (const f of EDITABLE_FIELDS) {
+        if (plainUpdates[f] !== undefined) {
+          creditEdit[f] = plainUpdates[f];
+          delete plainUpdates[f];
+        }
+      }
+      if (plainUpdates.independentHours !== undefined && creditEdit.selfStudyHours === undefined) {
+        creditEdit.selfStudyHours = plainUpdates.independentHours;
+      }
+      delete plainUpdates.independentHours;
+      delete plainUpdates.creditEdits;
+      delete plainUpdates.lastCreditEdit;
       Object.assign(module, plainUpdates, levelFields || {});
+      if (Object.keys(creditEdit).length) {
+        const current: any = (module as any).toObject ? (module as any).toObject() : module;
+        const before = Object.fromEntries(
+          [...EDITABLE_FIELDS, 'independentHours', 'creditEdits'].map((f) => [f, current[f]])
+        );
+        const next = rebalanceModule(current, creditEdit as any, standardOf(workflow.step1));
+        const changedAny = EDITABLE_FIELDS.some((f) => next[f] !== current[f]);
+        if (changedAny) {
+          Object.assign(module, next, { lastCreditEdit: { before, at: new Date().toISOString() } });
+        }
+      }
       // Independent hours are stored under two names: the screens write `selfStudyHours`, and
       // generation and some readers use `independentHours` first. An edit that set only one
       // left the other stale, so the screen showed the new figure while Step 12 and the
       // exports kept the old one. Whichever the client sent, both now hold it.
-      const editedIndependent =
-        moduleUpdates.selfStudyHours !== undefined
+      // (Hours edits went through the rebalance above, which keeps both names in step.)
+      const editedIndependent = Object.keys(creditEdit).length
+        ? undefined
+        : moduleUpdates.selfStudyHours !== undefined
           ? moduleUpdates.selfStudyHours
           : moduleUpdates.independentHours;
       if (editedIndependent !== undefined) {
@@ -2456,11 +2490,15 @@ router.put(
       }
 
       // Recalculate hours integrity
-      const totalModuleHours = workflow.step4.modules.reduce(
-        (sum: number, m: any) => sum + (m.totalHours || 0),
-        0
-      );
-      workflow.step4.hoursIntegrity = totalModuleHours === workflow.step4.totalProgramHours;
+      if (creditConfirmedAt(workflow.step1)) {
+        recomputeStep4Totals(workflow);
+      } else {
+        const totalModuleHours = workflow.step4.modules.reduce(
+          (sum: number, m: any) => sum + (m.totalHours || 0),
+          0
+        );
+        workflow.step4.hoursIntegrity = totalModuleHours === workflow.step4.totalProgramHours;
+      }
 
       // If title changed, propagate to all downstream steps that snapshotted it
       const titleChanged = moduleUpdates.title !== undefined && moduleUpdates.title !== oldTitle;
@@ -2541,6 +2579,15 @@ router.put(
         // Lets the frontend offer "regenerate lesson plans" when title/description changed
         // and lesson plans already exist for this module
         lessonPlansStale: titleChanged && hasStep10Plans,
+        // The pattern the module's split now matches, and the alerts it raises (services/credit).
+        credit: creditConfirmedAt(workflow.step1)
+          ? {
+              pattern: matchPattern(module as any, standardOf(workflow.step1)),
+              alerts: complianceOf(workflow).filter(
+                (a) => a.moduleId === moduleId || a.moduleId === null
+              ),
+            }
+          : null,
         message: 'Module updated successfully',
       });
     } catch (error) {
@@ -3002,7 +3049,20 @@ router.post('/:id/step4/approve', validateJWT, loadUser, async (req: Request, re
       return res.status(404).json({ success: false, error: 'Workflow or Step 4 not found' });
     }
 
-    if (!workflow.step4.hoursIntegrity) {
+    // With a confirmed credit system the credit rules decide (services/credit): only whole
+    // credits and module credits adding up to the programme total block; hours that differ from
+    // the standard are a warning faculty can keep with a reason. Without one, the old check.
+    if (creditConfirmedAt(workflow.step1)) {
+      const blocking = complianceOf(workflow).filter((a) => a.blocking);
+      if (blocking.length) {
+        return res.status(400).json({
+          success: false,
+          code: 'CREDIT_RULES',
+          error: `Step 4 cannot be approved yet: ${blocking[0].message}${blocking.length > 1 ? ` (and ${blocking.length - 1} more)` : ''}`,
+          problems: blocking.map((a) => a.message),
+        });
+      }
+    } else if (!workflow.step4.hoursIntegrity) {
       return res.status(400).json({
         success: false,
         error: 'Module hours must equal total program hours before approval',

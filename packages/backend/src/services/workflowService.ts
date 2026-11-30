@@ -46,7 +46,15 @@ import {
   jobTaskPromptLines,
   tidyStep2Output,
 } from './competencyFramework';
-import { CREDIT_MULTIPLIERS, creditsForHours, hoursPerCredit } from '../utils/credits';
+import { CREDIT_MULTIPLIERS, creditsForHours } from '../utils/credits';
+import { applyCreditDefaults } from './credit/modules';
+import { deliveryKindOf, systemIdOf } from './credit/standard';
+import {
+  creditConfirmedAt,
+  creditFrameworkFor,
+  programmeCreditsOf,
+  standardOf,
+} from './credit/programme';
 import {
   caseLengthValid,
   caseLevelFor,
@@ -420,6 +428,9 @@ class WorkflowService {
     }
     const step1Complete = completenessScore >= 70 && !generationError;
 
+    // The credit-system panel's choices (services/credit), read before Step 1 is rewritten.
+    const previousFramework: any = (workflow.step1 as any)?.creditFramework;
+
     // Store step data (with v2.2 structured format)
     workflow.step1 = {
       programTitle: input.programTitle || '',
@@ -465,6 +476,20 @@ class WorkflowService {
       completenessScore,
       validatedAt: new Date(),
     };
+
+    // The panel's selection and confirmation survive a Step 1 re-run while the credit system is
+    // the same, and the framework is recomputed from that standard rather than the fixed
+    // multipliers (Logan Pacey's credit-system spec, 25 November 2026).
+    const keptSelection = previousFramework?.selection;
+    if (keptSelection && systemIdOf(keptSelection.system) === systemIdOf(normalizedCreditSystem)) {
+      const { creditFramework } = creditFrameworkFor(
+        (workflow.step1 as any).creditFramework,
+        { ...keptSelection, deliveryMode: deliveryKindOf(input.deliveryMode) },
+        Number(input.credits) || Number(previousFramework.credits) || 60
+      );
+      (creditFramework as any).confirmedAt = previousFramework.confirmedAt || null;
+      (workflow.step1 as any).creditFramework = creditFramework;
+    }
 
     // Update progress
     let step1Progress = workflow.stepProgress.find((p) => p.step === 1);
@@ -1942,7 +1967,17 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
 
     const step1: any = workflow.step1;
     // Year, level and position for every module (services/moduleLevels); `phase` mirrors position.
-    const modules: any[] = withModuleLevels<any>(generated, step1);
+    const leveled: any[] = withModuleLevels<any>(generated, step1);
+    // The confirmed credit standard (services/credit): an uploaded structure keeps its own credits
+    // and hours and gains the delivery defaults; an outline the model proposed gets equal whole
+    // credits and hours from the standard.
+    const uploaded = blueprint.length > 0;
+    const modules: any[] = creditConfirmedAt(step1)
+      ? applyCreditDefaults(leveled, programmeCreditsOf(step1), standardOf(step1), {
+          keepCredits: uploaded,
+          keepHours: uploaded,
+        })
+      : leveled;
     const totalContactHours = modules.reduce((s, m) => s + (m.contactHours || 0), 0);
     const totalIndependentHours = modules.reduce((s, m) => s + (m.independentHours || 0), 0);
     const totalHours = totalContactHours + totalIndependentHours;
@@ -2326,6 +2361,18 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
       seenModuleIds.add(id);
     });
 
+    // Credits and hours come from the confirmed credit standard, not from the model (Logan
+    // Pacey's credit-system spec, 25 November 2026): equal whole credits, hours from the hours
+    // per credit, one contact split for the programme, and the delivery mode's online share.
+    if (creditConfirmedAt(workflow.step1)) {
+      const withDefaults = applyCreditDefaults(
+        modules,
+        programmeCreditsOf(workflow.step1),
+        standardOf(workflow.step1)
+      );
+      modules.splice(0, modules.length, ...withDefaults);
+    }
+
     // Calculate hours totals
     const totalModuleHours = modules.reduce((sum: number, m: any) => sum + (m.totalHours || 0), 0);
 
@@ -2573,7 +2620,7 @@ Create exactly ${suggestedModules} MODULES with the following structure:
    - credits: ${
      step1.creditFramework?.system === 'non_credit'
        ? 'omit (the programme is not credit-bearing)'
-       : `totalHours / ${hoursPerCredit(step1.creditFramework?.system)} (${step1.creditFramework?.system || 'uk_credits'} credits)`
+       : `totalHours / ${standardOf(step1).hoursPerCredit} (${step1.creditFramework?.system || 'uk_credits'} credits)`
    }
 
    VERIFY: the module totalHours sum to exactly ${totalHours}, and the contactHours to exactly ${contactHours}

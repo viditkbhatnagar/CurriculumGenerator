@@ -38,6 +38,7 @@ import newWorkflowRoutes from './routes/newWorkflowRoutes';
 import workflowRoutes from './routes/workflowRoutes';
 import bookIngestionRoutes from './routes/bookIngestionRoutes';
 import courseImportRoutes from './routes/courseImportRoutes';
+import creditRoutes from './routes/creditRoutes';
 import archiveRoutes from './routes/archiveRoutes';
 import fileRoutes from './routes/fileRoutes';
 import folderRoutes from './routes/folderRoutes';
@@ -257,6 +258,7 @@ app.use('/api/v2', newWorkflowRoutes);
 app.use('/api/v3/workflow', workflowRoutes);
 app.use('/api/v3/workflow', bookIngestionRoutes);
 app.use('/api/v3/workflow', courseImportRoutes);
+app.use('/api/v3/workflow', creditRoutes);
 
 // Step 7 Streaming routes (SSE) - For real-time assessment generation
 app.use('/api/v3/workflow', step7StreamRoutes);

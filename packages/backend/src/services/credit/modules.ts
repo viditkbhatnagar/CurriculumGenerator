@@ -82,7 +82,14 @@ export function applyCreditDefaults<T extends CreditModule>(
   modules: T[],
   programmeCredits: number,
   standard: CreditStandard,
-  { keepCredits = false }: { keepCredits?: boolean } = {}
+  {
+    keepCredits = false,
+    keepHours = false,
+  }: {
+    keepCredits?: boolean;
+    /** An uploaded structure states its own hours: only the delivery defaults are filled in. */
+    keepHours?: boolean;
+  } = {}
 ): T[] {
   const nonCredit = standard.selection.system === 'non_credit';
   const shares = equalCredits(programmeCredits, modules.length);
@@ -94,6 +101,16 @@ export function applyCreditDefaults<T extends CreditModule>(
     const d = moduleDefaults(credits, standard);
     const out: any = { ...m };
     out.credits = credits;
+    if (keepHours && num(m.totalHours)) {
+      const contact = num(m.contactHours) ?? d.contactHours;
+      if (!edited.has('onlineSharePercent') && m.onlineSharePercent === undefined) {
+        out.onlineSharePercent = d.onlineSharePercent;
+      }
+      if (!edited.has('liveHours') && m.liveHours === undefined) {
+        out.liveHours = defaultLiveHours(credits, contact, standard.onlineShare, standard);
+      }
+      return out as T;
+    }
     for (const field of [
       'totalHours',
       'contactHours',

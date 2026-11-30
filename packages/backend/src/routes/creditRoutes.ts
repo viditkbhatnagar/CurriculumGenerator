@@ -1,0 +1,378 @@
+/**
+ * The credit-system panel (Step 1) and Step 4's compliance alerts (Logan Pacey's developer spec,
+ * 25 November 2026; services/credit).
+ *
+ *   GET    /:id/credit-system                     selection, standard, countries, alerts
+ *   PUT    /:id/credit-system                     save (and confirm) a selection
+ *   POST   /:id/credit-system/replace-edited      replace hand-edited values with the new mode's defaults
+ *   POST   /:id/step4/credit-fix                  apply an alert's suggested fix
+ *   POST   /:id/step4/credit-override             keep a value, with a reason
+ *   DELETE /:id/step4/credit-override             withdraw an override
+ *   POST   /:id/step4/module/:moduleId/credit-undo undo the last hours/credits edit
+ */
+import { Router, Request, Response } from 'express';
+import { isValidObjectId } from 'mongoose';
+import { validateJWT, loadUser } from '../middleware/auth';
+import { CurriculumWorkflow } from '../models/CurriculumWorkflow';
+import { loggingService } from '../services/loggingService';
+import { snapshotStep } from '../services/stepVersionService';
+import { COUNTRIES, SYSTEMS, US_TERMS } from '../services/credit/rulesData';
+import { normaliseSelection, resolveStandard, standardDiff } from '../services/credit/standard';
+import {
+  applyCreditDefaults,
+  deliveryChangePlan,
+  matchPattern,
+  moduleDefaults,
+} from '../services/credit/modules';
+import {
+  complianceOf,
+  creditConfirmedAt,
+  creditFrameworkFor,
+  programmeCreditsOf,
+  selectionOf,
+  standardOf,
+  step1DeliveryMode,
+} from '../services/credit/programme';
+import { recomputeStep4Totals } from '../services/credit/step4Totals';
+
+const router = Router();
+
+const MIN_REASON = 5;
+
+const fail = (res: Response, status: number, error: string, extra: object = {}) =>
+  res.status(status).json({ success: false, error, ...extra });
+
+async function load(id: string) {
+  if (!isValidObjectId(id)) return null;
+  return CurriculumWorkflow.findById(id);
+}
+
+/** The pattern each module's split matches, for the Step 4 cards. */
+function patternsOf(workflow: any) {
+  const standard = standardOf(workflow.step1);
+  return Object.fromEntries(
+    (workflow.step4?.modules || []).map((m: any) => [m.id, matchPattern(m, standard)])
+  );
+}
+
+function view(workflow: any) {
+  const standard = standardOf(workflow.step1);
+  return {
+    selection: standard.selection,
+    confirmedAt: creditConfirmedAt(workflow.step1),
+    credits: programmeCreditsOf(workflow.step1),
+    standard,
+    alerts: complianceOf(workflow),
+    patterns: patternsOf(workflow),
+  };
+}
+
+router.get('/:id/credit-system', validateJWT, loadUser, async (req: Request, res: Response) => {
+  try {
+    const workflow: any = await load(req.params.id);
+    if (!workflow) return fail(res, 404, 'Workflow not found');
+    res.json({
+      success: true,
+      data: {
+        ...view(workflow),
+        options: {
+          systems: Object.entries(SYSTEMS).map(([id, s]) => ({ id, label: s.label })),
+          usTerms: Object.entries(US_TERMS).map(([id, t]) => ({
+            id,
+            label: t.label,
+            hoursPerCredit: t.hoursPerCredit,
+          })),
+          countries: COUNTRIES.map((c) => ({
+            system: c.system,
+            code: c.code,
+            name: c.name,
+            hoursPerCredit: c.hoursPerCredit,
+            range: c.range,
+            gap: c.gaps[0] || null,
+          })),
+        },
+      },
+    });
+  } catch (error) {
+    loggingService.error('Error reading credit system', { error });
+    fail(res, 500, 'Failed to read the credit system');
+  }
+});
+
+router.put('/:id/credit-system', validateJWT, loadUser, async (req: Request, res: Response) => {
+  try {
+    const workflow: any = await load(req.params.id);
+    if (!workflow) return fail(res, 404, 'Workflow not found');
+    if (!workflow.step1) return fail(res, 400, 'Complete Step 1 before choosing the credit system');
+
+    const before = standardOf(workflow.step1);
+    const selection = normaliseSelection({ ...before.selection, ...(req.body?.selection || {}) });
+    const oldCredits = programmeCreditsOf(workflow.step1);
+    const requested = Number(req.body?.credits);
+    const credits =
+      selection.system === 'non_credit'
+        ? 0
+        : Number.isFinite(requested) && requested > 0
+          ? requested
+          : oldCredits || 60;
+    if (selection.system !== 'non_credit' && !Number.isInteger(credits)) {
+      return fail(res, 400, 'Programme credits must be a whole number');
+    }
+
+    await snapshotStep(req.params.id, 1);
+    const { standard, creditFramework } = creditFrameworkFor(
+      workflow.step1.creditFramework,
+      selection,
+      credits
+    );
+    const changed =
+      JSON.stringify(before.selection) !== JSON.stringify(standard.selection) ||
+      credits !== oldCredits;
+    const previousConfirmation = creditConfirmedAt(workflow.step1);
+    creditFramework.confirmedAt = req.body?.confirm
+      ? new Date().toISOString()
+      : changed
+        ? null
+        : previousConfirmation;
+    workflow.step1.creditFramework = creditFramework;
+    workflow.step1.delivery = {
+      ...(workflow.step1.delivery || {}),
+      mode: step1DeliveryMode(selection.deliveryMode, workflow.step1.delivery?.mode),
+    };
+    workflow.markModified('step1');
+
+    const diff = standardDiff(before, standard);
+    if (credits !== oldCredits && oldCredits)
+      diff.push(`Programme credits: ${oldCredits} → ${credits}`);
+
+    // Step 4 follows: hours re-set to the new standard where faculty did not edit them, and a
+    // delivery-mode change re-sets online share and live hours, asking first about edited ones.
+    let conflicts: any[] = [];
+    const modules = workflow.step4?.modules;
+    if (Array.isArray(modules) && modules.length && changed) {
+      await snapshotStep(req.params.id, 4);
+      let next = applyCreditDefaults(modules, credits, standard, {
+        keepCredits: !!workflow.step4.followedBlueprint,
+      });
+      if (before.selection.deliveryMode !== standard.selection.deliveryMode) {
+        const plan = deliveryChangePlan(next, standard);
+        next = plan.modules;
+        conflicts = plan.conflicts;
+      }
+      const moved = next.filter(
+        (m: any, i: number) =>
+          m.totalHours !== modules[i].totalHours ||
+          m.contactHours !== modules[i].contactHours ||
+          m.onlineSharePercent !== modules[i].onlineSharePercent ||
+          m.credits !== modules[i].credits
+      ).length;
+      if (moved)
+        diff.push(`Step 4: ${moved} module${moved === 1 ? '' : 's'} re-set to the new defaults`);
+      workflow.step4.modules = next;
+      recomputeStep4Totals(workflow);
+      workflow.markModified('step4');
+    }
+
+    await workflow.save();
+    res.json({ success: true, data: { ...view(workflow), diff, conflicts } });
+  } catch (error) {
+    loggingService.error('Error saving credit system', { error });
+    fail(res, 500, 'Failed to save the credit system');
+  }
+});
+
+router.post(
+  '/:id/credit-system/replace-edited',
+  validateJWT,
+  loadUser,
+  async (req: Request, res: Response) => {
+    try {
+      const workflow: any = await load(req.params.id);
+      if (!workflow?.step4?.modules) return fail(res, 404, 'Step 4 not found');
+      const picks: Array<{ moduleId: string; field: string }> = Array.isArray(req.body?.conflicts)
+        ? req.body.conflicts
+        : [];
+      const standard = standardOf(workflow.step1);
+      await snapshotStep(req.params.id, 4);
+      workflow.step4.modules = workflow.step4.modules.map((m: any) => {
+        const fields = picks.filter((p) => p.moduleId === m.id).map((p) => p.field);
+        if (!fields.length) return m;
+        const d: any = moduleDefaults(Number(m.credits) || 0, standard);
+        const out = { ...m };
+        for (const f of fields) if (f === 'onlineSharePercent' || f === 'liveHours') out[f] = d[f];
+        out.creditEdits = (m.creditEdits || []).filter((f: string) => !fields.includes(f));
+        return out;
+      });
+      workflow.markModified('step4');
+      await workflow.save();
+      res.json({ success: true, data: view(workflow) });
+    } catch (error) {
+      loggingService.error('Error replacing edited values', { error });
+      fail(res, 500, 'Failed to apply the new defaults');
+    }
+  }
+);
+
+router.post('/:id/step4/credit-fix', validateJWT, loadUser, async (req: Request, res: Response) => {
+  try {
+    const workflow: any = await load(req.params.id);
+    if (!workflow?.step4?.modules) return fail(res, 404, 'Step 4 not found');
+    const alert = complianceOf(workflow).find((a) => a.key === req.body?.key);
+    if (!alert) return fail(res, 409, 'That alert no longer applies; the page will refresh');
+    const fix = alert.fixes[Number(req.body?.fix) || 0];
+    if (!fix) return fail(res, 400, 'That alert offers no fix');
+
+    const standard = standardOf(workflow.step1);
+    await snapshotStep(req.params.id, 4);
+    workflow.step4.modules = workflow.step4.modules.map((m: any) => {
+      if (fix.credits && fix.credits[m.id] !== undefined) {
+        const credits = fix.credits[m.id];
+        const d = moduleDefaults(credits, standard);
+        const edited = new Set(m.creditEdits || []);
+        return {
+          ...m,
+          credits,
+          totalHours: edited.has('totalHours') ? m.totalHours : d.totalHours,
+          contactHours: edited.has('contactHours') ? m.contactHours : d.contactHours,
+          selfStudyHours:
+            edited.has('totalHours') || edited.has('contactHours')
+              ? m.selfStudyHours
+              : d.selfStudyHours,
+          independentHours:
+            edited.has('totalHours') || edited.has('contactHours')
+              ? m.independentHours
+              : d.selfStudyHours,
+        };
+      }
+      if (fix.moduleId !== m.id || !fix.patch) return m;
+      // A credit fix keeps the module's hours (the hours are what faculty changed); an hours or
+      // contact fix moves self-study with it.
+      const out: any = { ...m, ...fix.patch };
+      if (fix.patch.totalHours !== undefined || fix.patch.contactHours !== undefined) {
+        out.selfStudyHours = Math.max(0, (out.totalHours || 0) - (out.contactHours || 0));
+      }
+      out.independentHours = out.selfStudyHours ?? out.independentHours;
+      return out;
+    });
+    recomputeStep4Totals(workflow);
+    workflow.markModified('step4');
+    await workflow.save();
+    res.json({ success: true, data: view(workflow) });
+  } catch (error) {
+    loggingService.error('Error applying a credit fix', { error });
+    fail(res, 500, 'Failed to apply the fix');
+  }
+});
+
+router.post(
+  '/:id/step4/credit-override',
+  validateJWT,
+  loadUser,
+  async (req: Request, res: Response) => {
+    try {
+      const workflow: any = await load(req.params.id);
+      if (!workflow?.step4?.modules) return fail(res, 404, 'Step 4 not found');
+      const key = String(req.body?.key || '');
+      const reason = String(req.body?.reason || '').trim();
+      const alert = complianceOf(workflow).find((a) => a.key === key);
+      if (!alert) return fail(res, 409, 'That alert no longer applies; the page will refresh');
+      if (alert.blocking) {
+        return fail(
+          res,
+          400,
+          'Whole credits and the programme total must be fixed; they cannot be kept with a reason'
+        );
+      }
+      if (reason.length < MIN_REASON) return fail(res, 400, 'Give a reason for keeping this value');
+      const user = (req as any).user;
+      const others = (workflow.step4.creditOverrides || []).filter((o: any) => o.key !== key);
+      workflow.step4.creditOverrides = [
+        ...others,
+        {
+          key,
+          reason: reason.slice(0, 1000),
+          by: user?.email || user?.name || user?.id,
+          at: new Date().toISOString(),
+          message: alert.message,
+        },
+      ];
+      workflow.markModified('step4');
+      await workflow.save();
+      res.json({ success: true, data: view(workflow) });
+    } catch (error) {
+      loggingService.error('Error saving a credit override', { error });
+      fail(res, 500, 'Failed to save the reason');
+    }
+  }
+);
+
+router.delete(
+  '/:id/step4/credit-override',
+  validateJWT,
+  loadUser,
+  async (req: Request, res: Response) => {
+    try {
+      const workflow: any = await load(req.params.id);
+      if (!workflow?.step4) return fail(res, 404, 'Step 4 not found');
+      const key = String(req.body?.key || req.query.key || '');
+      workflow.step4.creditOverrides = (workflow.step4.creditOverrides || []).filter(
+        (o: any) => o.key !== key
+      );
+      workflow.markModified('step4');
+      await workflow.save();
+      res.json({ success: true, data: view(workflow) });
+    } catch (error) {
+      loggingService.error('Error removing a credit override', { error });
+      fail(res, 500, 'Failed to remove the reason');
+    }
+  }
+);
+
+router.post(
+  '/:id/step4/module/:moduleId/credit-undo',
+  validateJWT,
+  loadUser,
+  async (req: Request, res: Response) => {
+    try {
+      const workflow: any = await load(req.params.id);
+      const module = workflow?.step4?.modules?.find((m: any) => m.id === req.params.moduleId);
+      if (!module) return fail(res, 404, 'Module not found');
+      const last = module.lastCreditEdit;
+      if (!last?.before) return fail(res, 400, 'There is no hours or credits change to undo');
+      Object.assign(module, last.before);
+      module.lastCreditEdit = undefined;
+      recomputeStep4Totals(workflow);
+      workflow.markModified('step4');
+      await workflow.save();
+      res.json({ success: true, data: view(workflow) });
+    } catch (error) {
+      loggingService.error('Error undoing a credit edit', { error });
+      fail(res, 500, 'Failed to undo');
+    }
+  }
+);
+
+export default router;
+
+/** Step 4 generation waits for a confirmed credit system (spec section 1). */
+export async function requireCreditSystem(req: Request, res: Response, next: () => void) {
+  try {
+    const workflow: any = isValidObjectId(req.params.id)
+      ? await CurriculumWorkflow.findById(req.params.id)
+          .select({ 'step1.creditFramework': 1 })
+          .lean()
+      : null;
+    if (!workflow || creditConfirmedAt(workflow.step1)) return next();
+    return res.status(409).json({
+      success: false,
+      code: 'CREDIT_SYSTEM_REQUIRED',
+      error:
+        "Confirm the credit system in Step 1 before generating modules. It sets each module's credits and hours.",
+    });
+  } catch (error) {
+    loggingService.warn('Credit-system gate could not check the workflow', { error });
+    return next();
+  }
+}
+
+export { selectionOf, resolveStandard };
