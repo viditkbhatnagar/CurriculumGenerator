@@ -23,6 +23,8 @@ export interface SourceRef {
   title: string;
   url: string;
   authority?: string;
+  /** The stored copy in the regulatory knowledge base, when it holds this document. */
+  kbDocumentId?: string;
 }
 
 /** What faculty choose in the Step 1 credit-system panel. */

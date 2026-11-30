@@ -1,0 +1,48 @@
+import {
+  fingerprintOf,
+  formatOf,
+  htmlText,
+  nextDue,
+  validRules,
+} from '../services/regulatory/regulatoryStore';
+import { urlKey } from '../services/regulatory/sourceLinks';
+
+describe('regulatory knowledge base helpers', () => {
+  it("compares an HTML page by its text, so menus and scripts don't count as a change", () => {
+    const a =
+      '<html><head><script>var t=1</script></head><body><nav>Menu A</nav><main><h1>Act</h1><p>60 credits = 1,680  hours.</p></main></body></html>';
+    const b =
+      '<html><head><script>var t=2</script></head><body><nav>Menu B</nav><main><h1>Act</h1><p>60 credits = 1,680 hours.</p></main></body></html>';
+    expect(htmlText(a)).toBe('Act60 credits = 1,680 hours.');
+    expect(fingerprintOf(Buffer.from(a), 'html')).toBe(fingerprintOf(Buffer.from(b), 'html'));
+    const changed = b.replace('1,680', '1,600');
+    expect(fingerprintOf(Buffer.from(changed), 'html')).not.toBe(
+      fingerprintOf(Buffer.from(b), 'html')
+    );
+  });
+
+  it('compares a PDF by its bytes', () => {
+    expect(fingerprintOf(Buffer.from('%PDF-1 a'), 'pdf')).not.toBe(
+      fingerprintOf(Buffer.from('%PDF-1 b'), 'pdf')
+    );
+  });
+
+  it('reads the format from the content type or the URL', () => {
+    expect(formatOf('application/pdf', 'https://x/y')).toBe('pdf');
+    expect(formatOf('', 'https://x/act.pdf?v=2')).toBe('pdf');
+    expect(formatOf('text/html; charset=utf-8', 'https://x/y')).toBe('html');
+  });
+
+  it('is due again six months after a check', () => {
+    expect(nextDue(new Date('2026-11-30T00:00:00Z')).toISOString().slice(0, 10)).toBe('2027-05-30');
+  });
+
+  it('keeps only the rule names the spec lists', () => {
+    expect(validRules(['hoursPerCredit', 'visa', 'madeUp'])).toEqual(['hoursPerCredit', 'visa']);
+  });
+
+  it('matches a source to its stored document whatever the scheme, www or trailing slash', () => {
+    expect(urlKey('https://www.QAA.ac.uk/docs/x.pdf/')).toBe(urlKey('http://qaa.ac.uk/docs/x.pdf'));
+    expect(urlKey('https://ecfr.gov/a?b=1')).not.toBe(urlKey('https://ecfr.gov/a?b=2'));
+  });
+});

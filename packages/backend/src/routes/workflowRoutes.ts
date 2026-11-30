@@ -104,6 +104,7 @@ import { requireCreditSystem } from './creditRoutes';
 import { complianceOf, standardOf, creditConfirmedAt } from '../services/credit/programme';
 import { matchPattern, rebalanceModule, EDITABLE_FIELDS } from '../services/credit/modules';
 import { recomputeStep4Totals } from '../services/credit/step4Totals';
+import { withKbLinks } from '../services/regulatory/sourceLinks';
 import {
   findSpecialisation,
   forSpecialisation,
@@ -2581,12 +2582,12 @@ router.put(
         lessonPlansStale: titleChanged && hasStep10Plans,
         // The pattern the module's split now matches, and the alerts it raises (services/credit).
         credit: creditConfirmedAt(workflow.step1)
-          ? {
+          ? await withKbLinks({
               pattern: matchPattern(module as any, standardOf(workflow.step1)),
               alerts: complianceOf(workflow).filter(
                 (a) => a.moduleId === moduleId || a.moduleId === null
               ),
-            }
+            })
           : null,
         message: 'Module updated successfully',
       });

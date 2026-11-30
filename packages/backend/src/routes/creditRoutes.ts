@@ -34,6 +34,7 @@ import {
   step1DeliveryMode,
 } from '../services/credit/programme';
 import { recomputeStep4Totals } from '../services/credit/step4Totals';
+import { withKbLinks } from '../services/regulatory/sourceLinks';
 
 const router = Router();
 
@@ -55,7 +56,12 @@ function patternsOf(workflow: any) {
   );
 }
 
-function view(workflow: any) {
+/** The panel's data, each source linked to its stored document (services/regulatory). */
+async function view(workflow: any) {
+  return withKbLinks(plainView(workflow));
+}
+
+function plainView(workflow: any) {
   const standard = standardOf(workflow.step1);
   return {
     selection: standard.selection,
@@ -74,7 +80,7 @@ router.get('/:id/credit-system', validateJWT, loadUser, async (req: Request, res
     res.json({
       success: true,
       data: {
-        ...view(workflow),
+        ...(await view(workflow)),
         options: {
           systems: Object.entries(SYSTEMS).map(([id, s]) => ({ id, label: s.label })),
           usTerms: Object.entries(US_TERMS).map(([id, t]) => ({
@@ -174,7 +180,7 @@ router.put('/:id/credit-system', validateJWT, loadUser, async (req: Request, res
     }
 
     await workflow.save();
-    res.json({ success: true, data: { ...view(workflow), diff, conflicts } });
+    res.json({ success: true, data: { ...(await view(workflow)), diff, conflicts } });
   } catch (error) {
     loggingService.error('Error saving credit system', { error });
     fail(res, 500, 'Failed to save the credit system');
@@ -205,7 +211,7 @@ router.post(
       });
       workflow.markModified('step4');
       await workflow.save();
-      res.json({ success: true, data: view(workflow) });
+      res.json({ success: true, data: await view(workflow) });
     } catch (error) {
       loggingService.error('Error replacing edited values', { error });
       fail(res, 500, 'Failed to apply the new defaults');
@@ -257,7 +263,7 @@ router.post('/:id/step4/credit-fix', validateJWT, loadUser, async (req: Request,
     recomputeStep4Totals(workflow);
     workflow.markModified('step4');
     await workflow.save();
-    res.json({ success: true, data: view(workflow) });
+    res.json({ success: true, data: await view(workflow) });
   } catch (error) {
     loggingService.error('Error applying a credit fix', { error });
     fail(res, 500, 'Failed to apply the fix');
@@ -298,7 +304,7 @@ router.post(
       ];
       workflow.markModified('step4');
       await workflow.save();
-      res.json({ success: true, data: view(workflow) });
+      res.json({ success: true, data: await view(workflow) });
     } catch (error) {
       loggingService.error('Error saving a credit override', { error });
       fail(res, 500, 'Failed to save the reason');
@@ -320,7 +326,7 @@ router.delete(
       );
       workflow.markModified('step4');
       await workflow.save();
-      res.json({ success: true, data: view(workflow) });
+      res.json({ success: true, data: await view(workflow) });
     } catch (error) {
       loggingService.error('Error removing a credit override', { error });
       fail(res, 500, 'Failed to remove the reason');
@@ -344,7 +350,7 @@ router.post(
       recomputeStep4Totals(workflow);
       workflow.markModified('step4');
       await workflow.save();
-      res.json({ success: true, data: view(workflow) });
+      res.json({ success: true, data: await view(workflow) });
     } catch (error) {
       loggingService.error('Error undoing a credit edit', { error });
       fail(res, 500, 'Failed to undo');
