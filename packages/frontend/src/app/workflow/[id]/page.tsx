@@ -658,6 +658,25 @@ export default function WorkflowDetailPage() {
             ) : null;
           })()}
 
+          {/* Steps 6-14 go out of date when Step 5's sources change (Logan Pacey's spec,
+              25 November 2026); nothing regenerates on its own. */}
+          {(() => {
+            const mark = (workflow as any).staleSteps?.[currentStep];
+            return mark ? (
+              <div
+                role="status"
+                className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+              >
+                <p className="font-semibold">Out of date: sources changed</p>
+                <p className="mt-1">
+                  Step 5&apos;s sources changed on {new Date(mark.at).toLocaleDateString()}, after
+                  this step was made, so its approval was removed. Regenerate it, or review it and
+                  approve it again. Nothing has been changed for you.
+                </p>
+              </div>
+            ) : null;
+          })()}
+
           {/* A step's first generation waits for the previous step's approval (Logan Pacey,
               November 2026: steps moved on without approval). */}
           {(() => {
