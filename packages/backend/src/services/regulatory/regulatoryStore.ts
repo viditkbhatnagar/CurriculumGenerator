@@ -30,6 +30,7 @@ export interface ManifestDocument {
   authority: string;
   title: string;
   url: string;
+  aliases?: string[];
   format?: string;
   language?: string;
   versionOrInForce?: string;
@@ -84,7 +85,30 @@ export const validRules = (rules: unknown): RegulatoryRule[] =>
 
 // ── Fetching and storing ──────────────────────────────────────────────────────
 
+const ECFR_VERSIONED =
+  /^https:\/\/www\.ecfr\.gov\/api\/versioner\/v1\/full\/(\d{4}-\d{2}-\d{2})\/title-(\d+)\.xml/;
+
+/**
+ * eCFR's API serves a regulation as of a date and has no "current"; a refresh of a dated URL would
+ * fetch the same frozen text for ever. The date is replaced by the title's latest "up to date as of".
+ */
+export async function currentUrl(url: string): Promise<string> {
+  const m = ECFR_VERSIONED.exec(url);
+  if (!m) return url;
+  try {
+    const res = await fetch('https://www.ecfr.gov/api/versioner/v1/titles.json', {
+      headers: { 'User-Agent': USER_AGENT },
+    });
+    const titles: any[] = (await res.json())?.titles || [];
+    const latest = titles.find((t) => String(t.number) === m[2])?.up_to_date_as_of;
+    return latest ? url.replace(`/full/${m[1]}/`, `/full/${latest}/`) : url;
+  } catch {
+    return url;
+  }
+}
+
 export async function fetchOfficial(url: string): Promise<{ body: Buffer; contentType: string }> {
+  url = await currentUrl(url);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -152,6 +176,7 @@ export async function ingestJurisdiction(j: ManifestJurisdiction): Promise<{
       authorityType:
         findAuthority(j.authorities, d.authority)?.type || existing?.authorityType || 'ministry',
       title: d.title,
+      aliases: d.aliases || [],
       language: d.language || 'en',
       versionOrInForce: d.versionOrInForce,
       rules: validRules(d.rules),

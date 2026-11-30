@@ -39,6 +39,8 @@ export interface IRegulatoryDocument extends Document {
   authorityType: string;
   title: string;
   officialUrl: string;
+  /** Other addresses of the same document (the readable page for an API URL), for alert links. */
+  aliases?: string[];
   format: 'pdf' | 'html' | 'other';
   language: string;
   versionOrInForce?: string;
@@ -68,6 +70,7 @@ const RegulatoryDocumentSchema = new Schema<IRegulatoryDocument>(
     authorityType: { type: String, default: 'ministry' },
     title: { type: String, required: true },
     officialUrl: { type: String, required: true },
+    aliases: [String],
     format: { type: String, enum: ['pdf', 'html', 'other'], default: 'html' },
     language: { type: String, default: 'en' },
     versionOrInForce: String,
@@ -127,7 +130,8 @@ const RegulatoryJurisdictionSchema = new Schema<IRegulatoryJurisdiction>(
     code: { type: String, required: true, unique: true },
     name: { type: String, required: true },
     system: { type: String, required: true },
-    authorities: [{ _id: false, name: String, type: String, website: String }],
+    // `type` must be spelled as an object: a bare `type: String` here declares the array's type.
+    authorities: [{ _id: false, name: String, type: { type: String }, website: String }],
     gaps: [{ _id: false, rule: String, note: String }],
     reviewedAt: Date,
   },

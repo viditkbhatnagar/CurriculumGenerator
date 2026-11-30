@@ -96,3 +96,25 @@ describe('manifest checks', () => {
     );
   });
 });
+
+import { currentUrl } from '../services/regulatory/regulatoryStore';
+
+describe('eCFR dated URLs', () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+  it("swaps the pinned date for the title's latest, so a refresh sees amendments", async () => {
+    global.fetch = jest.fn(async () => ({
+      json: async () => ({ titles: [{ number: 34, up_to_date_as_of: '2027-05-28' }] }),
+    })) as any;
+    expect(
+      await currentUrl(
+        'https://www.ecfr.gov/api/versioner/v1/full/2026-11-20/title-34.xml?part=600&section=600.2'
+      )
+    ).toBe(
+      'https://www.ecfr.gov/api/versioner/v1/full/2027-05-28/title-34.xml?part=600&section=600.2'
+    );
+    expect(await currentUrl('https://example.gov/x.pdf')).toBe('https://example.gov/x.pdf');
+  });
+});

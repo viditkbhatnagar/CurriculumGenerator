@@ -67,7 +67,10 @@
           "rules": ["hoursPerCredit", "contactMinimum", "onlineDelivery"],
           "keyRule": "Credit hour = 1 hour classroom/direct instruction + minimum 2 hours out-of-class work per week for about 15 weeks (semester/trimester hour) or 10-12 weeks (quarter hour), or equivalent",
           "summaryEn": "34 CFR 600.2 defines a credit hour as an amount of student work defined by the institution, consistent with commonly accepted practice, that reasonably approximates not less than one hour of classroom or direct faculty instruction and a minimum of two hours of out-of-class student work each week for approximately fifteen weeks for one semester or trimester hour, or ten to twelve weeks for one quarter hour, or an equivalent amount of work over a different period; equivalent work applies to laboratory, internship, practica and studio work. Distance education uses listed technologies to deliver instruction to students separated from the instructor and to support regular and substantive interaction. Substantive interaction means engaging students in teaching, learning and assessment and includes at least two of five listed activities (direct instruction; assessing or giving feedback on coursework; answering questions on course content; facilitating group discussion; other instructional activities approved by the accreditor). Regular interaction means substantive interaction on a predictable and scheduled basis, with monitoring of engagement. A correspondence course has interaction that is limited and not regular and substantive, and is not distance education.",
-          "verified": true
+          "verified": true,
+          "aliases": [
+            "https://www.ecfr.gov/current/title-34/subtitle-B/chapter-VI/part-600/subpart-A/section-600.2"
+          ]
         },
         {
           "authority": "U.S. Department of Education",
@@ -79,7 +82,10 @@
           "rules": ["hoursPerCredit"],
           "keyRule": "Semester or trimester hour >= 30 clock hours of instruction; quarter hour >= 20 clock hours (668.8(l)(1)-(2))",
           "summaryEn": "Under 34 CFR 668.8(l), for determining whether a program meets Title IV requirements, a semester or trimester hour must include at least 30 clock hours of instruction and a quarter hour must include at least 20 clock hours of instruction. Paragraph (k) requires institutions to use this formula for undergraduate credit-hour programs, with exceptions in (k)(1) and (k)(2).",
-          "verified": true
+          "verified": true,
+          "aliases": [
+            "https://www.ecfr.gov/current/title-34/subtitle-B/chapter-VI/part-668/subpart-A/section-668.8"
+          ]
         },
         {
           "authority": "U.S. Department of Education (Federal Student Aid)",
@@ -115,7 +121,10 @@
           "rules": ["visa"],
           "keyRule": "No more than the equivalent of one class or three credits per term may be online/distance (no physical attendance) and count towards full course of study",
           "summaryEn": "8 CFR 214.2(f)(6)(i)(G) allows no more than the equivalent of one class or three credits per session, term, semester, trimester or quarter to count towards an F-1 student's full course of study if taken online or through distance education that does not require physical attendance for classes, examinations or other purposes integral to completing the class. No online or distance education classes count towards the full course of study in a language study programme.",
-          "verified": true
+          "verified": true,
+          "aliases": [
+            "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2"
+          ]
         },
         {
           "authority": "USCIS",

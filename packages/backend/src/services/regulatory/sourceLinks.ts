@@ -21,8 +21,11 @@ export function urlKey(url: string): string {
 
 async function index(): Promise<Map<string, string>> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.byUrl;
-  const docs = await RegulatoryDocument.find({}, { officialUrl: 1 }).lean();
-  const byUrl = new Map(docs.map((d: any) => [urlKey(d.officialUrl), String(d._id)]));
+  const docs = await RegulatoryDocument.find({}, { officialUrl: 1, aliases: 1 }).lean();
+  const byUrl = new Map<string, string>();
+  for (const d of docs as any[]) {
+    for (const u of [d.officialUrl, ...(d.aliases || [])]) byUrl.set(urlKey(u), String(d._id));
+  }
   cache = { at: Date.now(), byUrl };
   return byUrl;
 }
