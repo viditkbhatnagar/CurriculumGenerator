@@ -21,7 +21,13 @@ export interface SourceRef {
   title: string;
   url: string;
   authority?: string;
+  /** The stored copy in the regulatory knowledge base (/regulatory/:id). */
+  kbDocumentId?: string;
 }
+
+/** The stored document when the knowledge base holds it, else the official page. */
+export const sourceHref = (s: SourceRef) =>
+  s.kbDocumentId ? `/regulatory/${s.kbDocumentId}` : s.url;
 
 export interface CreditSelection {
   system: CreditSystemId;

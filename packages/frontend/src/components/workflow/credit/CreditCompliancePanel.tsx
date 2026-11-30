@@ -6,7 +6,7 @@
  * Only whole credits and the programme total block approval; everything else is a warning.
  */
 import { useState } from 'react';
-import { ComplianceAlert, SourceRef, useCreditSystem } from './useCreditSystem';
+import { ComplianceAlert, SourceRef, sourceHref, useCreditSystem } from './useCreditSystem';
 
 /** Patterns that are simply the programme's usual split; only the others are worth naming. */
 const USUAL = new Set(['standard-taught', 'lecture', 'higher-national']);
@@ -21,7 +21,7 @@ function SourceLink({ source }: { source: SourceRef | null }) {
   if (!source) return null;
   return (
     <a
-      href={source.url}
+      href={sourceHref(source)}
       target="_blank"
       rel="noopener noreferrer"
       className="text-xs text-teal-700 underline underline-offset-2 hover:text-teal-900"

@@ -13,6 +13,7 @@ import {
   DeliveryKind,
   ProgrammeType,
   SourceRef,
+  sourceHref,
   pct,
   useCreditSystem,
 } from './useCreditSystem';
@@ -41,7 +42,7 @@ function Source({ source }: { source: SourceRef | null | undefined }) {
   if (!source) return null;
   return (
     <a
-      href={source.url}
+      href={sourceHref(source)}
       target="_blank"
       rel="noopener noreferrer"
       className="text-teal-700 underline underline-offset-2 hover:text-teal-900"
