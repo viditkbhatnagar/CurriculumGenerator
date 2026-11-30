@@ -15,6 +15,7 @@ import { withLessons } from './step10Store';
 import { withPacks } from './step12Store';
 import { buildCourseSyllabi, missingStudentRules } from './courseSyllabus';
 import { checkAllCourses } from './courseSyllabusChecks';
+import { clearStale } from './sourcesStaleness';
 
 class SyllabusService {
   /**
@@ -96,6 +97,8 @@ class SyllabusService {
     };
     workflow.step14.generatedAt = new Date();
     workflow.markModified('step14');
+    // Generated again, so no longer out of date (services/sourcesStaleness).
+    clearStale(workflow, 14);
     await workflow.save();
 
     loggingService.info('Syllabus generated', {

@@ -63,6 +63,7 @@ export function reachStep(workflow: Workflowish, step: number, status = `step${s
 /** A step's content was generated: it is done, and the position does not move back. */
 export function recordStepGenerated(workflow: Workflowish, step: number) {
   reachStep(workflow, step);
+  clearStaleMark(workflow, step);
   const progress = progressOf(workflow, step);
   if (progress) {
     progress.status = 'completed';
@@ -93,6 +94,7 @@ export function recordStepApproved(
   { opensNext = true }: { opensNext?: boolean } = {}
 ) {
   const now = new Date();
+  clearStaleMark(workflow, step);
   const progress = progressOf(workflow, step);
   if (progress) {
     progress.status = 'approved';
@@ -163,4 +165,13 @@ export function generationBlocker(workflow: Workflowish, step: number): string |
     `Step ${step - 1} has not been approved yet. Review and approve Step ${step - 1} ` +
     `before generating Step ${step}.`
   );
+}
+
+/** A step generated or approved again is no longer out of date (services/sourcesStaleness). */
+function clearStaleMark(workflow: Workflowish, step: number): void {
+  if (!workflow?.staleSteps?.[step]) return;
+  const next = { ...workflow.staleSteps };
+  delete next[step];
+  workflow.staleSteps = next;
+  workflow.markModified?.('staleSteps');
 }

@@ -1408,6 +1408,10 @@ export interface ICurriculumWorkflow extends Document {
   assessmentRules?: AssessmentRules;
   /** Passages each step's knowledge-base search gave the model (services/kbEvidence). */
   kbEvidence?: import('../services/kbEvidence').KbEvidence;
+  /** Steps 6-14 out of date since Step 5's sources changed (services/sourcesStaleness). */
+  staleSteps?: Record<string, import('../services/sourcesStaleness').StaleMark>;
+  /** Fingerprint of the Step 5 source list the later steps were last checked against. */
+  step5SourcesSignature?: string | null;
   /** Faults found in the stored lessons (services/contentAuditRunner). */
   contentAudit?: import('../services/contentAuditIssues').ContentAudit;
   /** The job roles' matched national occupation codes (services/occupations). */
@@ -1667,6 +1671,8 @@ const CurriculumWorkflowSchema = new Schema<ICurriculumWorkflow>(
     assessmentRules: { type: Schema.Types.Mixed },
     // How many knowledge-base passages each step's search gave the model (services/kbEvidence).
     kbEvidence: { type: Schema.Types.Mixed },
+    staleSteps: { type: Schema.Types.Mixed },
+    step5SourcesSignature: { type: String },
     // Level, discipline and jurisdiction faults found in the stored lessons (contentAuditRunner).
     contentAudit: { type: Schema.Types.Mixed },
     // The job roles' matched national occupation codes (services/occupations/occupationStore).
@@ -1783,6 +1789,32 @@ CurriculumWorkflowSchema.pre('save', async function () {
     this.markModified('step11');
   } catch {
     // Archiver must never block a save — pptDeckStore keeps decks inline on error.
+  }
+});
+
+// Steps 6-14 go out of date when Step 5's source list changes, whichever route changed it
+// (services/sourcesStaleness). A workflow saved before the fingerprint existed reads its stored
+// source list once to compare against.
+CurriculumWorkflowSchema.pre('save', async function () {
+  if (this.isNew || !this.isModified('step5')) return;
+  try {
+    const { sourcesSignature, markStaleAfterSources } = await import(
+      '../services/sourcesStaleness'
+    );
+    const doc = this as any;
+    const next = sourcesSignature(doc.step5);
+    let previous: string | null | undefined = doc.step5SourcesSignature;
+    if (previous === undefined) {
+      const stored: any = await (this.constructor as any)
+        .findById(doc._id)
+        .select({ 'step5.sources': 1 })
+        .lean();
+      previous = sourcesSignature(stored?.step5);
+    }
+    if (previous && next !== previous) markStaleAfterSources(doc);
+    doc.step5SourcesSignature = next;
+  } catch {
+    // Marking later steps out of date must never block saving Step 5.
   }
 });
 
