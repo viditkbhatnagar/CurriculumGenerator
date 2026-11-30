@@ -1,0 +1,293 @@
+/**
+ * Logan Pacey's acceptance tests (developer spec section 5, 25 November 2026) for the parts the
+ * credit rules decide. The route- and export-level tests are in creditRoutes / the e2e run.
+ */
+import { resolveStandard } from '../services/credit/standard';
+import {
+  applyCreditDefaults,
+  deliveryChangePlan,
+  equalCredits,
+  matchPattern,
+  rebalanceModule,
+} from '../services/credit/modules';
+import { checkCompliance, studentLoad } from '../services/credit/alerts';
+import type { CreditModule } from '../services/credit/types';
+
+const mods = (n: number): CreditModule[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `m${i + 1}`, code: `M0${i + 1}` }));
+
+describe('acceptance: defaults', () => {
+  it('UK, 60 credits, 4 modules: four 15-credit modules of 150 hours, no decimals', () => {
+    const std = resolveStandard({
+      system: 'uk_credits',
+      programmeType: 'certificate',
+      deliveryMode: 'in_person',
+    });
+    const out = applyCreditDefaults(mods(4), 60, std);
+    expect(out.map((m) => [m.credits, m.totalHours])).toEqual([
+      [15, 150],
+      [15, 150],
+      [15, 150],
+      [15, 150],
+    ]);
+    for (const m of out) {
+      for (const v of [
+        m.credits,
+        m.totalHours,
+        m.contactHours,
+        m.selfStudyHours,
+        m.liveHours,
+        m.onlineSharePercent,
+      ]) {
+        expect(Number.isInteger(v)).toBe(true);
+      }
+    }
+    expect(out[0].contactHours).toBe(60); // 40% guided learning for a certificate
+  });
+
+  it('ECTS + Netherlands is 28 h; ECTS + Germany picks 25-30; ECTS alone is 25 and editable', () => {
+    const nl = resolveStandard({
+      system: 'ects',
+      country: 'NL',
+      programmeType: 'bachelor',
+      deliveryMode: 'in_person',
+    });
+    expect(nl.hoursPerCredit).toBe(28);
+    expect(nl.hoursPerCreditEditable).toBe(false);
+    expect(nl.hoursSource.url).toMatch(/officielebekendmakingen/);
+    const de = resolveStandard({
+      system: 'ects',
+      country: 'DE',
+      programmeType: 'bachelor',
+      deliveryMode: 'in_person',
+      hoursPerCredit: 30,
+    });
+    expect(de.hoursPerCreditRange).toEqual([25, 30]);
+    expect(de.hoursPerCredit).toBe(30);
+    expect(
+      resolveStandard({ system: 'ects', country: 'DE', hoursPerCredit: 40 }).hoursPerCredit
+    ).toBe(30);
+    const none = resolveStandard({
+      system: 'ects',
+      programmeType: 'bachelor',
+      deliveryMode: 'in_person',
+    });
+    expect(none.hoursPerCredit).toBe(25);
+    expect(none.hoursPerCreditEditable).toBe(true);
+  });
+
+  it('a country with only secondary sources falls back to the default and says so', () => {
+    const bg = resolveStandard({ system: 'ects', country: 'BG' });
+    expect(bg.hoursPerCredit).toBe(25);
+    expect(bg.gaps.join(' ')).toMatch(/Bulgaria/);
+  });
+
+  it('UK + Scotland gives 480-credit honours', () => {
+    const sct = resolveStandard({
+      system: 'uk_credits',
+      country: 'SCT',
+      programmeType: 'bachelor',
+    });
+    expect(sct.awardTotals.BachelorHonours).toBe(480);
+  });
+
+  it('US semester, 3-credit module: 45 contact and 90 self-study hours', () => {
+    const std = resolveStandard({
+      system: 'us_semester',
+      usTerm: 'semester',
+      programmeType: 'bachelor',
+      deliveryMode: 'in_person',
+    });
+    const [m] = applyCreditDefaults(mods(1), 3, std);
+    expect([m.totalHours, m.contactHours, m.selfStudyHours]).toEqual([135, 45, 90]);
+  });
+
+  it('shares credits as equally as whole numbers allow', () => {
+    expect(equalCredits(50, 4)).toEqual([13, 13, 12, 12]);
+    expect(equalCredits(180, 30).every((c) => c === 6)).toBe(true);
+  });
+});
+
+describe('acceptance: customisation and alerts', () => {
+  const uk = resolveStandard({
+    system: 'uk_credits',
+    programmeType: 'bachelor',
+    deliveryMode: 'in_person',
+  });
+  const base = applyCreditDefaults(mods(4), 60, uk);
+
+  it("changing M02's contact hours rebalances self-study and names the pattern", () => {
+    const m02 = rebalanceModule(base[1], { contactHours: 100 }, uk);
+    expect([m02.totalHours, m02.contactHours, m02.selfStudyHours]).toEqual([150, 100, 50]);
+    expect(m02.creditEdits).toEqual(['contactHours']);
+    const pattern = matchPattern(m02, uk);
+    expect(pattern?.id).toBe('lab-studio');
+    expect(pattern?.explanation).toMatch(/67% contact matches a lab, studio or capstone pattern/);
+    expect(pattern?.source?.url).toMatch(/^https:/);
+  });
+
+  it('140 hours at 15 UK credits raises hours-vs-credits with both fixes', () => {
+    const m02 = rebalanceModule(base[1], { totalHours: 140 }, uk);
+    const alerts = checkCompliance({
+      modules: [base[0], m02, base[2], base[3]],
+      programmeCredits: 60,
+      standard: uk,
+    });
+    const a = alerts.find((x) => x.check === 'hoursVsCredits')!;
+    expect(a.message).toBe(
+      'M02 has 140 hours but 15 UK credits needs 150. Add 10 hours or change to 14 credits.'
+    );
+    expect(a.fixes.map((f) => f.label)).toEqual(['Add 10 hours', 'Change to 14 credits']);
+    expect(a.blocking).toBe(false);
+  });
+
+  it('62 credits across modules in a 60-credit programme blocks', () => {
+    const edited = base.map((m, i) => (i === 0 ? { ...m, credits: 17 } : m));
+    const a = checkCompliance({ modules: edited, programmeCredits: 60, standard: uk }).find(
+      (x) => x.check === 'programmeTotal'
+    )!;
+    expect(a.blocking).toBe(true);
+    expect(a.message).toBe('Modules total 62 of 60 credits.');
+  });
+
+  it('decimal credits block with a whole-number fix', () => {
+    const a = checkCompliance({
+      modules: [{ ...base[0], credits: 14.5 }],
+      programmeCredits: 0,
+      standard: uk,
+    }).find((x) => x.check === 'wholeCredits')!;
+    expect(a.blocking).toBe(true);
+    expect(a.fixes[0].patch).toEqual({ credits: 15 });
+  });
+
+  it("flags the pilot's uneven 14/16/15/15 split", () => {
+    const pilot = base.map((m, i) => ({ ...m, credits: [14, 16, 15, 15][i] }));
+    const a = checkCompliance({ modules: pilot, programmeCredits: 60, standard: uk }).find(
+      (x) => x.check === 'unevenModules'
+    )!;
+    expect(a.message).toBe(
+      'Modules are 14, 16, 15 and 15 credits. Keep this split or make them equal?'
+    );
+  });
+
+  it('UK + international students + 32% remote: UKVI alert linking to the sponsor guidance', () => {
+    const std = resolveStandard({
+      system: 'uk_credits',
+      programmeType: 'bachelor',
+      deliveryMode: 'blended',
+      internationalStudents: true,
+    });
+    const modules = applyCreditDefaults(mods(4), 60, std).map((m) => ({
+      ...m,
+      onlineSharePercent: 32,
+    }));
+    const a = checkCompliance({ modules, programmeCredits: 60, standard: std }).find(
+      (x) => x.check === 'visaLimits'
+    )!;
+    expect(a.message).toBe(
+      'UK Student visa: remote teaching is 32%. Over 20% needs UKVI approval for this course.'
+    );
+    expect(a.source?.url).toMatch(/Student_Sponsor_Guidance/);
+  });
+
+  it('Hungary: fewer than 200 contact hours a semester warns, citing the Act', () => {
+    const hu = resolveStandard({
+      system: 'ects',
+      country: 'HU',
+      programmeType: 'bachelor',
+      deliveryMode: 'in_person',
+    });
+    const modules = applyCreditDefaults(mods(6), 180, hu).map((m) => ({
+      ...m,
+      contactHours: 160,
+      selfStudyHours: (m.totalHours || 0) - 160,
+    }));
+    const a = checkCompliance({ modules, programmeCredits: 180, standard: hu }).find(
+      (x) => x.check === 'countryMinimum'
+    )!;
+    expect(a.message).toBe(
+      'Hungary requires at least 200 contact hours per full-time semester; this plan has 160.'
+    );
+    expect(a.source?.url).toMatch(/mab\.hu/);
+  });
+
+  it('every alert carries a source', () => {
+    const us = resolveStandard({
+      system: 'us_semester',
+      usTerm: 'semester',
+      programmeType: 'bachelor',
+      deliveryMode: 'online',
+      internationalStudents: true,
+    });
+    const modules = applyCreditDefaults(mods(4), 12, us).map((m, i) =>
+      i === 0 ? { ...m, totalHours: 100, liveHours: 0, credits: 3.5 } : m
+    );
+    const alerts = checkCompliance({ modules, programmeCredits: 60, standard: us });
+    expect(alerts.length).toBeGreaterThan(3);
+    for (const a of alerts) expect(a.source?.url).toMatch(/^https:/);
+    expect(alerts.map((a) => a.check)).toEqual(
+      expect.arrayContaining([
+        'usRatio',
+        'usInteraction',
+        'visaLimits',
+        'wholeCredits',
+        'programmeTotal',
+      ])
+    );
+  });
+
+  it('an override is attached; blocking alerts stay open', () => {
+    const pilot = base.map((m, i) => ({ ...m, credits: [14, 16, 15, 15][i] }));
+    const alerts = checkCompliance({
+      modules: pilot,
+      programmeCredits: 60,
+      standard: uk,
+      overrides: [
+        { key: 'unevenModules:programme', reason: 'Capstone is larger', at: '2026-11-30' },
+      ],
+    });
+    expect(alerts.find((a) => a.check === 'unevenModules')?.override?.reason).toBe(
+      'Capstone is larger'
+    );
+  });
+
+  it('counts core modules plus one specialisation, not every track', () => {
+    const bba: CreditModule[] = [
+      ...Array.from({ length: 26 }, (_, i) => ({ id: `c${i}`, credits: 6 })),
+      ...Array.from({ length: 20 }, (_, i) => ({
+        id: `e${i}`,
+        credits: 6,
+        isElective: true,
+        group: `T${Math.floor(i / 4)}`,
+      })),
+    ];
+    expect(studentLoad(bba).length).toBe(30);
+  });
+});
+
+describe('acceptance: delivery mode change', () => {
+  it('blended → online re-sets defaults, and asks first where faculty edited a value', () => {
+    const blended = resolveStandard({
+      system: 'ects',
+      programmeType: 'bachelor',
+      deliveryMode: 'blended',
+    });
+    const online = resolveStandard({
+      system: 'ects',
+      programmeType: 'bachelor',
+      deliveryMode: 'online',
+    });
+    const modules = applyCreditDefaults(mods(2), 12, blended);
+    expect(modules[0].onlineSharePercent).toBe(50);
+    const edited = [rebalanceModule(modules[0], { onlineSharePercent: 45 }, blended), modules[1]];
+    const plan = deliveryChangePlan(edited, online);
+    expect(plan.modules[1].onlineSharePercent).toBe(80);
+    expect(plan.modules[0].onlineSharePercent).toBe(45);
+    expect(plan.conflicts).toEqual([
+      { moduleId: 'm1', code: 'M01', field: 'onlineSharePercent', current: 45, proposed: 80 },
+    ]);
+    expect(
+      deliveryChangePlan(edited, online, { replaceEdited: true }).modules[0].onlineSharePercent
+    ).toBe(80);
+  });
+});
