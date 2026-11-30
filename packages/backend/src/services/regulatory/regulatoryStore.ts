@@ -10,6 +10,7 @@
 import { createHash } from 'crypto';
 import * as cheerio from 'cheerio';
 import { loggingService } from '../loggingService';
+import { findAuthority } from './manifest';
 import { isS3Configured, uploadBuffer } from '../s3Service';
 import {
   IRegulatoryDocument,
@@ -149,9 +150,7 @@ export async function ingestJurisdiction(j: ManifestJurisdiction): Promise<{
       jurisdictionName: j.name,
       authority: d.authority,
       authorityType:
-        j.authorities?.find((a) => a.name === d.authority)?.type ||
-        existing?.authorityType ||
-        'ministry',
+        findAuthority(j.authorities, d.authority)?.type || existing?.authorityType || 'ministry',
       title: d.title,
       language: d.language || 'en',
       versionOrInForce: d.versionOrInForce,

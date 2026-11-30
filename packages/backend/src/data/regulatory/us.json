@@ -1,0 +1,255 @@
+{
+  "jurisdictions": [
+    {
+      "code": "US",
+      "name": "United States",
+      "system": "us_semester",
+      "authorities": [
+        {
+          "name": "U.S. Department of Education (34 CFR 600, 668; Federal Student Aid)",
+          "type": "regulator",
+          "website": "https://www.ed.gov"
+        },
+        {
+          "name": "DHS / SEVP (Study in the States) and USCIS (F-1/M-1)",
+          "type": "visa",
+          "website": "https://studyinthestates.dhs.gov"
+        },
+        {
+          "name": "New England Commission of Higher Education (NECHE)",
+          "type": "quality_agency",
+          "website": "https://www.neche.org"
+        },
+        {
+          "name": "Higher Learning Commission (HLC)",
+          "type": "quality_agency",
+          "website": "https://www.hlcommission.org"
+        },
+        {
+          "name": "Accrediting Commission for Community and Junior Colleges (ACCJC)",
+          "type": "quality_agency",
+          "website": "https://accjc.org"
+        },
+        {
+          "name": "Southern Association of Colleges and Schools Commission on Colleges (SACSCOC)",
+          "type": "quality_agency",
+          "website": "https://sacscoc.org"
+        },
+        {
+          "name": "Middle States Commission on Higher Education (MSCHE)",
+          "type": "quality_agency",
+          "website": "https://www.msche.org"
+        },
+        {
+          "name": "Northwest Commission on Colleges and Universities (NWCCU)",
+          "type": "quality_agency",
+          "website": "https://nwccu.org"
+        },
+        {
+          "name": "WASC Senior College and University Commission (WSCUC)",
+          "type": "quality_agency",
+          "website": "https://www.wscuc.org"
+        },
+        {
+          "name": "NC-SARA",
+          "type": "regulator",
+          "website": "https://nc-sara.org"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "U.S. Department of Education",
+          "title": "34 CFR 600.2 Definitions (credit hour, distance education, correspondence course)",
+          "url": "https://www.ecfr.gov/api/versioner/v1/full/2026-11-20/title-34.xml?part=600&section=600.2",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "eCFR full-text for 2026-11-20; latest amendment shown 90 FR 503, 3 Jan 2025. Canonical page https://www.ecfr.gov/current/title-34/subtitle-B/chapter-VI/part-600/subpart-A/section-600.2 redirected to an unblock page when fetched",
+          "rules": ["hoursPerCredit", "contactMinimum", "onlineDelivery"],
+          "keyRule": "Credit hour = 1 hour classroom/direct instruction + minimum 2 hours out-of-class work per week for about 15 weeks (semester/trimester hour) or 10-12 weeks (quarter hour), or equivalent",
+          "summaryEn": "34 CFR 600.2 defines a credit hour as an amount of student work defined by the institution, consistent with commonly accepted practice, that reasonably approximates not less than one hour of classroom or direct faculty instruction and a minimum of two hours of out-of-class student work each week for approximately fifteen weeks for one semester or trimester hour, or ten to twelve weeks for one quarter hour, or an equivalent amount of work over a different period; equivalent work applies to laboratory, internship, practica and studio work. Distance education uses listed technologies to deliver instruction to students separated from the instructor and to support regular and substantive interaction. Substantive interaction means engaging students in teaching, learning and assessment and includes at least two of five listed activities (direct instruction; assessing or giving feedback on coursework; answering questions on course content; facilitating group discussion; other instructional activities approved by the accreditor). Regular interaction means substantive interaction on a predictable and scheduled basis, with monitoring of engagement. A correspondence course has interaction that is limited and not regular and substantive, and is not distance education.",
+          "verified": true
+        },
+        {
+          "authority": "U.S. Department of Education",
+          "title": "34 CFR 668.8 Eligible program (clock-to-credit-hour conversion, paragraph (l))",
+          "url": "https://www.ecfr.gov/api/versioner/v1/full/2026-11-20/title-34.xml?part=668&section=668.8",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "eCFR full-text for 2026-11-20",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "Semester or trimester hour >= 30 clock hours of instruction; quarter hour >= 20 clock hours (668.8(l)(1)-(2))",
+          "summaryEn": "Under 34 CFR 668.8(l), for determining whether a program meets Title IV requirements, a semester or trimester hour must include at least 30 clock hours of instruction and a quarter hour must include at least 20 clock hours of instruction. Paragraph (k) requires institutions to use this formula for undergraduate credit-hour programs, with exceptions in (k)(1) and (k)(2).",
+          "verified": true
+        },
+        {
+          "authority": "U.S. Department of Education (Federal Student Aid)",
+          "title": "Electronic Announcement GENERAL-21-34: Implementation of updated clock-to-credit conversion regulations",
+          "url": "https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2021-05-25/implementation-updated-clock-credit-conversion-regulations-ea-id-general-21-34",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "25 May 2021; final regulations effective 1 July 2021",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "30 in-class clock hours per semester/trimester hour, 20 per quarter hour; out-of-class hours no longer count in the conversion",
+          "summaryEn": "FSA states that a semester or trimester hour must include at least 30 in-class clock hours of instruction and a quarter hour at least 20, effective 1 July 2021 (early implementation at the institution's discretion). It states there is no longer any consideration of out-of-class hours for the clock-to-credit conversion; under the old rules, institutions could count out-of-class hours if in-class hours met a lower ratio.",
+          "verified": true
+        },
+        {
+          "authority": "U.S. Department of Education (Federal Student Aid)",
+          "title": "FSA Handbook 2025-2026, Volume 2, Chapter 2: Program Eligibility, Written Arrangements, and Distance Education",
+          "url": "https://fsapartners.ed.gov/knowledge-center/fsa-handbook/2025-2026/vol2/ch2-program-eligibility-written-arrangements-and-distance-education",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "2025-2026 award year handbook. Only the first 100,000 of 120,970 characters were read; the clock-hour conversion section was not in the read portion, so the 30/20 figures are attributed to 34 CFR 668.8 and GENERAL-21-34",
+          "rules": ["onlineDelivery", "hoursPerCredit"],
+          "keyRule": "Instructors must engage in at least two forms of substantive interaction in each course or competency; credit hour = 1 hour instruction + 2 hours out-of-class work per week",
+          "summaryEn": "The handbook restates the federal definition of distance education as instruction delivered to students separated from the instructor that supports regular and substantive interaction. Substantive interaction means engaging students in teaching, learning and assessment and includes at least two listed activities; regular interaction requires predictable, scheduled substantive interaction and monitoring of academic engagement and success. It states instructors must engage in at least two forms of substantive interaction during each course or competency. For credit-hour competency-based programs each credit hour must reasonably approximate not less than one hour of classroom instruction and two hours of out-of-class work each week. It also notes a 21 June 2024 preliminary injunction (360 Degrees Education v. U.S. Department of Education) under which institutions continue to comply with the pre-1 July 2024 maximum program length regulations (34 CFR 668.14(b)(26)).",
+          "verified": true
+        },
+        {
+          "authority": "DHS / SEVP (Study in the States) and USCIS (F-1/M-1)",
+          "title": "8 CFR 214.2(f)(6)(i)(G) Full course of study: online and distance education for F-1 students",
+          "url": "https://www.ecfr.gov/api/versioner/v1/full/2026-11-20/title-8.xml?part=214&section=214.2",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "eCFR full-text for 2026-11-20 (only the first 100,000 of 730,222 characters read; paragraph (f)(6)(i)(G) was in that part)",
+          "rules": ["visa"],
+          "keyRule": "No more than the equivalent of one class or three credits per term may be online/distance (no physical attendance) and count towards full course of study",
+          "summaryEn": "8 CFR 214.2(f)(6)(i)(G) allows no more than the equivalent of one class or three credits per session, term, semester, trimester or quarter to count towards an F-1 student's full course of study if taken online or through distance education that does not require physical attendance for classes, examinations or other purposes integral to completing the class. No online or distance education classes count towards the full course of study in a language study programme.",
+          "verified": true
+        },
+        {
+          "authority": "USCIS",
+          "title": "USCIS Policy Manual, Volume 2 Part F Chapter 3: Maintaining Status (F-1 and M-1 online learning)",
+          "url": "https://uscis.gov/es/node/92819",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Page shows 'Current as of November 20, 2026'; chapter last updated by 27 Aug 2024 Policy Alert; reflects ICE end of COVID-19 flexibilities on 11 May 2023",
+          "rules": ["visa"],
+          "keyRule": "F-1: one class or 3 credits per term online counts; M-1: no online class counts; final-term F-1 course cannot be online",
+          "summaryEn": "For F-1 students only one class or three credits (or equivalent) per academic session counts towards a full course of study if taken online or by distance education without required physical attendance. For M-1 students no online or distance class counts towards the full course of study. An F-1 student who needs only one course to finish cannot take that course online. In F-1 language study programmes no online or distance class counts; M-1 students may take English training only where it supports their vocational or technical course.",
+          "verified": true
+        },
+        {
+          "authority": "DHS / SEVP (Study in the States)",
+          "title": "Reminders about online and distance learning courses",
+          "url": "https://studyinthestates.dhs.gov/2017/01/reminders-about-online-and-distance-learning-courses",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Posted 18 January 2017; page itself warns it may be outdated. Supports, but is superseded in detail by, the CFR and USCIS Policy Manual",
+          "rules": ["visa"],
+          "keyRule": "F-1: online/distance limited to three credits per session; one in-person course required in final term",
+          "summaryEn": "SEVP guidance states that for F-1 students online or distance courses are limited to three credits per session toward a full course of study in each academic term, that F-1 students in an English language programme cannot count any online learning, and that F-1 students must take at least one course requiring physical attendance in their final term. For M-1 students, online or distance courses cannot count if physical presence is not monitored to the same extent as traditional classes.",
+          "verified": true
+        },
+        {
+          "authority": "NECHE",
+          "title": "Pp111 Policy on Credits and Degrees",
+          "url": "https://www.neche.org/pp111-policy-on-credits-and-degrees-july-2026/",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Effective 1 July 2011; latest editorial changes July 2026",
+          "rules": ["awardTotals", "hoursPerCredit", "contactMinimum", "qualityAssurance"],
+          "keyRule": "Bachelor's min 120 semester or 180 quarter units; associate min 60; master's min 30 semester or 45 quarter",
+          "summaryEn": "NECHE adopts the federal credit-hour definition: not less than one hour of classroom or direct faculty instruction and a minimum of two hours of out-of-class work each week for about fifteen weeks per semester or trimester hour, or ten to twelve weeks per quarter hour, or equivalent work. Standard 2.5 states a bachelor's degree is a minimum of 120 credits, an associate's a minimum of 60 and a master's a minimum of 30; a bachelor's is 120 semester or 180 quarter units and a first master's 30 semester or 45 quarter units. Doctoral degrees normally represent a minimum of 64 credits beyond the bachelor's. Terms of study: a quarter is ten weeks of instructional time and a semester 15 weeks, or equivalent effort. NECHE reviews credit-hour policies at comprehensive evaluation.",
+          "verified": true
+        },
+        {
+          "authority": "ACCJC",
+          "title": "Policy on Credit Hour, Clock Hour, and Academic Year",
+          "url": "https://accjc.org/wp-content/uploads/Policy-on-Credit-Hour-Clock-Hour-and-Academic-Year.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Revised June 2024 (adopted January 2012)",
+          "rules": [
+            "awardTotals",
+            "hoursPerCredit",
+            "contactMinimum",
+            "qualityAssurance",
+            "onlineDelivery"
+          ],
+          "keyRule": "Associate min 60 semester/90 quarter credits; bachelor's 120 semester/180 quarter; clock-to-credit 30 clock hours per semester hour, 20 per quarter hour; academic year 24 semester or 36 quarter credits",
+          "summaryEn": "ACCJC expects a commonly accepted minimum of 60 semester or 90 quarter credit hours for an associate degree and 120 semester or 180 quarter for a bachelor's degree; exceptions must be explained and justified. It reproduces the federal credit-hour definition (1 hour instruction + 2 hours out-of-class per week for about 15 weeks per semester hour or 10-12 weeks per quarter hour) and the federal clock-to-credit formula (34 CFR 668.8(l)): a semester hour at least 30 clock hours, a trimester hour 30, a quarter hour 20. It defines a clock hour as 50-60 minutes in a 60-minute period, including distance education with direct interaction or monitored asynchronous engagement. For federal aid an academic year has at least 30 weeks of instructional time (credit hours) and a full-time student is expected to complete at least 24 semester or 36 quarter credit hours.",
+          "verified": true
+        },
+        {
+          "authority": "HLC",
+          "title": "Adopted Policy Change: Approval for Distance Education and Other Modalities (policy INST.G.10.010, Substantive Change)",
+          "url": "https://download.hlcommission.org/policy/updates/AdoptedPolicy-DistanceEducation_2023-11_POL.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Adopted 2 November 2023, effective immediately; policy last revised November 2023. Not confirmed whether superseded by a later edition",
+          "rules": ["onlineDelivery", "qualityAssurance"],
+          "keyRule": "Prior HLC approval needed at first distance offering and at 50% of courses, 50% of students (one distance course counts), or 50% of a programme online",
+          "summaryEn": "HLC requires prior approval for the initial offering of courses through distance education, and for any of these thresholds: offering 50% or more of the institution's courses through distance education; enrolling 50% or more of its students in distance education (a student counts if they take one distance education course); or offering 50% or more of the courses or credits in a programme through distance education. Once approved for one threshold, further approval for the others is not required. Correspondence education needs prior approval for initial offering and for 50% or more of one or of multiple programmes. HLC states the change follows the Department of Education's June 2023 Dear Colleague Letter. HLC also requires notification or approval for a change from clock to credit hours, a substantial change in programme hours, or a change in term length affecting 25% or more of courses.",
+          "verified": true
+        },
+        {
+          "authority": "SACSCOC",
+          "title": "Credit Hours (policy statement)",
+          "url": "https://commissioncu.org/documents/credit-hours/",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Last updated 1 December 2023 (Board of Trustees, December 2023); the old sacscoc.org URL redirects here (301)",
+          "rules": ["hoursPerCredit", "contactMinimum", "qualityAssurance"],
+          "keyRule": "Adopts federal credit hour: 1 hour direct instruction + at least 2 hours out-of-class work per week for about 15 weeks per semester hour",
+          "summaryEn": "SACSCOC's Credit Hours policy defines a credit hour as an amount of work represented in intended learning outcomes and verified by evidence of student achievement that reasonably approximates not less than one hour of classroom or direct faculty instruction and a minimum of two hours of out-of-class student work each week for approximately fifteen weeks for one semester or trimester hour, or an equivalent amount of work over a different time period. It also accepts at least equivalent work for laboratories, internships, studio work and other academic activities. Compliance is documented under Standard 10.7.",
+          "verified": true
+        },
+        {
+          "authority": "NC-SARA",
+          "title": "SARA Policy Manual, Version 26.1",
+          "url": "https://nc-sara.org/wp-content/uploads/2026/07/SARA-Policy-Manual-26.1-07.01.26.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Version 26.1, 1 July 2026 (stated to be the authoritative current version)",
+          "rules": ["onlineDelivery"],
+          "keyRule": "Voluntary reciprocity: institution approved in its home state may offer distance education in other SARA member states without state-by-state approval; 49 states (all but California), DC, PR, USVI",
+          "summaryEn": "SARA provides a reciprocity-based process for postsecondary institutions to gain approval to offer distance education in member states without applying to each state, through a single home state. Institutions must be appropriately accredited and meet academic and financial requirements. As of 1 July 2026, 49 states (all but California), the District of Columbia, Puerto Rico and the U.S. Virgin Islands are members, with more than 2,400 institutions participating. Participation is voluntary for states and institutions. Only the front matter of the manual was read directly; the distance-education definition and physical-presence provisions come from a search summary and are not independently verified here.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "contactMinimum / semester 45 h and quarter 30 h",
+          "note": "No source states 45 h per semester credit or 30 h per quarter credit. Federal text gives a minimum of 1 h instruction + 2 h out-of-class per week for about 15 weeks (semester) or 10-12 weeks (quarter), i.e. roughly 45 h and 30-36 h, which is derived. ED does not prescribe the class/out-of-class split. The quarter 10 h class + 20 h out split is not stated in ACCJC or any fetched doc."
+        },
+        {
+          "rule": "hoursPerCredit (NECHE quarter length)",
+          "note": "NECHE's terms-of-study note says a quarter is ten weeks, while its credit-hour definition and 34 CFR 600.2 say ten to twelve weeks; minor wording difference."
+        },
+        {
+          "rule": "qualityAssurance / awardTotals - MSCHE",
+          "note": "msche.org returned HTTP 403 to all fetches. A search summary says MSCHE sets no fixed degree-length thresholds (does not require 120 credits) and revised its credit-hour policy 1 July 2022 to match 34 CFR 600.2; neither claim was verified from the page. Not included as a document."
+        },
+        {
+          "rule": "qualityAssurance - WSCUC",
+          "note": "Credit Hour Policy (effective 2 Sept 2011) exists on wscuc.org but its text sits in a linked PDF that was not readable; 2018 revision was postponed. Not included."
+        },
+        {
+          "rule": "qualityAssurance - NWCCU",
+          "note": "nwccu.org/policies lists Credit Hour Policy (revised April 2021) and Distance Education and Correspondence Education Policy (updated August 2025), but the texts were not read. A search summary says NWCCU sets no seat-time or bachelor's credit requirement. Not included."
+        },
+        {
+          "rule": "onlineDelivery - accreditor 50% threshold",
+          "note": "Verified for HLC only. SACSCOC, MSCHE, NWCCU, WSCUC and ACCJC distance-education approval thresholds were not verified; the 50% figure comes from ED's June 2023 Dear Colleague Letter (not fetched directly)."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Only NECHE and ACCJC were verified. Master's 30-36 and MBA ranges, graduate certificates and SACSCOC/HLC totals are not stated in verified documents; NECHE says master's minimum 30 semester / 45 quarter. Reduced-credit bachelor's (SACSCOC 2026 notice) not read."
+        },
+        {
+          "rule": "onlineDelivery - NC-SARA",
+          "note": "Distance-education definition and scope clauses of the SARA manual were not read from the document itself."
+        },
+        {
+          "rule": "visa - graduate full-time load",
+          "note": "The 12 undergraduate credit / 9 graduate full-time figures in the head start were not found in the fetched sources; 8 CFR 214.2(f)(6)(i)(B)-(C) was not read. Study in the States page is from 2017."
+        },
+        {
+          "rule": "hoursPerCredit - FSA Handbook",
+          "note": "The 30/20 clock-hour figures are verified from 34 CFR 668.8(l), ACCJC and EA GENERAL-21-34; the 2025-26 Handbook chapter text on clock-hour conversion was beyond the portion read."
+        }
+      ]
+    }
+  ]
+}

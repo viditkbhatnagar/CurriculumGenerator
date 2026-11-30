@@ -46,3 +46,53 @@ describe('regulatory knowledge base helpers', () => {
     expect(urlKey('https://ecfr.gov/a?b=1')).not.toBe(urlKey('https://ecfr.gov/a?b=2'));
   });
 });
+
+import { manifestProblems } from '../services/regulatory/manifest';
+
+describe('manifest checks', () => {
+  const base = {
+    code: 'NL',
+    name: 'Netherlands',
+    system: 'ects',
+    authorities: [{ name: 'OCW', type: 'ministry' }],
+  };
+  it('accepts an official document tied to a listed authority', () => {
+    expect(
+      manifestProblems([
+        {
+          ...base,
+          documents: [
+            {
+              authority: 'OCW',
+              title: 'WHW',
+              url: 'https://wetten.overheid.nl/x',
+              rules: ['hoursPerCredit'],
+            },
+          ],
+        },
+      ])
+    ).toEqual([]);
+  });
+  it('refuses Wikipedia, unknown authorities and unknown rules', () => {
+    const problems = manifestProblems([
+      {
+        ...base,
+        documents: [
+          {
+            authority: 'Someone',
+            title: 'ECTS',
+            url: 'https://en.wikipedia.org/wiki/ECTS',
+            rules: ['madeUp'],
+          },
+        ],
+      },
+    ]).map((p) => p.problem);
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        'not an official source',
+        'authority "Someone" is not in the jurisdiction\'s list',
+        'unknown rules: madeUp',
+      ])
+    );
+  });
+});
