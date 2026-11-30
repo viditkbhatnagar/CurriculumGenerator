@@ -36,6 +36,8 @@ export function exportContentOf(workflow: any) {
     occupationEvidence: workflow.occupationEvidence,
     kbEvidence: workflow.kbEvidence,
     knowledgeLibrary: workflow.knowledgeLibrary,
+    // Steps out of date since Step 5's sources changed (services/sourcesStaleness).
+    staleSteps: workflow.staleSteps,
   };
 }
 

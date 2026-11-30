@@ -24,6 +24,7 @@ import {
   step13Validation,
 } from './step13Validation';
 import { unresolvedIssues } from './unresolvedIssues';
+import { creditConfirmedAt, standardOf } from './credit/programme';
 import { ASSESSMENT_RULES, AssessmentRules } from './assessmentRules';
 import { evidenceLabel } from './competencyEvidence';
 import { PER_MODULE_ARRAYS } from '../utils/perModuleExport';
@@ -364,6 +365,70 @@ export class WordExportService {
   /**
    * Create H1 heading - Arial 16pt Bold
    */
+  /**
+   * The credit system faculty confirmed in Step 1 and the standard it sets, with the source of
+   * each value (services/credit; Logan Pacey's spec, 25 November 2026: "Store the selection with
+   * the programme and include it in the Word export").
+   */
+  private generateCreditSystemSection(workflow: WorkflowData, out: any[]): void {
+    const step1 = workflow.step1;
+    if (!step1) return;
+    out.push(this.createH1('Credit System and Study Hours'));
+    if (!creditConfirmedAt(step1)) {
+      out.push(
+        ...this.createFormattedParagraphs([
+          'No credit system has been confirmed in Step 1, so module credits and hours have not been checked against a standard.',
+        ])
+      );
+      return;
+    }
+    const std = standardOf(step1);
+    const sel = std.selection;
+    const pct = (n: number) => `${Math.round(n * 100)}%`;
+    const cite = (s: { title: string; url: string } | null) => (s ? ` (${s.title}: ${s.url})` : '');
+    const TYPE: Record<string, string> = {
+      certificate: 'Certificate / diploma',
+      associate: 'Associate / foundation / HNC-HND',
+      bachelor: "Bachelor's",
+      master: "Master's / postgraduate",
+      executive: 'Executive / MBA',
+      apprenticeship: 'Apprenticeship (UK)',
+    };
+    const MODE: Record<string, string> = {
+      in_person: 'In person',
+      blended: 'Blended / hybrid',
+      online: 'Online',
+    };
+    const awards = Object.entries(std.awardTotals)
+      .map(([k, v]) => `${k} ${Array.isArray(v) ? v.join('-') : v}`)
+      .join('; ');
+    out.push(
+      ...this.createFormattedParagraphs(
+        [
+          `Credit system: ${std.systemLabel}${sel.usTerm ? ` (${sel.usTerm} credits)` : ''}`,
+          `Country: ${std.countryName || 'none chosen (system default)'}`,
+          `Programme type: ${TYPE[sel.programmeType] || sel.programmeType}`,
+          `Delivery mode: ${MODE[sel.deliveryMode]}`,
+          `International (visa) students: ${sel.internationalStudents ? 'yes' : 'no'}`,
+          `Programme credits: ${step1.creditFramework?.credits ?? 'not credit-rated'}`,
+          `Hours per credit: ${std.hoursPerCredit}${std.hoursPerCreditEditable ? ` (allowed ${std.hoursPerCreditRange.join('-')})` : ''}${cite(std.hoursSource)}`,
+          `Default contact share: ${pct(std.contactShare)} (usual range ${pct(std.contactShareRange[0])}-${pct(std.contactShareRange[1])})${cite(std.contactSource)}`,
+          `Online share for the delivery mode: ${pct(std.onlineShareRange[0])}-${pct(std.onlineShareRange[1])}${cite(std.deliverySource)}`,
+          ...(awards ? [`Award credit totals: ${awards}${cite(std.awardSource)}`] : []),
+          `Confirmed: ${String(creditConfirmedAt(step1)).slice(0, 10)}`,
+        ],
+        { isBullet: true }
+      )
+    );
+    if (std.gaps.length) {
+      out.push(
+        ...this.createFormattedParagraphs([
+          `No official source was found for: ${std.gaps.join('; ')}.`,
+        ])
+      );
+    }
+  }
+
   private createH1(text: string): Paragraph {
     return new Paragraph({
       // A real Word heading, so the document has a navigable outline and a screen reader can
@@ -4480,6 +4545,7 @@ export class WordExportService {
     // Content sections
     const contentChildren: any[] = [];
     this.generateUnresolvedIssuesSection(workflow, contentChildren);
+    this.generateCreditSystemSection(workflow, contentChildren);
 
     // Step names for progress reporting
     const stepNames: Record<number, string> = {

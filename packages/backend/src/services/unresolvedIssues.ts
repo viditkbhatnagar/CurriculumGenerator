@@ -29,6 +29,8 @@ import { contentAuditIssues } from './contentAuditIssues';
 import { occupationEvidenceIssues } from './occupations/occupationIndex';
 import { levelOriginOf } from './programmeLevel';
 import { courseIssues } from './courseSyllabusChecks';
+import { complianceOf, creditConfirmedAt } from './credit/programme';
+import { staleIssues } from './sourcesStaleness';
 
 export type IssueKind = 'fail' | 'not_checked' | 'missing' | 'proposal' | 'review';
 
@@ -395,5 +397,31 @@ export function unresolvedIssues(workflow: Workflowish, currentYear: number): Un
       ...fromReport(13, step13Validation(w.step13, outcomes) as unknown as Record<string, unknown>)
     );
   }
+
+  // The credit standard (services/credit; Logan Pacey's spec, 25 November 2026): alerts nobody
+  // answered, and values faculty kept with their reasons.
+  if (w.step1 && modules.length) {
+    if (!creditConfirmedAt(w.step1)) {
+      add(
+        4,
+        'not_checked',
+        'No credit system has been confirmed in Step 1, so module credits and hours have not been checked against a standard'
+      );
+    } else {
+      for (const a of complianceOf(w)) {
+        const source = a.source ? ` (source: ${a.source.title}, ${a.source.url})` : '';
+        if (a.override) {
+          add(4, 'review', `${a.message} Kept by faculty: "${a.override.reason}"${source}`);
+        } else {
+          add(4, 'fail', `${a.blocking ? 'Must be fixed: ' : ''}${a.message}${source}`);
+        }
+      }
+    }
+  }
+
+  // Steps 6-14 out of date since Step 5's sources changed (services/sourcesStaleness).
+  const staleSteps = Object.keys(w.staleSteps || {}).sort((a, b) => Number(a) - Number(b));
+  const staleTexts = staleIssues(w.staleSteps);
+  staleSteps.forEach((step, i) => add(Number(step), 'review', staleTexts[i]));
   return issues;
 }

@@ -83,7 +83,8 @@ import { createSlots, singleFlight } from '../utils/exportSlots';
 // v38: Step 14 is a programme overview plus one course syllabus per module (what you will learn,
 //      how to prepare, what work to complete, how you will be assessed); no invented grade scale
 //      or policies; Unresolved Issues lists the course syllabi's failed checks.
-const EXPORT_FORMAT_VERSION = 'v39';
+// v40: the credit-system section, credit alerts and out-of-date steps (Logan Pacey, 25 Nov 2026).
+const EXPORT_FORMAT_VERSION = 'v40';
 
 /**
  * Builds in progress, by file and content hash: a second request for the same file shares the
