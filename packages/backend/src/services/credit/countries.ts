@@ -1,8 +1,9 @@
 /**
- * Countries and nations, generated from the research extraction of Logan Pacey's EU, UK and US
- * guidance docs (26-30 November 2026). Hours per credit come only from an official source; a
- * country whose only source was secondary (Wikipedia, the 2009 annex) carries a gap and uses the
- * system default. Do not edit by hand: regenerate from the research docs.
+ * Countries and nations for the credit standard, generated on 1 December 2026 from the regulatory
+ * knowledge base's verified official documents (src/data/regulatory/*.json). Each source is the
+ * stored document, so a country's default and its alerts open it. A country with no official
+ * source that could be read carries a gap and uses the system default (Bulgaria, Cyprus, France,
+ * Greece, Lithuania, Malta, Portugal, Romania). Regenerate when the manifests change.
  */
 import type { CountryRule } from './rulesData';
 
@@ -14,11 +15,11 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: 25,
     range: null,
     source: {
-      title: 'BMBWF',
-      url: 'https://www.BMBWF.gv.at/dam/jcr:028961c3-918a-4b07-a38d-bbe69cbb1c5e/Echtstunde_UG.pdf',
-      authority: 'BMBWF',
+      title: 'ECTS-Anrechnungspunkte (oesterreich.gv.at, content responsibility BMFWF)',
+      url: 'https://www.oesterreich.gv.at/de/themen/bildung_und_ausbildung/hochschulen/universitaet/Seite.160120',
+      authority: 'Federal Ministry for Women, Science and Research (BMFWF)',
     },
-    note: 'Universities Act 2002 s51: 1,500 real hours = 60 ECTS; UAS same rule',
+    note: 'Universities Act s51: 1,500 real hours = 60 ECTS (25 h)',
     gaps: [],
   },
   {
@@ -28,24 +29,29 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: [25, 30],
     source: {
-      title: "ECTS Users' Guide 2009 annex (copy)",
-      url: 'https://www.actea.net/wp-content/uploads/2026/09/ECTS-Guide-EN.pdf',
-      authority: 'ECTS guide 2009 annex',
+      title:
+        'Codex Hoger Onderwijs (Gecodificeerd decreet betreffende het hoger onderwijs), art. I.3 67 and II.63-II.70',
+      url: 'https://codex.vlaanderen.be/portals/codex/documenten/1023887.html',
+      authority: 'Flemish Department of Education and Training (Departement Onderwijs en Vorming)',
     },
-    note: 'Range, Flemish decree; secondary source only',
+    note: 'Codex Hoger Onderwijs art. I.3: 25-30 h per credit',
     gaps: [],
   },
   {
     system: 'ects',
     code: 'BE-FR',
     name: 'Belgium (French)',
-    hoursPerCredit: null,
+    hoursPerCredit: 30,
     range: null,
-    source: null,
-    note: 'Unclear: sources disagree, 24 h (2009 annex) vs about 30 h (current student guidance)',
-    gaps: [
-      'Belgium (French): sources disagree (24 h in the 2009 annex, about 30 h in current guidance); the ECTS default range is used',
-    ],
+    source: {
+      title:
+        'Eurydice: Belgium French Community, Bachelor (describing the Decree of 7 November 2013, Landscape Decree)',
+      url: 'https://eurydice.eacea.ec.europa.eu/national-education-systems/belgium-french-community/bachelor',
+      authority:
+        "Federation Wallonia-Brussels, Higher Education administration (Administration generale de l'Enseignement)",
+    },
+    note: 'Eurydice: flat 30 hours of learning activities per ECTS credit',
+    gaps: [],
   },
   {
     system: 'ects',
@@ -54,36 +60,36 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: null,
     source: null,
-    note: 'Ordinance 21/2004; secondary source only; national text not read',
+    note: 'See the regulatory knowledge base for its authorities and gaps',
     gaps: [
-      'Bulgaria: hours per credit has no official source in the research; the ECTS default range is used',
+      'Bulgaria: no official source for hours per credit could be found or read; the ECTS default range is used',
     ],
   },
   {
     system: 'ects',
     code: 'HR',
     name: 'Croatia',
-    hoursPerCredit: null,
+    hoursPerCredit: 30,
     range: null,
-    source: null,
-    note: 'Act on Higher Education 119/22; secondary source only; national text not read',
-    gaps: [
-      'Croatia: hours per credit has no official source in the research; the ECTS default range is used',
-    ],
+    source: {
+      title: 'Zakon o visokom obrazovanju i znanstvenoj djelatnosti (NN 119/2022)',
+      url: 'https://narodne-novine.nn.hr/clanci/sluzbeni/2022_10_119_1834.html',
+      authority: 'Narodne novine',
+    },
+    note: 'Act NN 119/2022 art. 67(2): 1 ECTS = 30 hours of student work',
+    gaps: [],
   },
   {
     system: 'ects',
     code: 'CY',
     name: 'Cyprus',
     hoursPerCredit: null,
-    range: [25, 30],
-    source: {
-      title: 'Eurydice Cyprus bachelor',
-      url: 'https://eurydice.eacea.ec.europa.eu/national-education-systems/cyprus/bachelor',
-      authority: 'Eurydice',
-    },
-    note: 'National practice; distance programmes accredited against extra e-learning standard (CYQAA)',
-    gaps: [],
+    range: null,
+    source: null,
+    note: 'See the regulatory knowledge base for its authorities and gaps',
+    gaps: [
+      'Cyprus: no official source for hours per credit could be found or read; the ECTS default range is used',
+    ],
   },
   {
     system: 'ects',
@@ -92,11 +98,11 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: [25, 30],
     source: {
-      title: 'MSMT Bologna process',
-      url: 'https://msmt.gov.cz/areas-of-work/tertiary-education/bologna-process-1',
-      authority: 'MŠMT',
+      title: 'Doporucene postupy pro pripravu studijnich programu (usneseni 8/2024)',
+      url: 'https://www.nauvs.cz/attachments/article/79/Doporu%C4%8Den%C3%BD%20postup%20pro%20p%C5%99%C3%ADpravu%20SP.pdf',
+      authority: 'NAU (Rada NAU)',
     },
-    note: 'Ministry guidance; institutions fix a number (e.g. 26 h at CTU Prague)',
+    note: 'NAU guidance 8/2024 (not law): 25-30 h; institutions fix a number',
     gaps: [],
   },
   {
@@ -105,8 +111,14 @@ export const COUNTRY_ROWS: CountryRule[] = [
     name: 'Denmark',
     hoursPerCredit: 27.5,
     range: null,
-    source: { title: 'CBS', url: 'https://cbs.dk/en/node/521199', authority: 'CBS' },
-    note: 'Fixed (guidance): Ministry 60 ECTS = 1,650 hours',
+    source: {
+      title:
+        'Beretning 21/2017 om forvaltningen af ECTS-point på de videregående uddannelsesinstitutioner',
+      url: 'https://cdn.rigsrevisionen.dk/rigsrevisionen/Media/C/2/sr2117.pdf',
+      authority:
+        'Rigsrevisionen (Danish National Audit Office), quoting Ministry letter of 2 May 2002',
+    },
+    note: 'Ministry guidance (not law): 60 ECTS = 1,650 hours; the law says only 60 ECTS = one year',
     gaps: [],
   },
   {
@@ -116,25 +128,26 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: 26,
     range: null,
     source: {
-      title: 'Riigi Teataja',
+      title: 'Standard of Higher Education (Riigi Teataja)',
       url: 'https://www.riigiteataja.ee/en/eli/524092014013/consolide',
-      authority: 'Riigi Teataja',
+      authority: 'Government of Estonia',
     },
-    note: 'Standard of Higher Education s3: 60 ECTS = 1,560 hours. No national contact split; guidance about 50% contact full-time; TLU caps contact at 10 of 26 h per credit (15 practical)',
+    note: 'Standard of Higher Education s3: 60 ECTS = 1,560 hours (official text not re-read in 2026)',
     gaps: [],
   },
   {
     system: 'ects',
     code: 'FI',
     name: 'Finland',
-    hoursPerCredit: 27,
+    hoursPerCredit: 26.7,
     range: null,
     source: {
-      title: 'Finlex',
+      title:
+        'Government Decree on University Degrees and Professional Specialisation Programmes (794/2004, amendments up to 27/2015 included)',
       url: 'https://finlex.fi/api/media/statute-foreign-language-translation/193948/mainPdf/main.pdf',
-      authority: 'Finlex',
+      authority: 'Opetus- ja kulttuuriministeriö (Finlex translation)',
     },
-    note: 'Government Decree 794/2004: 60 credits = 1,600 hours',
+    note: 'Government Decree 794/2004 s5: 1,600 hours = 60 credits (26.7 h)',
     gaps: [],
   },
   {
@@ -142,14 +155,12 @@ export const COUNTRY_ROWS: CountryRule[] = [
     code: 'FR',
     name: 'France',
     hoursPerCredit: null,
-    range: [25, 30],
-    source: {
-      title: 'French Ministry of Higher Education',
-      url: 'https://www.enseignementsup-recherche.gouv.fr/fr/reforme-du-1er-cycle-prise-en-compte-de-la-diversite-des-etudiants-49859',
-      authority: 'Ministry',
-    },
-    note: "No hourly rate in law; bachelor's licence requires at least 1,500 teaching and supervision hours over 180 ECTS (about 28-33% of workload)",
-    gaps: [],
+    range: null,
+    source: null,
+    note: 'See the regulatory knowledge base for its authorities and gaps',
+    gaps: [
+      'France: no official source for hours per credit could be found or read; the ECTS default range is used',
+    ],
   },
   {
     system: 'ects',
@@ -158,11 +169,12 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: [25, 30],
     source: {
-      title: 'BayStudAkkV s8',
+      title:
+        'Bayerische Studienakkreditierungsverordnung (BayStudAkkV), para 8 Leistungspunktesystem',
       url: 'https://www.gesetze-bayern.de/Content/Document/BayStudAkkV-8',
-      authority: 'BayStudAkkV',
+      authority: 'Kultusministerkonferenz (KMK) / state science ministries (Laender)',
     },
-    note: 'KMK rules, written into state accreditation ordinances (e.g. Bavaria s8); no national contact percentage',
+    note: 'State accreditation ordinances (e.g. BayStudAkkV s8): 25-30 h per credit',
     gaps: [],
   },
   {
@@ -172,9 +184,9 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: null,
     source: null,
-    note: 'National law; secondary source only; national text not read',
+    note: 'See the regulatory knowledge base for its authorities and gaps',
     gaps: [
-      'Greece: hours per credit has no official source in the research; the ECTS default range is used',
+      'Greece: no official source for hours per credit could be found or read; the ECTS default range is used',
     ],
   },
   {
@@ -184,11 +196,11 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: 30,
     range: null,
     source: {
-      title: 'MAB (Act CCIV/2011, English translation)',
-      url: 'https://www.mab.hu/wp-content/uploads/Nftv_angol_2Sept2016_EMMI-forditas.pdf',
-      authority: 'MAB / Act CCIV/2011',
+      title: '2011. evi CCIV. torveny a nemzeti felsooktatasrol',
+      url: 'https://njt.jog.gov.hu/jogszabaly/2011-204-00-00',
+      authority: 'Nemzeti Jogszabalytar',
     },
-    note: 'Higher Education Act CCIV/2011 s108. At least 200 contact hours per full-time semester; part-time 30-50% of full-time contact; postgraduate specialisation 20-50%; distance programmes under 30% of full-time contact',
+    note: 'Act CCIV/2011 s108 pt 24: 1 credit = on average 30 study-work hours',
     gaps: [],
   },
   {
@@ -198,11 +210,11 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: [25, 30],
     source: {
-      title: 'QQI brief guide to the NFQ',
+      title: 'A Brief Guide to the Irish National Framework of Qualifications (NFQ)',
       url: 'https://qqi.ie/sites/default/files/2024-08/a-brief-guide-to-the-irish-national-framework-of-qualifications-nfq.pdf',
       authority: 'QQI',
     },
-    note: 'QQI says 25-30; some institutions use 20-25 or 25. Balance of contact/study varies; QQI 2023 guidelines for blended and online (no percentages)',
+    note: 'QQI: 1 credit = 25-30 hours; 25 is the minimum',
     gaps: [],
   },
   {
@@ -212,25 +224,26 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: 25,
     range: null,
     source: {
-      title: 'DM 270/2004',
-      url: 'https://www.uniroma1.it/sites/default/files/22_0.pdf',
-      authority: 'DM 270/2004',
+      title: 'DM 22 ottobre 2004, n. 270, art. 5 (Credito formativo universitario)',
+      url: 'https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.versione=1&art.idGruppo=0&art.flagTipoArticolo=0&art.codiceRedazionale=004G0303&art.idArticolo=5&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=2004-11-12&art.progressivo=0',
+      authority: 'MUR',
     },
-    note: 'DM 270/2004 art. 5; can vary by +/-20% for some degree classes. No national contact percentage',
+    note: 'DM 270/2004 art. 5: 1 CFU = 25 hours (may vary +/-20% for some degree classes)',
     gaps: [],
   },
   {
     system: 'ects',
     code: 'LV',
     name: 'Latvia',
-    hoursPerCredit: 26.7,
-    range: null,
+    hoursPerCredit: null,
+    range: [25, 30],
     source: {
-      title: 'ASEM compendium Latvia',
-      url: 'https://asem-education.org/compendiums/latvia/',
-      authority: 'ASEM',
+      title:
+        'Augstskolu likums, Section 1 point 8 (credit point) and Article 57 (study programme volume)',
+      url: 'https://likumi.lv/ta/id/37967-augstskolu-likums',
+      authority: 'Saeima (Parliament of Latvia)',
     },
-    note: 'Former national credit = 40 h = 1.5 ECTS; ECTS used directly since 2022. University of Latvia contact at least 40% bachelor, 30% master (institution rule)',
+    note: 'Law on Higher Education Institutions s1 p8: 1 credit point = 25-30 hours',
     gaps: [],
   },
   {
@@ -238,41 +251,38 @@ export const COUNTRY_ROWS: CountryRule[] = [
     code: 'LT',
     name: 'Lithuania',
     hoursPerCredit: null,
-    range: [25, 30],
-    source: {
-      title: 'Kauno kolegija credit system',
-      url: 'https://www.kaunokolegija.lt/en/credit-system/',
-      authority: 'Kauno kolegija',
-    },
-    note: "National rules; institutions fix a number (e.g. 26.6 h). First cycle at least 20% contact (10% in person) and 30% independent; master's at least 10% contact and 50% independent",
-    gaps: [],
+    range: null,
+    source: null,
+    note: 'See the regulatory knowledge base for its authorities and gaps',
+    gaps: [
+      'Lithuania: no official source for hours per credit could be found or read; the ECTS default range is used',
+    ],
   },
   {
     system: 'ects',
     code: 'LU',
     name: 'Luxembourg',
     hoursPerCredit: null,
-    range: null,
-    source: null,
-    note: 'Not checked; no source in the docs gives hours per credit',
-    gaps: [
-      'Luxembourg: hours per credit has no official source in the research; the ECTS default range is used',
-      'Luxembourg: no source found for hours per credit; the ECTS default is used',
-    ],
+    range: [25, 30],
+    source: {
+      title: 'Eurydice: Luxembourg, Bachelor',
+      url: 'https://eurydice.eacea.ec.europa.eu/national-education-systems/luxembourg/bachelor',
+      authority: 'Ministry of Research and Higher Education (MESR)',
+    },
+    note: 'Eurydice: 1 credit = 25-30 hours of work',
+    gaps: [],
   },
   {
     system: 'ects',
     code: 'MT',
     name: 'Malta',
-    hoursPerCredit: 25,
+    hoursPerCredit: null,
     range: null,
-    source: {
-      title: 'MQF referencing',
-      url: 'https://aic.lv/content/files/03_Maltese_developments_Bilyana_Boshova.pdf',
-      authority: 'MQF referencing',
-    },
-    note: 'Malta Qualifications Framework',
-    gaps: [],
+    source: null,
+    note: 'See the regulatory knowledge base for its authorities and gaps',
+    gaps: [
+      'Malta: no official source for hours per credit could be found or read; the ECTS default range is used',
+    ],
   },
   {
     system: 'ects',
@@ -281,11 +291,11 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: 28,
     range: null,
     source: {
-      title: 'Dutch inspectorate',
-      url: 'https://zoek.officielebekendmakingen.nl/blg-197068.pdf',
-      authority: 'Dutch inspectorate',
+      title: 'Hoeveel lesuren heb ik in het hoger onderwijs? (Rijksoverheid)',
+      url: 'https://www.rijksoverheid.nl/vraag-en-antwoord/schooltijden-en-onderwijstijd/hoeveel-lesuren-heb-ik-in-het-hoger-onderwijs',
+      authority: 'Ministry of Education, Culture and Science (OCW)',
     },
-    note: 'WHW art. 7.4',
+    note: 'WHW art. 7.4: study year = 60 credits = 1,680 hours (28 h)',
     gaps: [],
   },
   {
@@ -295,11 +305,12 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: [25, 30],
     source: {
-      title: "ECTS Users' Guide 2009 annex (copy)",
-      url: 'https://www.actea.net/wp-content/uploads/2026/09/ECTS-Guide-EN.pdf',
-      authority: 'ECTS guide 2009 annex',
+      title:
+        'Ustawa z 20 lipca 2018 r. Prawo o szkolnictwie wyzszym i nauce (Dz.U. 2018 poz. 1668)',
+      url: 'https://api.sejm.gov.pl/eli/acts/DU/2018/1668/text.html',
+      authority: 'Sejm / Dziennik Ustaw',
     },
-    note: 'Higher education regulations; secondary source only. Practical profile over 50% ECTS from practical classes; distance learning max 75% (academic) or 50% (practical) of ECTS; no fully online degrees',
+    note: 'Act 2018/1668 art. 67(3): 1 ECTS point = 25-30 hours',
     gaps: [],
   },
   {
@@ -307,36 +318,39 @@ export const COUNTRY_ROWS: CountryRule[] = [
     code: 'PT',
     name: 'Portugal',
     hoursPerCredit: null,
-    range: [25, 28],
-    source: { title: 'UCP', url: 'https://religare.ucp.pt/media/29/file', authority: 'UCP' },
-    note: 'Decree-Law 42/2005 art. 5; separate distance regime Decree-Law 133/2019',
-    gaps: [],
+    range: null,
+    source: null,
+    note: 'See the regulatory knowledge base for its authorities and gaps',
+    gaps: [
+      'Portugal: no official source for hours per credit could be found or read; the ECTS default range is used',
+    ],
   },
   {
     system: 'ects',
     code: 'RO',
     name: 'Romania',
     hoursPerCredit: null,
-    range: [25, 30],
-    source: {
-      title: 'ARACIS',
-      url: 'https://www.aracis.ro/wp-content/uploads/2026/01/sintact-legea-199-2023-a-invatamantului-superior-2.pdf',
-      authority: 'ARACIS',
-    },
-    note: 'Law 199/2023 art. 50 refers to the ECTS guide; credits must be whole numbers',
-    gaps: [],
+    range: null,
+    source: null,
+    note: 'See the regulatory knowledge base for its authorities and gaps',
+    gaps: [
+      'Romania: no official source for hours per credit could be found or read; the ECTS default range is used',
+    ],
   },
   {
     system: 'ects',
     code: 'SK',
     name: 'Slovakia',
-    hoursPerCredit: null,
+    hoursPerCredit: 25,
     range: null,
-    source: null,
-    note: 'Decree 614/2002; secondary source only; national text not read',
-    gaps: [
-      'Slovakia: hours per credit has no official source in the research; the ECTS default range is used',
-    ],
+    source: {
+      title:
+        'Zakon c. 300/2025 Z. z. o vysokych skolach (vysokoskolsky zakon), znenie ucinne od 1.9.2026',
+      url: 'https://static.slov-lex.sk/static/SK/ZZ/2025/300/20260901.print.html',
+      authority: 'National Council of the Slovak Republic / Slov-Lex',
+    },
+    note: 'Act 300/2025 par. 2(j), in force 1 Sept 2026: 1 credit = standardly 25 hours',
+    gaps: [],
   },
   {
     system: 'ects',
@@ -345,11 +359,12 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: [25, 30],
     source: {
-      title: 'NAKVIS',
+      title:
+        'Criteria for the Allocation of Credits under the ECTS (adopted 17 Nov 2025, Council session 221)',
       url: 'https://nakvis.si/wp-content/uploads/Marusa/1-Criteria-ECTS.pdf',
-      authority: 'NAKVIS',
+      authority: 'NAKVIS (Council)',
     },
-    note: 'NAKVIS ECTS criteria 2025 art. 3',
+    note: 'NAKVIS ECTS Criteria art. 3: 25-30 h per credit',
     gaps: [],
   },
   {
@@ -359,25 +374,25 @@ export const COUNTRY_ROWS: CountryRule[] = [
     hoursPerCredit: null,
     range: [25, 30],
     source: {
-      title: 'CRUE note',
-      url: 'https://www.uam.es/uam/media/doc/1606898158947/respuesta-crue-notas-aclaratorias-rd822.pdf',
-      authority: 'CRUE',
+      title: 'Real Decreto 1125/2003, art. 4 (sistema europeo de creditos)',
+      url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2003-17643',
+      authority: 'Ministerio de Educacion (BOE)',
     },
-    note: 'Royal Decree 1125/2003 art. 4.5; modes by online share (RD 822/2021)',
+    note: 'Royal Decree 1125/2003 art. 4.5: 25-30 hours per ECTS credit',
     gaps: [],
   },
   {
     system: 'ects',
     code: 'SE',
     name: 'Sweden',
-    hoursPerCredit: 26.7,
-    range: null,
+    hoursPerCredit: null,
+    range: [25, 30],
     source: {
-      title: 'UHR',
-      url: 'https://www.uhr.se/en/start/recognition-of-foreign-qualifications/enic-naric-sweden/the-swedish-higher-education-system/',
-      authority: 'UHR',
+      title: 'Högskoleförordning (1993:100)',
+      url: 'https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/hogskoleforordning-1993100_sfs-1993-100/',
+      authority: 'Regeringen / Riksdagen (SFS 1993:100)',
     },
-    note: 'Fixed by convention: 60 credits = 40-week year; 1.5 credits per 40-hour week',
+    note: 'No statutory hours: 60 hp = a 40-week year; government estimate 1,500-1,800 h (25-30 h)',
     gaps: [],
   },
   {
@@ -401,7 +416,8 @@ export const COUNTRY_ROWS: CountryRule[] = [
       ProfessionalDoctorate: 540,
     },
     source: {
-      title: 'QAA Higher Education Credit Framework for England (2021)',
+      title:
+        'Higher Education Credit Framework for England: Advice on Academic Credit Arrangements (second edition)',
       url: 'https://www.qaa.ac.uk/docs/qaa/quality-code/higher-education-credit-framework-for-england.pdf',
       authority: 'QAA',
     },
@@ -429,8 +445,10 @@ export const COUNTRY_ROWS: CountryRule[] = [
       ProfessionalDoctorate: 540,
     },
     source: {
-      title: 'Aberystwyth handbook (CQFW 10 h/credit)',
-      url: 'https://aber.ac.uk/en/academic-registry/handbook/learning/name-207386-en.html',
+      title:
+        'The Frameworks for Higher Education Qualifications of UK Degree-Awarding Bodies (second edition), Annex C: Illustrative table of credit',
+      url: 'https://www.qaa.ac.uk/docs/qaa/quality-code/the-frameworks-for-higher-education-qualifications-of-uk-degree-awarding-bodies-2024.pdf',
+      authority: 'QAA',
     },
     note: 'FHEQ for degrees; CQFW; own regulator Medr (not reviewed)',
     gaps: [],
@@ -456,8 +474,9 @@ export const COUNTRY_ROWS: CountryRule[] = [
       ProfessionalDoctorate: 540,
     },
     source: {
-      title: 'QAA Higher Education Credit Framework for England (2021)',
-      url: 'https://www.qaa.ac.uk/docs/qaa/quality-code/higher-education-credit-framework-for-england.pdf',
+      title:
+        'The Frameworks for Higher Education Qualifications of UK Degree-Awarding Bodies (second edition), Annex C: Illustrative table of credit',
+      url: 'https://www.qaa.ac.uk/docs/qaa/quality-code/the-frameworks-for-higher-education-qualifications-of-uk-degree-awarding-bodies-2024.pdf',
       authority: 'QAA',
     },
     note: 'FHEQ for degrees',
@@ -481,9 +500,9 @@ export const COUNTRY_ROWS: CountryRule[] = [
       ProfessionalDoctorate: 540,
     },
     source: {
-      title: 'SCQF Partnership',
-      url: 'https://scqf.co.uk/about-the-framework/scqf-database/',
-      authority: 'SCQF Partnership',
+      title: 'Guide to Higher National Qualifications',
+      url: 'https://www.sqa.org.uk/files_ccc/GuideToHNs.pdf',
+      authority: 'SQA',
     },
     note: 'SCQF',
     gaps: [],

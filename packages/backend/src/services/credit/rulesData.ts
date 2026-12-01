@@ -63,7 +63,7 @@ const OFQUAL_TQT: SourceRef = {
   authority: 'Ofqual',
 };
 const UKVI: SourceRef = {
-  title: 'Student sponsor guidance document 2 (April 2026)',
+  title: 'Student sponsor guidance document 2 (version 10/2026, from 8 October 2026)',
   url: 'https://assets.publishing.service.gov.uk/media/69ce5bf2d6a236570a263dac/Student_Sponsor_Guidance_Doc_2_Version_04_2026.pdf',
   authority: 'Home Office / UKVI',
 };

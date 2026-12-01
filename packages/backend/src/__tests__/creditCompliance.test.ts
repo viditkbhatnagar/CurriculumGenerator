@@ -54,7 +54,7 @@ describe('acceptance: defaults', () => {
     });
     expect(nl.hoursPerCredit).toBe(28);
     expect(nl.hoursPerCreditEditable).toBe(false);
-    expect(nl.hoursSource.url).toMatch(/officielebekendmakingen/);
+    expect(nl.hoursSource.url).toMatch(/rijksoverheid\.nl/);
     const de = resolveStandard({
       system: 'ects',
       country: 'DE',
@@ -338,4 +338,28 @@ describe('defaults pass their own checks', () => {
             expect(alerts.map((a) => a.message)).toEqual([]);
           });
         }
+});
+
+describe('country values from the regulatory knowledge base (1 December 2026)', () => {
+  it.each([
+    ['SK', 25, false],
+    ['HR', 30, false],
+    ['BE-FR', 30, false],
+    ['FI', 26.7, false],
+    ['LV', 25, true],
+    ['SE', 25, true],
+  ])('%s: %s h per credit (editable range: %s)', (country, hours, editable) => {
+    const std = resolveStandard({ system: 'ects', country: country as string });
+    expect(std.hoursPerCredit).toBe(hours);
+    expect(std.hoursPerCreditEditable).toBe(editable);
+    expect(std.hoursSource.url).toMatch(/^https:/);
+  });
+  it.each(['FR', 'PT', 'MT', 'CY', 'GR', 'RO', 'LT', 'BG'])(
+    '%s has no official source: the default, with a gap',
+    (country) => {
+      const std = resolveStandard({ system: 'ects', country });
+      expect(std.hoursPerCredit).toBe(25);
+      expect(std.gaps.length).toBe(1);
+    }
+  );
 });
