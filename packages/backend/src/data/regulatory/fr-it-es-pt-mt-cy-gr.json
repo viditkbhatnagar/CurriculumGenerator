@@ -1,0 +1,330 @@
+{
+  "jurisdictions": [
+    {
+      "code": "FR",
+      "name": "France",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministere de l'Enseignement superieur et de la Recherche",
+          "type": "ministry",
+          "website": "https://www.enseignementsup-recherche.gouv.fr"
+        },
+        {
+          "name": "Hceres",
+          "type": "quality_agency",
+          "website": "https://www.hceres.fr"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "No official text fetched. Legifrance, enseignementsup-recherche.gouv.fr and education.gouv.fr returned 403 and hceres.fr refused the connection. Search results only (secondary) suggest no hourly rate is fixed in national law."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Search snippets of the arrete of 30 July 2018 (licence) and the cadre national indicate 180 ECTS licence and 300 master (cumulative), but the official text was not read, so unverified."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "The 1,500 h of teaching and pedagogical supervision per licence appears only in a university document quoting the arrete du 30 juillet 2018; the official text could not be fetched. Keep as unverified."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No official source reached."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "Hceres referentiel for 1st/2nd cycle evaluation exists (domains 1-4, references) but could not be opened."
+        }
+      ]
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministero dell'Universita e della Ricerca (MUR)",
+          "type": "ministry",
+          "website": "https://www.mur.gov.it"
+        },
+        {
+          "name": "ANVUR",
+          "type": "quality_agency",
+          "website": "https://www.anvur.it"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "MUR",
+          "title": "DM 22 ottobre 2004, n. 270, art. 5 (Credito formativo universitario)",
+          "url": "https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.versione=1&art.idGruppo=0&art.flagTipoArticolo=0&art.codiceRedazionale=004G0303&art.idArticolo=5&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=2004-11-12&art.progressivo=0",
+          "format": "html",
+          "language": "it",
+          "versionOrInForce": "Gazzetta Ufficiale 12 Nov 2004 (original text; later amendments not checked)",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "1 CFU = 25 hours of total student effort; 60 credits per year",
+          "summaryEn": "Art. 5(1): one university credit corresponds to 25 hours of total student commitment; a ministerial decree may vary this for specific degree classes by up to 20%. Art. 5(2): average annual workload of a full-time student is 60 credits. Art. 5(3): each university's teaching regulations set the share of hours reserved for personal study or other individual activity; the national text states no fixed percentage. Secondary search snippets mention a 50% floor in later ministerial decrees, not verified here.",
+          "verified": true
+        },
+        {
+          "authority": "MUR",
+          "title": "DM 270/2004, art. 7 (Conseguimento dei titoli di studio)",
+          "url": "https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.versione=1&art.idGruppo=0&art.flagTipoArticolo=0&art.codiceRedazionale=004G0303&art.idArticolo=7&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=2004-11-12&art.progressivo=0",
+          "format": "html",
+          "language": "it",
+          "versionOrInForce": "Gazzetta Ufficiale 12 Nov 2004",
+          "rules": ["awardTotals"],
+          "keyRule": "Laurea 180 credits; laurea magistrale 120; university master at least 60 additional",
+          "summaryEn": "Art. 7: the laurea requires 180 credits and the laurea magistrale 120 credits. A university master requires at least 60 credits in addition to those of a laurea or laurea magistrale. Specialisation diplomas are set by ministerial decree.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "contactMinimum",
+          "note": "DM 270/2004 sets no national contact percentage; universities fix the personal-study share."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "DM 1835/2024 official PDF blocked (403); cap for conventional programmes (one third) and thresholds for mixed/predominantly online types need re-checking against the MUR PDF."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "ANVUR AVA3 / DM 1154/2021 accreditation standards: ANVUR files returned 403. Not read."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "Not verified from the official source: Decreto Ministeriale n. 1835 del 6 dicembre 2024 (linee guida offerta formativa a distanza) (https://www.mur.gov.it/sites/default/files/2025-01/Decreto%20Ministeriale%20n.%201835%20del%206-12-2024.pdf)"
+        }
+      ]
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministerio de Ciencia, Innovacion y Universidades",
+          "type": "ministry",
+          "website": "https://www.ciencia.gob.es"
+        },
+        {
+          "name": "ANECA",
+          "type": "quality_agency",
+          "website": "https://www.aneca.es"
+        },
+        {
+          "name": "Ministerio de Educacion (BOE)",
+          "type": "regulator"
+        },
+        {
+          "name": "Ministerio de Universidades (BOE)",
+          "type": "regulator"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Ministerio de Educacion (BOE)",
+          "title": "Real Decreto 1125/2003, art. 4 (sistema europeo de creditos)",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2003-17643",
+          "format": "html",
+          "language": "es",
+          "versionOrInForce": "BOE 2003; consolidated status not checked (may be superseded in part by RD 822/2021)",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "25 to 30 hours per ECTS credit; 60 credits per academic year",
+          "summaryEn": "Art. 4(5): the minimum number of hours per credit is 25 and the maximum 30. Art. 4(1): the total number of credits in study plans for each academic year is 60.",
+          "verified": true
+        },
+        {
+          "authority": "Ministerio de Universidades (BOE)",
+          "title": "Real Decreto 822/2021, de 28 de septiembre, organizacion de las ensenanzas universitarias",
+          "url": "https://www.boe.es/eli/es/rd/2021/09/28/822",
+          "format": "html",
+          "language": "es",
+          "versionOrInForce": "BOE-A-2021-15781, 29 Sep 2021; first 100,000 of 162,830 characters read",
+          "rules": ["awardTotals", "contactMinimum", "onlineDelivery", "qualityAssurance"],
+          "keyRule": "Grado 240 ECTS; master 60/90/120; hybrid 40-60% non-presential, virtual at least 80%",
+          "summaryEn": "Art. 14(1): grado has 240 ECTS (300 or 360 where specific or EU rules apply); art. 5(2): academic courses of 60 credits. Art. 17(1): master 60, 90 or 120 ECTS. Art. 14(7): hybrid modality has 40-60% non-presential credits; virtual modality at least 80% (art. 17(5) applies to master). Art. 14(5): curricular external placements up to 25% of grado credits; art. 17(3): master placements up to one third. TFG 6-24 ECTS (art. 14(6)); TFM 6-30 ECTS (art. 17(4)). No contact-hour minimum found in the part read. The text read does not state hours per credit, and no 180-ECTS grado figure appears.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "contactMinimum",
+          "note": "No contact-hour or self-study minimum found in the first 100,000 characters of RD 822/2021."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "ANECA verification/accreditation guides (Verifica, Acredita) not fetched; RD 822/2021 QA chapters (second half) not read."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Short-cycle (Ciclo Formativo de Grado Superior) totals not covered; not higher education legislation of this decree."
+        }
+      ]
+    },
+    {
+      "code": "PT",
+      "name": "Portugal",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministerio da Educacao, Ciencia e Inovacao / DGES",
+          "type": "ministry",
+          "website": "https://www.dges.gov.pt"
+        },
+        {
+          "name": "A3ES",
+          "type": "quality_agency",
+          "website": "https://www.a3es.pt"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "DL 42/2005 text not read: diariodarepublica.pt returned 403, DGES redirects to a landing page, and fetches of the ipcb.pt copy and A3ES guides timed out or hit a usage limit. Search results only (secondary) say the decree defines credits by total student work, with no single national figure."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "DL 74/2006 as amended by DL 65/2018: consolidated text blocked (403); ranges not verified."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "DL 133/2019 PDF on DGES redirected away. A3ES 2022 guide reportedly treats programmes with 75% or more of credits at a distance as distance education; not fetched."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No source reached."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "A3ES guide for prior accreditation of new programmes (2022) and its EaD guide (2021) exist at a3es.pt but could not be read."
+        }
+      ]
+    },
+    {
+      "code": "MT",
+      "name": "Malta",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministry for Education, Sport, Youth, Research and Innovation",
+          "type": "ministry",
+          "website": "https://education.gov.mt"
+        },
+        {
+          "name": "Malta Further and Higher Education Authority (MFHEA)",
+          "type": "regulator",
+          "website": "https://mfhea.mt"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "Default of 25 h only from a non-official referencing slide deck. The search returned no MFHEA or MQF official document fetched and read."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "No official source read (MQF/EQF levels, Referencing Report)."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No source."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No source."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "MFHEA standards (Referencing Report, Further and Higher Education Act) not read."
+        }
+      ]
+    },
+    {
+      "code": "CY",
+      "name": "Cyprus",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministry of Education, Sport and Youth",
+          "type": "ministry",
+          "website": "https://www.moec.gov.cy"
+        },
+        {
+          "name": "CYQAA (DIPAE)",
+          "type": "quality_agency",
+          "website": "https://www.dipae.ac.cy"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "Law 136(I)/2015 (cylaw.org PDF) and CYQAA e-learning document could not be fetched (auto-mode classifier failed twice); no official text read. Eurydice (EU, not national) is the only prior source."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "No source."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No source."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "CYQAA e-learning master programmes standard (dipae.ac.cy) not fetched."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "Law 136(I)/2015 on the Quality Assurance and Accreditation Agency not read."
+        }
+      ]
+    },
+    {
+      "code": "GR",
+      "name": "Greece",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministry of Education, Religious Affairs and Sports",
+          "type": "ministry",
+          "website": "https://www.minedu.gov.gr"
+        },
+        {
+          "name": "Hellenic Authority for Higher Education (HAHE)",
+          "type": "quality_agency",
+          "website": "https://www.ethaae.gr"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "Search for Greek legislation returned no results (cut off); prior value was from Wikipedia only. No official source read."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "No source."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No source."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No source."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "HAHE accreditation standards not read."
+        }
+      ]
+    }
+  ]
+}

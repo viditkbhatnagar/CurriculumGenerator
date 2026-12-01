@@ -1,0 +1,418 @@
+{
+  "jurisdictions": [
+    {
+      "code": "EU",
+      "name": "EU-wide bodies",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "European Commission (DG EAC) / European Higher Education Area (Bologna Follow-up Group)",
+          "type": "eu_body",
+          "website": "https://education.ec.europa.eu"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "European Commission (DG EAC) / European Higher Education Area (Bologna Follow-up Group)",
+          "title": "ECTS Users' Guide 2015",
+          "url": "https://education.ec.europa.eu/sites/default/files/document-library-docs/ects-users-guide_en.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "2015, adopted by EHEA ministers at Yerevan 2015; official guide for the use of ECTS",
+          "rules": ["hoursPerCredit", "onlineDelivery"],
+          "keyRule": "60 ECTS = full-time academic year; workload 1,500-1,800 h, i.e. 1 credit = 25-30 h",
+          "summaryEn": "Section 1 (p.10): ECTS credits express the volume of learning based on learning outcomes and workload; 60 credits are allocated to the workload of a full-time academic year. The correspondence of full-time workload to 60 credits is formalised by national legal provisions; in most cases workload ranges from 1,500 to 1,800 hours, so one credit corresponds to 25 to 30 hours of work. Workload includes lectures, seminars, projects, practical work, work placements and individual study. Introduction (p.6): ECTS can be applied to all programmes whatever the mode of delivery (classroom-based, work-based, distance learning) or status of students (full-time, part-time). The guide does not set award totals or contact minimums in the pages read.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "awardTotals",
+          "note": "Not stated in the ECTS Guide pages read (pp.1-12); EHEA/Bologna typical ranges not verified from an official document in this pass"
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No EU-level contact-hour minimum; ECTS is workload based"
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "ESG 2015 (ENQA/EQAR) not fetched in this pass"
+        }
+      ]
+    },
+    {
+      "code": "AT",
+      "name": "Austria",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Federal Ministry for Women, Science and Research (BMFWF)",
+          "type": "ministry",
+          "website": "https://www.bmfwf.gv.at"
+        },
+        {
+          "name": "AQ Austria (Agency for Quality Assurance and Accreditation Austria)",
+          "type": "quality_agency",
+          "website": "https://www.aq.ac.at"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Federal Ministry for Women, Science and Research (BMFWF)",
+          "title": "ECTS-Anrechnungspunkte (oesterreich.gv.at, content responsibility BMFWF)",
+          "url": "https://www.oesterreich.gv.at/de/themen/bildung_und_ausbildung/hochschulen/universitaet/Seite.160120",
+          "format": "html",
+          "language": "de",
+          "versionOrInForce": "current web page; describes Universitaetsgesetz 2002 rule",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "1 ECTS = 25 Echtstunden of 60 min; study year = 60 ECTS = about 1,500 h",
+          "summaryEn": "One ECTS credit stands for 25 real hours of 60 minutes of actual workload. A full-time study year is set at 60 ECTS credits, corresponding to an actual workload of about 1,500 hours. The page does not mention bachelor/master totals.",
+          "verified": true
+        },
+        {
+          "authority": "AQ Austria (Agency for Quality Assurance and Accreditation Austria)",
+          "title": "AQ Austria homepage (role of the agency)",
+          "url": "https://www.aq.ac.at/en/",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "current web page",
+          "rules": ["qualityAssurance"],
+          "keyRule": "AQ Austria accredits institutions and degree programmes and audits QM systems at universities, UAS and teacher-education institutions",
+          "summaryEn": "AQ Austria ensures and enhances quality in higher education in the Austrian and European Higher Education Area. It evaluates institutions and degree programmes (enabling state recognition), conducts voluntary accreditations, and audits and certifies internal quality management systems at universities, universities of applied sciences and teacher education institutions. The page names no specific standards document.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "contactMinimum",
+          "note": "No national contact-hour minimum found in any fetched official document"
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "FH-AkkVO (AQ Austria) reportedly has an e-learning/blended/distance criterion (para 17(1)), known only from search snippets; PDF not read, so not recorded as a document"
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "FH-AkkVO / PU-AkkVO criteria texts not verified; RIS and aq.ac.at regulation PDFs returned 503 or timed out"
+        },
+        {
+          "rule": "awardTotals",
+          "note": "UG para 54 verified only via mirror; FH (UAS) totals (180/120 ECTS) not verified from FH-AkkVO or FHG"
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Not verified from the official source: Universitaetsgesetz 2002, para 54 (Studienumfang und -dauer) (https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20002128)"
+        }
+      ]
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Kultusministerkonferenz (KMK) / state science ministries (Laender)",
+          "type": "ministry",
+          "website": "https://www.kmk.org"
+        },
+        {
+          "name": "Stiftung Akkreditierungsrat",
+          "type": "quality_agency",
+          "website": "https://www.akkreditierungsrat.de"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Kultusministerkonferenz (KMK) / state science ministries (Laender)",
+          "title": "Bayerische Studienakkreditierungsverordnung (BayStudAkkV), para 8 Leistungspunktesystem",
+          "url": "https://www.gesetze-bayern.de/Content/Document/BayStudAkkV-8",
+          "format": "html",
+          "language": "de",
+          "versionOrInForce": "BayStudAkkV of 13 April 2018 (GVBl. S. 264); page states text valid from 2025-08-01",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "1 credit = 25 to at most 30 hours; usually 30 credits per semester; Bachelor min 180; Master 300 incl. prior study",
+          "summaryEn": "Para 8(1): each module is assigned credits by student workload; as a rule 30 credits per semester; one credit equals total student workload (contact and self-study) of 25 to at most 30 hours. Para 8(2): not fewer than 180 credits for a bachelor; 300 credits including prior study for a master, with individual deviation possible. Para 8(3): bachelor thesis 6-12 credits, master thesis 15-30. Para 8(4): in justified exceptional cases up to 75 credits per study year at 30 h per credit. This is the Bavarian implementation of the model ordinance; other Laender have equivalent ordinances.",
+          "verified": true
+        },
+        {
+          "authority": "Kultusministerkonferenz (KMK) / state science ministries (Laender)",
+          "title": "Laendergemeinsame Strukturvorgaben fuer die Akkreditierung von Bachelor- und Masterstudiengaengen (KMK 10.10.2003, as amended 04.02.2010)",
+          "url": "https://www.kmk.org/fileadmin/Dateien/veroeffentlichungen_beschluesse/2003/2003_10_10-Laendergemeinsame-Strukturvorgaben.pdf",
+          "format": "pdf",
+          "language": "de",
+          "versionOrInForce": "KMK resolution 2003, version of 04.02.2010 (historical; since superseded by the Studienakkreditierungsstaatsvertrag and Laender ordinances)",
+          "rules": ["awardTotals", "contactMinimum"],
+          "keyRule": "Bachelor not less than 180 ECTS; master 300 ECTS including prior study; thesis 6-12 / 15-30 ECTS",
+          "summaryEn": "Section A1.3: regular study time for bachelor is 6, 7 or 8 semesters and for master 4, 3 or 2 semesters, consecutive total five years. Not less than 180 ECTS points for the bachelor; 300 ECTS including prior study for the master, with individual deviations possible. A1.4: bachelor thesis 6-12 ECTS, master thesis 15-30 ECTS. The text sets no hours per credit and no contact minimum. Historical document, kept for context.",
+          "verified": true
+        },
+        {
+          "authority": "Stiftung Akkreditierungsrat",
+          "title": "Akkreditierungsrat homepage (role and legal documents)",
+          "url": "https://www.akkreditierungsrat.de",
+          "format": "html",
+          "language": "de",
+          "versionOrInForce": "current web page; lists Musterrechtsverordnung version of 21.11.2024",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Joint body of the Laender that decides on accreditation and re-accreditation of programmes",
+          "summaryEn": "The Stiftung Akkreditierungsrat is a joint body of the German states for quality assurance in teaching and learning; it decides on accreditation and re-accreditation of study programmes and on university quality systems. The page links the Studienakkreditierungsstaatsvertrag and the Musterrechtsverordnung (version of 21.11.2024) but does not state criteria itself.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "contactMinimum",
+          "note": "No national contact-hour minimum found; set by institutions"
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "Musterrechtsverordnung 2024 PDF could not be read (binary); distance/digital teaching rules not verified"
+        },
+        {
+          "rule": "hoursPerCredit",
+          "note": "Only the Bavarian ordinance was read; the Musterrechtsverordnung para 7 (reported as 25-30 h) and other Laender ordinances not read directly"
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Master short-cycle and 240-credit bachelor variants not verified in the current ordinance text"
+        }
+      ]
+    },
+    {
+      "code": "NL",
+      "name": "Netherlands",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministry of Education, Culture and Science (OCW)",
+          "type": "ministry",
+          "website": "https://www.rijksoverheid.nl/ministeries/ministerie-van-onderwijs-cultuur-en-wetenschap"
+        },
+        {
+          "name": "NVAO (Accreditation Organisation of the Netherlands and Flanders)",
+          "type": "quality_agency",
+          "website": "https://www.nvao.net"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Ministry of Education, Culture and Science (OCW)",
+          "title": "Hoeveel lesuren heb ik in het hoger onderwijs? (Rijksoverheid)",
+          "url": "https://www.rijksoverheid.nl/vraag-en-antwoord/schooltijden-en-onderwijstijd/hoeveel-lesuren-heb-ik-in-het-hoger-onderwijs",
+          "format": "html",
+          "language": "nl",
+          "versionOrInForce": "current government Q&A page",
+          "rules": ["hoursPerCredit", "contactMinimum"],
+          "keyRule": "Study year = 60 studiepunten = 1,680 hours of study (28 h per credit); contact hours set by institution",
+          "summaryEn": "The study load for an academic year is 60 study credits, which is 1,680 hours of study. The number of contact hours depends on the programme and year and is set by the institution; contact hours and self-study together form the study load. Part-time students usually earn fewer credits and spend fewer than 1,680 hours per year.",
+          "verified": true
+        },
+        {
+          "authority": "Ministry of Education, Culture and Science (OCW)",
+          "title": "Eurydice: Netherlands, Bachelor",
+          "url": "https://eurydice.eacea.ec.europa.eu/national-education-systems/netherlands/bachelor",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "current Eurydice page (EU network)",
+          "rules": ["hoursPerCredit", "awardTotals", "contactMinimum"],
+          "keyRule": "60 ECTS = 1,680 h; hbo bachelor 240 ECTS, university bachelor 180 ECTS; no legal rules on teaching hours",
+          "summaryEn": "The course load for an academic year is 60 ECTS, equivalent to 1,680 hours of study. A Bachelor HBO lasts 4 years (240 ECTS) and a university Bachelor 3 years (180 ECTS). There are no legal regulations for the number of teaching hours in higher education; institutions decide how to organise teaching (page mentions at least 12 contact hours per week in 2015 as a figure, not a rule).",
+          "verified": true
+        },
+        {
+          "authority": "NVAO (Accreditation Organisation of the Netherlands and Flanders)",
+          "title": "NVAO: Quality assurance system of the Netherlands",
+          "url": "https://www.nvao.net/en/quality-assurance-system-of-the-netherlands",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "current web page; Assessment Framework 2018 in force since 1 Feb 2018",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Customised accreditation system since 1 Feb 2018; binary positive/conditional/negative outcome; new programmes accredited for six years",
+          "summaryEn": "The current system rests on the Dutch Customised Accreditation Act, effective 1 February 2018, with the Framework 2018 governing reviews of institutions and programmes. Conclusions are binary (positive, possibly conditionally positive, negative). Existing programmes have open-ended accreditation that NVAO periodically checks; new programmes are accredited for six years. The page does not mention distance learning.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "WHW art. 7.4 legal text not verified: wetten.overheid.nl returned a security-check page; 28 h/credit confirmed only by the ministry Q&A and Eurydice (1,680 h / 60)"
+        },
+        {
+          "rule": "awardTotals",
+          "note": "WHW art. 7.4a/7.4b totals (bachelor 180/240, master 60+, associate degree 120) not verified from the statute"
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No official NL document on online/distance delivery found"
+        }
+      ]
+    },
+    {
+      "code": "BE-VLG",
+      "name": "Belgium (Flemish Community)",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Flemish Department of Education and Training (Departement Onderwijs en Vorming)",
+          "type": "ministry",
+          "website": "https://onderwijs.vlaanderen.be"
+        },
+        {
+          "name": "NVAO (Accreditation Organisation of the Netherlands and Flanders)",
+          "type": "quality_agency",
+          "website": "https://www.nvao.net"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Flemish Department of Education and Training (Departement Onderwijs en Vorming)",
+          "title": "Codex Hoger Onderwijs (Gecodificeerd decreet betreffende het hoger onderwijs), art. I.3 67 and II.63-II.70",
+          "url": "https://codex.vlaanderen.be/portals/codex/documenten/1023887.html",
+          "format": "html",
+          "language": "nl",
+          "versionOrInForce": "consolidated text on codex.vlaanderen.be; art. I.3 shown valid from 01/09/2026",
+          "rules": ["hoursPerCredit", "awardTotals", "onlineDelivery"],
+          "keyRule": "1 studiepunt = at least 25 and at most 30 hours; bachelor at least 180, master at least 60, graduaat 90 or 120 credits",
+          "summaryEn": "Art. I.3, 67: a study credit corresponds to at least 25 and at most 30 hours of prescribed teaching, learning and assessment activities. Art. I.3, 65: a study year is a programme of at least 54 and at most 66 credits (except hbo). Art. II.63 para 2: hbo (graduaat) programmes have 90 or 120 credits. Art. II.64: a bachelor has at least 180 credits; bachelor-after-bachelor of at least 60 is allowed. Art. II.65: a master has at least 60 credits. Art. II.66: programmes are 60 credits or a multiple (graduaat/master may use multiples of 30); work placement in graduaat at least one third. Art. II.70: a programme or unit may be offered wholly or partly by distance learning; the institution must provide suitable study material and guidance. Art. I.3, 6: distance education is education provided almost exclusively through multimedia.",
+          "verified": true
+        },
+        {
+          "authority": "NVAO (Accreditation Organisation of the Netherlands and Flanders)",
+          "title": "NVAO: The quality assurance system of Flanders",
+          "url": "https://www.nvao.net/en/the-quality-assurance-system-of-flanders",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "current web page",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Initial and full programme accreditation, institutional review; accreditation required to award recognised degrees",
+          "summaryEn": "Flemish universities and university colleges go through initial accreditation of new programmes (external panel), then full programme accreditation (NVAO decision that the programme meets predetermined requirements on quality and level); institutional review lets institutions show they can assure quality independently. Peers are involved in every assessment; reports are published. Accreditation is the precondition for awarding recognised associate, bachelor and master degrees. The page does not mention distance learning.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "contactMinimum",
+          "note": "No contact-hour minimum found in the Codex excerpts read (about 400,000 of 636,000 characters scanned); graduaat work-placement minimum is one third (art. II.66/2)"
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "Codex has only the general distance-learning provision (art. II.70); no percentage limits found; remaining text (after offset 400,000) not read"
+        }
+      ]
+    },
+    {
+      "code": "BE-FR",
+      "name": "Belgium (French Community, Wallonia-Brussels Federation)",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Federation Wallonia-Brussels, Higher Education administration (Administration generale de l'Enseignement)",
+          "type": "ministry",
+          "website": "https://www.enseignement.be"
+        },
+        {
+          "name": "AEQES (Agence pour l'Evaluation de la Qualite de l'Enseignement Superieur)",
+          "type": "quality_agency",
+          "website": "https://www.aeqes.be"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Federation Wallonia-Brussels, Higher Education administration (Administration generale de l'Enseignement)",
+          "title": "Eurydice: Belgium French Community, Bachelor (describing the Decree of 7 November 2013, Landscape Decree)",
+          "url": "https://eurydice.eacea.ec.europa.eu/national-education-systems/belgium-french-community/bachelor",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "current Eurydice page; decree of 7 Nov 2013 (Moniteur belge 18/12/2013)",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "1 ECTS = flat rate of 30 hours of learning activities; bachelor mostly 180 ECTS (nursing, midwifery 240)",
+          "summaryEn": "One ECTS corresponds to a flat rate of 30 hours of learning activities, which include more than direct teaching (personal exercises, projects, tests). First-cycle courses in long and short-type higher education mostly consist of 180 ECTS; the two short-type nursing and midwifery bachelors have 240 ECTS. The page cites the decree of 7 November 2013 (Landscape Decree) but does not tie the 30-hour definition to a specific article.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "Decree text (Gallilex doc 39681, Decret du 7 novembre 2013) not read: the consolidated PDF was binary/unreadable; 30 h flat rate rests on Eurydice only. The older 24 h figure is not supported by any official source found"
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Master totals (60/120) and article numbers not verified from the decree"
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "None found"
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "None found"
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "AEQES standards not read (syllabus PDF unreadable)"
+        }
+      ]
+    },
+    {
+      "code": "LU",
+      "name": "Luxembourg",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministry of Research and Higher Education (MESR)",
+          "type": "ministry",
+          "website": "https://mesr.gouvernement.lu"
+        },
+        {
+          "name": "NVAO (evaluation agency for Luxembourg accreditation)",
+          "type": "quality_agency",
+          "website": "https://www.nvao.net"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Ministry of Research and Higher Education (MESR)",
+          "title": "Eurydice: Luxembourg, Bachelor",
+          "url": "https://eurydice.eacea.ec.europa.eu/national-education-systems/luxembourg/bachelor",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "current Eurydice page",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "1 credit = 25 to 30 hours of work; bachelor 180 to 240 ECTS",
+          "summaryEn": "To obtain a bachelor, students must complete 180 to 240 ECTS credits; full-time duration at most 10 semesters for 180-credit programmes and 12 above 240. Course units represent at least one credit, that is 25 to 30 hours of work. Bachelor programmes are organised in modules of at least 30 credits. General standards are fixed by law. The page does not discuss quality assurance.",
+          "verified": true
+        },
+        {
+          "authority": "Ministry of Research and Higher Education (MESR)",
+          "title": "Accreditations (MESR, Luxembourg government)",
+          "url": "https://mesr.gouvernement.lu/fr/dossiers/dossiers/accreditations.html",
+          "format": "html",
+          "language": "fr",
+          "versionOrInForce": "current web page; law of 21 July 2023 on the organisation of higher education (in force 15 Sept 2023, per ministry)",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Minister decides on accreditation after an NVAO evaluation; positive decision valid 5 years; criteria set by the law of 21 July 2023",
+          "summaryEn": "Under the law of 21 July 2023 on the organisation of higher education, accreditation of short-cycle (BTS) programmes and of bachelor and master programmes of specialised higher education institutions follows an eligibility phase (decided by the minister on advice of an admissibility commission) and an accreditation phase where NVAO evaluates independently, including a site visit, followed by a ministerial decision. A positive decision lasts five years; only accredited programmes are officially recognised. The criteria are defined by law (not listed on the page); the European Standards and Guidelines are cited as reference. The University of Luxembourg is governed by the amended law of 27 June 2018 with external evaluation every four years.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "The law of 21 July 2023 text (Legilux) was not read; 25-30 h rests on Eurydice. A parliamentary summary indicates master 60-180 ECTS in the law vs Eurydice 60-120; not verified from the law"
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Master and short-cycle (BTS) totals not verified from the law"
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "None found"
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "None found"
+        }
+      ]
+    }
+  ]
+}

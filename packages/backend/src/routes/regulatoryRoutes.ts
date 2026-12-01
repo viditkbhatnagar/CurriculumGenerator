@@ -15,6 +15,7 @@ import { loggingService } from '../services/loggingService';
 import { downloadStream, getFileInfo } from '../services/s3Service';
 import { RegulatoryDocument, RegulatoryJurisdiction } from '../models/RegulatoryDocument';
 import { checkDocument, markUrgent } from '../services/regulatory/regulatoryStore';
+import { ingestStatus, startIngest } from '../services/regulatory/ingest';
 
 const router = Router();
 
@@ -146,5 +147,25 @@ router.post(
     }
   }
 );
+
+/**
+ * POST /api/v3/regulatory/ingest {codes?: string[]} loads the committed research manifests on the
+ * server (downloads run from the server, in the background); GET shows the last run's report.
+ */
+router.post('/ingest', validateJWT, loadUser, (req: Request, res: Response) => {
+  const codes = Array.isArray(req.body?.codes)
+    ? req.body.codes.filter((c: unknown) => typeof c === 'string')
+    : [];
+  const { started, status } = startIngest(codes);
+  res.status(started ? 202 : 409).json({
+    success: started,
+    ...(started ? {} : { error: 'An ingestion is already running' }),
+    data: status,
+  });
+});
+
+router.get('/ingest', (_req: Request, res: Response) => {
+  res.json({ success: true, data: ingestStatus() });
+});
 
 export default router;

@@ -1,0 +1,379 @@
+{
+  "jurisdictions": [
+    {
+      "code": "PL",
+      "name": "Poland",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministerstwo Nauki i Szkolnictwa Wyzszego (Minister of Science)",
+          "type": "ministry",
+          "website": "https://www.gov.pl/web/nauka"
+        },
+        {
+          "name": "Polska Komisja Akredytacyjna (PKA)",
+          "type": "quality_agency",
+          "website": "https://www.pka.edu.pl"
+        },
+        {
+          "name": "Sejm / Dziennik Ustaw",
+          "type": "regulator"
+        },
+        {
+          "name": "Minister Nauki i Szkolnictwa Wyzszego",
+          "type": "quality_agency"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Sejm / Dziennik Ustaw",
+          "title": "Ustawa z 20 lipca 2018 r. Prawo o szkolnictwie wyzszym i nauce (Dz.U. 2018 poz. 1668)",
+          "url": "https://api.sejm.gov.pl/eli/acts/DU/2018/1668/text.html",
+          "format": "html",
+          "language": "pl",
+          "versionOrInForce": "ELI text as served by Sejm API; consolidated version date not stated in fetched text",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "Art. 67(3): 1 ECTS point = 25-30 hours of student work; first cycle min 180 ECTS, second cycle min 90 ECTS (Art. 76(1)(1))",
+          "summaryEn": "As read in the fetched text, Art. 67(3) states that one ECTS point corresponds to 25-30 hours of student work (classes plus individual work). Full-time first-cycle studies last at least 6 semesters (Art. 65(1)) and second-cycle 3 to 5 semesters (Art. 65(2)). The minimum ECTS for completing studies is 180 for first-cycle and 90 for second-cycle (Art. 76(1)(1)(a)-(b)). Article numbers were extracted by an automated reader and should be spot-checked.",
+          "verified": true
+        },
+        {
+          "authority": "Minister Nauki i Szkolnictwa Wyzszego",
+          "title": "Rozporzadzenie w sprawie studiow (tekst jednolity Dz.U. 2023 poz. 2787)",
+          "url": "https://eli.gov.pl/api/acts/DU/2023/2787/text.html",
+          "format": "html",
+          "language": "pl",
+          "versionOrInForce": "Consolidated text Dz.U. 2023 poz. 2787 (later amendments, incl. 2025 poz. 1220, not checked)",
+          "rules": ["onlineDelivery", "awardTotals"],
+          "keyRule": "Par. 13: distance learning at most 50% of ECTS (practical profile) / 75% (general academic)",
+          "summaryEn": "Par. 13 caps the ECTS obtainable through distance methods at 50% of the programme ECTS for practical-profile studies and 75% for general-academic studies. Par. 12(1) allows distance methods only if all listed conditions are met (trained staff, electronic materials, in-person consultation access); par. 12(2) allows them for practical-skills classes only as a supplement. Par. 3(5)(1): a practical-profile programme must have practical-skills classes worth more than 50% of ECTS. Par. 3(3): students must be able to choose classes worth at least 30% of ECTS. The text gives no ECTS-to-hours conversion.",
+          "verified": true
+        },
+        {
+          "authority": "Minister Nauki",
+          "title": "Komunikat Ministra Nauki z 10.05.2024 w sprawie mozliwosci prowadzenia studiow z wykorzystaniem metod i technik ksztalcenia na odleglosc (online)",
+          "url": "https://www.gov.pl/web/nauka/komunikat-ministra-nauki-w-sprawie-mozliwosci-prowadzenia-studiow-z-wykorzystaniem-metod-i-technik-ksztalcenia-na-odleglosc-online",
+          "format": "html",
+          "language": "pl",
+          "versionOrInForce": "10 May 2024",
+          "rules": ["onlineDelivery"],
+          "keyRule": "No degree 100% online; distance cap 50%/75% of ECTS; lower caps for some professions",
+          "summaryEn": "The Minister states that first-cycle, second-cycle and long-cycle studies cannot be delivered wholly (100%) by distance methods and that offers of fully online study do not comply with the law. Distance methods may cover at most 50% of ECTS in practical-profile and 75% in general-academic programmes. For practical-skills classes distance methods are supplementary only. Regulated professions have lower caps (10% for nursing, midwifery, paramedic, veterinary, architecture; 20% for medicine). Professional teacher-training internships may not be delivered at a distance.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "qualityAssurance",
+          "note": "PKA programme-evaluation criteria (kryteria oceny programowej) not retrieved; pka.edu.pl fetch was blocked by usage limit and not retried."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No national contact-hour minimum found in the Act or Regulation read; the Regulation requires only a stated total of class hours (par. 3(1)(4)) and 60 h PE for full-time first-cycle (par. 3(2))."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Act gives minimums only (180 / 90 ECTS); no 120-ECTS master figure; short-cycle not applicable. Regulation par. 3(1)(1) minimum totals not read in full."
+        }
+      ]
+    },
+    {
+      "code": "CZ",
+      "name": "Czechia",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministerstvo skolstvi, mladeze a telovychovy (MSMT)",
+          "type": "ministry",
+          "website": "https://www.msmt.gov.cz"
+        },
+        {
+          "name": "Narodni akreditacni urad pro vysoke skolstvi (NAU)",
+          "type": "quality_agency",
+          "website": "https://www.nauvs.cz"
+        },
+        {
+          "name": "NAU (Rada NAU)",
+          "type": "quality_agency"
+        },
+        {
+          "name": "Parliament of the Czech Republic",
+          "type": "regulator"
+        },
+        {
+          "name": "Government of the Czech Republic",
+          "type": "regulator"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "NAU (Rada NAU)",
+          "title": "Doporucene postupy pro pripravu studijnich programu (usneseni 8/2024)",
+          "url": "https://www.nauvs.cz/attachments/article/79/Doporu%C4%8Den%C3%BD%20postup%20pro%20p%C5%99%C3%ADpravu%20SP.pdf",
+          "format": "pdf",
+          "language": "cs",
+          "versionOrInForce": "Approved 3-4 April 2024; recommended practice, not binding law",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "Part B point 10: ECTS workload 1,500-1,800 h per academic year; 1 credit generally 25-30 h; standard credits = 60 x years",
+          "summaryEn": "Point 10 of the glossary says the typical credit system is ECTS, where student workload is 1,500 to 1,800 hours per academic year and one credit generally corresponds to 25 to 30 hours of study. The standard number of credits under ECTS is sixty times the standard length of study in academic years: 180 for a three-year bachelor, 120 for a two-year follow-on master, 300 for a five-year master. This is NAU guidance, not a statutory hour figure.",
+          "verified": true
+        },
+        {
+          "authority": "Parliament of the Czech Republic",
+          "title": "Zakon c. 111/1998 Sb., o vysokych skolach",
+          "url": "https://www.zakonyprolidi.cz/cs/1998-111",
+          "format": "html",
+          "language": "cs",
+          "versionOrInForce": "Consolidated text served by Zakony pro lidi (version date not stated in fetch)",
+          "rules": ["awardTotals", "onlineDelivery"],
+          "keyRule": "Par. 45(2): bachelor 3-4 years; par. 46(2): master 1-3 years after bachelor, 4-6 years otherwise; credits = quantitative expression of study workload (par. 49(1))",
+          "summaryEn": "Par. 44(4): the form of study states whether the programme is in-person, distance or a combination. Par. 45(2): standard bachelor length including practice is 3 to 4 years. Par. 46(2): follow-on master 1 to 3 years; non-follow-on master 4 to 6 years. Par. 49(1) defines credits as the quantitative expression of the study workload of a part of study. The Act sets no credit totals or hours per credit; par. 44(9) leaves the qualifications framework to an implementing regulation.",
+          "verified": true
+        },
+        {
+          "authority": "Government of the Czech Republic",
+          "title": "Narizeni vlady c. 274/2016 Sb., o standardech pro akreditace ve vysokem skolstvi",
+          "url": "https://www.zakonyprolidi.cz/cs/2016-274",
+          "format": "html",
+          "language": "cs",
+          "versionOrInForce": "Consolidated text served by Zakony pro lidi (version date not stated in fetch)",
+          "rules": ["contactMinimum", "onlineDelivery", "qualityAssurance"],
+          "keyRule": "Combined form: at least 80 h direct teaching per semester; profession-oriented bachelor practice at least 12 weeks",
+          "summaryEn": "Profession-oriented bachelor programmes should include student practice of at least 12 weeks; profession-oriented master programmes at least 6 weeks of practical teaching (18 weeks if not following a bachelor). Bachelor and master programmes in combined form must contain at least 80 hours of direct teaching per semester (except the thesis semester). Distance and combined delivery must be shown to work, and distance subjects must be supported by study materials with specified consultation and communication arrangements. The regulation sets the accreditation standards used by NAU. It contains no hours-per-credit figure.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "No statutory hour figure: the 25-30 h range appears only in NAU guidance. Act par. 57 / credit provisions beyond par. 44-49 not read (page truncated)."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Totals derive from NAU guidance (60 x years); the Act and Regulation 274/2016 read state none. Short-cycle (higher vocational, VOS) not covered."
+        }
+      ]
+    },
+    {
+      "code": "SK",
+      "name": "Slovakia",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministerstvo skolstva, vyskumu, vyvoja a mladeze Slovenskej republiky",
+          "type": "ministry",
+          "website": "https://www.minedu.sk"
+        },
+        {
+          "name": "Slovenska akreditacna agentura pre vysoke skolstvo (SAAVS / SAAHE)",
+          "type": "quality_agency",
+          "website": "https://saavs.sk"
+        },
+        {
+          "name": "National Council of the Slovak Republic / Slov-Lex",
+          "type": "quality_agency"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "National Council of the Slovak Republic / Slov-Lex",
+          "title": "Zakon c. 300/2025 Z. z. o vysokych skolach (vysokoskolsky zakon), znenie ucinne od 1.9.2026",
+          "url": "https://static.slov-lex.sk/static/SK/ZZ/2025/300/20260901.print.html",
+          "format": "html",
+          "language": "sk",
+          "versionOrInForce": "In force from 1 September 2026; replaces Act 131/2002",
+          "rules": ["hoursPerCredit", "awardTotals", "contactMinimum", "onlineDelivery"],
+          "keyRule": "Par. 2(j): 1 credit = standardly 25 hours of study workload incl. self-study; par. 78(4): 60 credits per academic year",
+          "summaryEn": "Par. 2(j) defines one credit as standardly 25 hours of study workload including self-study. Par. 78(4) sets the standard student workload at 60 credits per academic year. Par. 56(8): first-degree programmes 180 or 240 credits; second-degree 60, 120 or 180; combined first and second degree 300 or 360; third-degree 180 or 240. Par. 58(3): profession-oriented bachelor programmes need practical teaching of at least 30 credits. Par. 66(8): a short programme is 60 or 120 credits, with practical teaching at least one third (par. 66(4)). Par. 74: forms are full-time or external; distance and combined methods may not be used where the listed conditions apply (par. 74(6)), with no numeric cap.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "qualityAssurance",
+          "note": "SAAVS standards for study programmes and internal quality system (issued under Act 269/2018) not retrieved; only secondary snippets seen."
+        },
+        {
+          "rule": "hoursPerCredit",
+          "note": "Decree 614/2002 on the credit system is marked repealed by 300/2025; only the old decree text was read. New 25 h definition read from one fetch of the print version; spot-check par. 2(j) before relying on it."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No contact-hour minimum found in the Act sections read."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "Not verified from the official source: Zakon c. 131/2002 Z. z. o vysokych skolach (previous Act; consolidated text to 2025) (https://static.slov-lex.sk/pdf/SK/ZZ/2002/131/ZZ_2002_131.pdf)"
+        }
+      ]
+    },
+    {
+      "code": "HU",
+      "name": "Hungary",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministry in charge of higher education (currently Ministry of Culture and Innovation, KIM)",
+          "type": "ministry",
+          "website": "https://kormany.hu"
+        },
+        {
+          "name": "Magyar Akkreditacios Bizottsag (MAB)",
+          "type": "quality_agency",
+          "website": "https://www.mab.hu"
+        },
+        {
+          "name": "Oktatasi Hivatal (Educational Authority)",
+          "type": "regulator",
+          "website": "https://www.oktatas.hu"
+        },
+        {
+          "name": "Nemzeti Jogszabalytar",
+          "type": "regulator"
+        },
+        {
+          "name": "MAB (copy of EMMI translation)",
+          "type": "quality_agency"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Nemzeti Jogszabalytar",
+          "title": "2011. evi CCIV. torveny a nemzeti felsooktatasrol",
+          "url": "https://njt.jog.gov.hu/jogszabaly/2011-204-00-00",
+          "format": "html",
+          "language": "hu",
+          "versionOrInForce": "Consolidated text in force from 2025.12.17 per Jogtar listing",
+          "rules": ["hoursPerCredit", "awardTotals", "contactMinimum", "onlineDelivery"],
+          "keyRule": "Par. 108 pt 24: 1 credit = on average 30 study-work hours; par. 17(1): full-time at least 200 contact hours per semester",
+          "summaryEn": "Par. 108 point 24 defines a credit as, on average, thirty hours of study work. Par. 17(1): full-time training consists of at least 200 contact hours (tanora) per semester, or the equivalent in closed-system electronic distance teaching. Par. 17(3): part-time training is at least 30% and at most 50% of the full-time contact hours; postgraduate specialisation 20% to 50%; closed-system e-learning may count. Par. 15: higher vocational training at least 120 credits; bachelor at least 180 and at most 240; master at least 60 and at most 120.",
+          "verified": true
+        },
+        {
+          "authority": "MAB (copy of EMMI translation)",
+          "title": "Act CCIV of 2011 on National Higher Education, English translation as of 2 September 2016",
+          "url": "https://www.mab.hu/wp-content/uploads/Nftv_angol_2Sept2016_EMMI-forditas.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "As it stood 2 Sept 2016 (outdated; use the Hungarian text for current rules)",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Official-translation copy hosted by MAB; only the first pages were read",
+          "summaryEn": "English translation of the Act as of 2 September 2016, hosted by the quality agency. Only articles 1-4 were read (cycles: bachelor, master, doctoral; non-degree tertiary vocational and postgraduate specialisation programmes). Sections on credits and contact hours were not read, so no numeric rule is attributed to this copy.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "onlineDelivery",
+          "note": "The 'distance programmes under 30% of full-time contact' figure in the head start comes from an OECD report and was not found in the Act text read; only the closed-system e-learning equivalence in par. 17(1)/(3) was confirmed."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "MAB programme accreditation criteria not retrieved."
+        },
+        {
+          "rule": "hoursPerCredit",
+          "note": "Government Decree 87/2015 par. 54 (credit value includes contact and individual study hours) seen only via a search snippet of university texts; not verified."
+        }
+      ]
+    },
+    {
+      "code": "SI",
+      "name": "Slovenia",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministrstvo za visoko solstvo, znanost in inovacije (MVZI)",
+          "type": "ministry",
+          "website": "https://www.gov.si/drzavni-organi/ministrstva/ministrstvo-za-visoko-solstvo-znanost-in-inovacije/"
+        },
+        {
+          "name": "Slovenska agencija za kakovost v visokem solstvu (NAKVIS)",
+          "type": "quality_agency",
+          "website": "https://nakvis.si"
+        },
+        {
+          "name": "NAKVIS (Council)",
+          "type": "quality_agency"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "NAKVIS (Council)",
+          "title": "Criteria for the Allocation of Credits under the ECTS (adopted 17 Nov 2025, Council session 221)",
+          "url": "https://nakvis.si/wp-content/uploads/Marusa/1-Criteria-ECTS.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Adopted 17 November 2025 under Higher Education Act (Ur. l. RS 56/25); in force 15 days after publication; applies mutatis mutandis to higher vocational colleges",
+          "rules": ["hoursPerCredit", "awardTotals", "contactMinimum", "qualityAssurance"],
+          "keyRule": "Art. 3: 1 credit = 25-30 h; annual workload 1,500-1,800 h; Art. 5: 60 credits per year",
+          "summaryEn": "Art. 3: one credit is 25 to 30 hours of average student workload; annual workload 1,500 to 1,800 hours (lower for time-adjusted study); each credit must represent the same hours across all courses of a programme. Workload includes contact hours, other organised study and individual work, with their balance set in the syllabi. Art. 4: professional and university first-cycle programmes 180 or 240 ECTS (3-4 years); master 60 or 120 (integrated with first cycle: 300); integrated master 300 (360 where EU directives require); higher vocational 120 credits (2 years). Art. 5: 60 credits per year, normally 30 per semester; each component at least 3 credits; practical training 20 hours in a work setting per credit plus 5-10 hours preparation; no decimal credits. Art. 7: actual workload must be verified yearly for the first cohort and then at least every 3 years; Art. 8: electives at least 10%.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "onlineDelivery",
+          "note": "No national rule on online/blended/distance delivery found; the Criteria are silent. Higher Education Act text (Ur. l. RS 56/25) and PIS RS not fetched."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No numeric contact-hour minimum in the Criteria; balance is left to syllabi."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "NAKVIS accreditation/evaluation criteria for study programmes not retrieved separately (Art. 7 workload verification only)."
+        }
+      ]
+    },
+    {
+      "code": "HR",
+      "name": "Croatia",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministarstvo znanosti, obrazovanja i mladih (MZOM)",
+          "type": "ministry",
+          "website": "https://mzom.gov.hr"
+        },
+        {
+          "name": "Agencija za znanost i visoko obrazovanje (AZVO)",
+          "type": "quality_agency",
+          "website": "https://www.azvo.hr"
+        },
+        {
+          "name": "Narodne novine",
+          "type": "regulator"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Narodne novine",
+          "title": "Zakon o visokom obrazovanju i znanstvenoj djelatnosti (NN 119/2022)",
+          "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2022_10_119_1834.html",
+          "format": "html",
+          "language": "hr",
+          "versionOrInForce": "NN 119/2022, in force from 14 Oct 2022; later amendments not checked",
+          "rules": ["hoursPerCredit", "awardTotals", "onlineDelivery", "qualityAssurance"],
+          "keyRule": "Art. 67(2): 1 ECTS = 30 hours of student work; Art. 68: 60 ECTS per year",
+          "summaryEn": "Art. 67(2): one ECTS credit represents 30 hours of estimated average student work (a fixed figure, not a range). Art. 68: full-time students normally enrol 60 ECTS per academic year; part-time 30 to 60. Art. 58: undergraduate study 3 years / at least 180 ECTS or 4 years / at least 240. Art. 59: graduate 2 years / at least 120 ECTS after a 3-year undergraduate, or 1 year / at least 60 after a 4-year one. Art. 60: integrated study 5 years / at least 300 or 6 years / at least 360. Art. 63(2): short-cycle vocational study 2 years / at least 120 ECTS. Art. 71(7): fully online study requires approval of the Agency and only where learning outcomes can be met by distance teaching. Accreditation follows the separate quality-assurance law (Art. 64-65, 67).",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "qualityAssurance",
+          "note": "Zakon o osiguravanju kvalitete u visokom obrazovanju i znanosti and AZVO standards not fetched."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No contact-hour or self-study minimum found in the Act text read (Art. 67-71)."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No numeric cap on online share; only the Agency approval requirement for online study (Art. 71(7)). Pravilnik on study conditions not read."
+        }
+      ]
+    }
+  ]
+}

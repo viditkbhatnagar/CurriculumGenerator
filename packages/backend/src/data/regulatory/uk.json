@@ -1,0 +1,539 @@
+{
+  "jurisdictions": [
+    {
+      "code": "ENG",
+      "name": "England",
+      "system": "uk_credits",
+      "authorities": [
+        {
+          "name": "Department for Education (DfE)",
+          "type": "ministry",
+          "website": "https://www.gov.uk/government/organisations/department-for-education"
+        },
+        {
+          "name": "Office for Students (OfS)",
+          "type": "regulator",
+          "website": "https://www.officeforstudents.org.uk"
+        },
+        {
+          "name": "Ofqual",
+          "type": "regulator",
+          "website": "https://www.gov.uk/government/organisations/ofqual"
+        },
+        {
+          "name": "Quality Assurance Agency for Higher Education (QAA)",
+          "type": "quality_agency",
+          "website": "https://www.qaa.ac.uk"
+        },
+        {
+          "name": "Home Office / UK Visas and Immigration (UKVI)",
+          "type": "visa",
+          "website": "https://www.gov.uk/government/organisations/uk-visas-and-immigration"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "QAA",
+          "title": "Higher Education Credit Framework for England: Advice on Academic Credit Arrangements (second edition)",
+          "url": "https://www.qaa.ac.uk/docs/qaa/quality-code/higher-education-credit-framework-for-england.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Second edition, May 2021",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "One credit is typically 10 notional hours of learning; honours degree minimum 360 credits (90 at FHEQ L6).",
+          "summaryEn": "Definition of terms (p.2) defines notional learning hours as the hours a learner is expected to spend on average, including class time, directed learning, independent study and assessment, and says one credit is typically described as equal to 10 hours of notional learning. The Credit Framework for England 2021 table (p.8) gives minimum credit by award: CertHE 120 (90 at FHEQ L4); HNC 120 (60 at L4); DipHE, HND and foundation degree 240 (90 at L5); bachelor's degree 300 (60 at L6); bachelor's with honours 360 (90 at L6); graduate certificate 40 and graduate diploma 80 (all at L6); PG certificate 60 (40 at L7); PG diploma 120 (90 at L7); taught master's 180 (150 at L7); integrated master's 480 (120 at L7); professional doctorate 540 (360 at L8). The framework is advice and operates outside the regulatory framework in England (p.5); not all providers use credit.",
+          "verified": true
+        },
+        {
+          "authority": "Ofqual",
+          "title": "Ofqual Handbook: General Conditions of Recognition, Section E (Design and development of qualifications), Conditions E7 and E8",
+          "url": "https://www.gov.uk/guidance/ofqual-handbook/section-e-design-and-development-of-qualifications",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Page last updated 11 September 2026 (first published 12 October 2017)",
+          "rules": ["contactMinimum", "hoursPerCredit"],
+          "keyRule": "E7: every qualification must carry TQT and GL hours (TQT includes GL); E8.2: credit value = one tenth of TQT, rounded.",
+          "summaryEn": "E7.1 requires an awarding organisation to assign each qualification it makes available a number of hours for Total Qualification Time (TQT) and for Guided Learning (GL). E7.2 says the TQT figure includes the GL hours. E7 does not currently apply to GCSEs, AS and A levels, V Levels, Foundation Certificates, Occupational Certificates, apprenticeship end-point assessments or certain qualifications being withdrawn. Where an awarding organisation assigns a credit value it must equal one tenth of the TQT, rounded to the nearest whole number (E8.2) and be reviewed if TQT changes (E8.3); E8 does not apply to end-point assessments. The standalone 'Total Qualification Time criteria' page on gov.uk is marked withdrawn (1 Nov 2018) as superseded by the Handbook.",
+          "verified": true
+        },
+        {
+          "authority": "Office for Students",
+          "title": "Regulatory framework for higher education in England, Annex A: Initial and general ongoing conditions of registration (Conditions B1 and B2)",
+          "url": "https://www.officeforstudents.org.uk/publications/regulatory-framework-for-higher-education-in-england/annex-a-initial-and-general-ongoing-conditions-of-registration/",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Page shows 'Last updated 30 November 2026'",
+          "rules": ["qualityAssurance", "contactMinimum"],
+          "keyRule": "B1: high-quality academic experience; B2: resources, support and engagement 'sufficient'; no minimum contact hours stated.",
+          "summaryEn": "Condition B1: the provider must ensure students on each higher education course receive a high-quality academic experience. Condition B2 (ongoing): the provider must take all reasonable steps to ensure each cohort on each course receives resources and support sufficient for a high-quality academic experience and for students to succeed in and beyond higher education, and that there is effective engagement with each cohort. The page does not set contact hours, percentages or online-delivery limits, and itself says the summary table should not be relied on for interpretation and refers to the full framework wording.",
+          "verified": true
+        },
+        {
+          "authority": "Office for Students",
+          "title": "Blended learning and OfS regulation (OfS 2022.63)",
+          "url": "https://www.officeforstudents.org.uk/media/7929/ofs-response-to-blended-learning-review-nosurvey.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Published 19 October 2022",
+          "rules": ["onlineDelivery", "contactMinimum", "qualityAssurance"],
+          "keyRule": "No set blend percentage; an 'arbitrary fixed blend ratio' is a B1 compliance concern.",
+          "summaryEn": "Defines blended learning as teaching and learning that combines in-person delivery and delivery in a digital environment (para 1) and relates it to conditions B1 and B2. The report is not a prescriptive checklist (para 6). Para 10 lists approaches likely to raise compliance concerns, including a blended approach driven by an arbitrary fixed blend ratio rather than the most appropriate delivery method (B1(f)), low attendance indicating inappropriate balance between delivery methods or between directed and independent work (B1(h)), and too high a volume of recorded lectures (B1(j)). For B2 it flags inadequate access to physical spaces, hardware and software, and staff digital skills. No minimum contact hours or online percentage appear in the pages read (1-5).",
+          "verified": true
+        },
+        {
+          "authority": "DfE",
+          "title": "Apprenticeship off-the-job training: guidance (Version 6)",
+          "url": "https://assets.publishing.service.gov.uk/media/6a71b49c1f66ec7b77ed46c5/off_the_job_training_guide.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Version 6, August 2026 (aligned to 2026/27 apprenticeship funding rules); current policy applies to starts from 1 August 2025",
+          "rules": ["apprenticeship"],
+          "keyRule": "Starts from 1 Aug 2025: published minimum OTJ hours per standard; non-compliant if under 187 hours; minimum duration 8 months. Earlier starts: 20% of normal working hours (capped at 30 h/week, i.e. 6 h).",
+          "summaryEn": "Section 4. For starts up to 31 July 2025 the minimum was 20% of normal working hours, capped at 30 hours a week (6 h/week), over the planned practical period, e.g. 278 hours for 12 months (paras 52-56). For starts from 1 August 2025 (para 63), a minimum volume of off-the-job hours is published for each apprenticeship standard, and must be received (or a reduced figure for evidenced prior learning); delivery is no longer linked to duration, subject to the 8-month minimum duration (down from 12). Para 64: 187 hours is 20% of 8 months. Para 69: a non-compliant programme is one with less than 187 hours; prior-learning reductions cannot go below that baseline. The per-standard minimum is on the front of each standard (para 68); example: ST0006 set at 370 hours (para 65). Training must be in normal working hours and must teach new knowledge, skills and behaviours relevant to the standard (paras 4-12). The transition period for 73 standards ended 1 January 2026 (para 68).",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "contactMinimum",
+          "note": "No official minimum contact or GLH for degrees: OfS B1/B2 judge sufficiency, not hours. Ofqual E7 requires TQT and GL to be stated for RQF qualifications but the TQT-to-GL ratio is set by the awarding organisation; the Ofqual TQT criteria PDF (criteria 1-22) was not read."
+        },
+        {
+          "rule": "visa",
+          "note": "UKVI rules are UK-wide; see group UK documents."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "OfS sets no percentage cap for home students; only UKVI limits apply to sponsored international students."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "OfS regulatory framework full text (the PDF) not read; only Annex A web page and the blended learning report were read."
+        }
+      ]
+    },
+    {
+      "code": "WLS",
+      "name": "Wales",
+      "system": "uk_credits",
+      "authorities": [
+        {
+          "name": "Welsh Government",
+          "type": "ministry",
+          "website": "https://www.gov.wales"
+        },
+        {
+          "name": "Medr (Commission for Tertiary Education and Research)",
+          "type": "regulator",
+          "website": "https://www.medr.cymru"
+        },
+        {
+          "name": "Qualifications Wales",
+          "type": "regulator",
+          "website": "https://www.qualifications.wales"
+        },
+        {
+          "name": "QAA (Wales)",
+          "type": "quality_agency",
+          "website": "https://www.qaa.ac.uk"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Welsh Government (Business Wales)",
+          "title": "Credit and Qualifications Framework for Wales (CQFW)",
+          "url": "https://businesswales.gov.wales/topics-and-guidance/employing-people-and-improving-skills/recruit-and-train/credit-and-qualifications-framework-wales",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Undated web page (linked guides labelled 2023)",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "One credit is awarded for every 10 hours of learning time.",
+          "summaryEn": "States 'one credit is awarded for every 10 hours of learning time' and that level indicates how challenging a course is, so courses at different levels can carry the same credit value. The page does not say who manages the CQFW and gives no award totals; it points readers to the GOV.WALES CQFW page. The older CQFW Learner Guide URL on gov.wales (2018-11) returned 404 when checked.",
+          "verified": true
+        },
+        {
+          "authority": "Medr",
+          "title": "Quality Assessment Framework for Higher Education in Wales (September 2024)",
+          "url": "https://www.medr.cymru/wp-content/uploads/2024/09/Quality-assessment-framework-Sep2024-English.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "September 2024; comes into effect 1 August 2025; Medr operates HEFCW's quality powers until 1 August 2026 (para 3)",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Baseline requirement (para 14): FHEQ, UK Quality Code and alignment with the CQFW, tested by external quality review.",
+          "summaryEn": "Para 1-3: updates the July 2022 framework to reflect the Quality Code and UK Quality Council; Medr became operational 1 August 2024 and until 1 August 2026 continues to operate HEFCW's quality powers over HE. Para 14 lists baseline regulatory requirements: (i) the frameworks for higher education qualifications; (ii) the UK Quality Code with characteristics and subject benchmark statements; (iii) alignment with the Credit and Qualifications Framework for Wales; (iv) Welsh language requirements, among others. Para 15: items (i)-(iii) are tested via external quality review. Para 6: HEFCW confirmed the framework meets Home Office educational oversight requirements for student sponsor licences. Document available in Welsh. The text read (pp.1-6) sets no credit totals, contact hours or online limits.",
+          "verified": true
+        },
+        {
+          "authority": "Welsh Government",
+          "title": "Regulation of higher education providers and designation for student support (consultation, April 2025)",
+          "url": "https://www.gov.wales/regulation-higher-education-providers-and-designation-student-support-html",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Consultation document, April 2025",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Medr regulates HE via the Tertiary Education and Research (Wales) Act 2022 register; HE register established 31 July 2026, full regime 2027-28.",
+          "summaryEn": "Medr became operational on 1 August 2024, replacing HEFCW (dissolved the same date). The Tertiary Education and Research (Wales) Act 2022 provides for a register of providers; two HE categories (Core and Alternative); register established 31 July 2026; in 2026-27 providers are regulated on quality, financial management, governance and learner matters; fully regime from 2027-28. Regulations setting a fixed quality assessment frequency were not progressed; Medr may instead develop a quality assurance framework under section 50 of the Act. The document does not address credit or online delivery.",
+          "verified": true
+        },
+        {
+          "authority": "Medr",
+          "title": "Apprenticeships (Medr)",
+          "url": "https://www.medr.cymru/en/apprenticeships/",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Undated web page",
+          "rules": ["hoursPerCredit", "apprenticeship"],
+          "keyRule": "1 credit per 10 hours of notional learning; degree apprenticeships minimum 3 years; apprentices usually get one day a week to study (no formal OTJ hour figure).",
+          "summaryEn": "States that qualifications are assigned credits, where 1 credit is awarded for every 10 hours of notional learning time. A degree apprenticeship lasts a minimum of three years and usually up to five; apprenticeships normally take 1 to 4 years; apprentices 'get time to study (usually one day a week)'. The page gives no off-the-job hours figure.",
+          "verified": true
+        },
+        {
+          "authority": "Welsh Government",
+          "title": "The Specification of Apprenticeship Standards for Wales (SASW) - Framework guidance for Issuing Authorities",
+          "url": "https://www.gov.wales/sites/default/files/publications/2018-03/sasw-guidance.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Date of issue January 2017 (changes effective 14 October 2016); gov.wales upload 2018-03. May have been superseded.",
+          "rules": ["apprenticeship", "hoursPerCredit"],
+          "keyRule": "G8: a framework should be at least 37 CQFW credits (about 370 hours); G38: on- and off-the-job training within contracted working hours, balance not fixed.",
+          "summaryEn": "G8: a framework should have a minimum of the equivalent of 37 CQFW credits; as a guide one credit equals around ten learning hours, and 37 credits is approximately 370 hours of total learning time. G4: frameworks contain CQFW qualifications. G38: the balance of on- and off-the-job training varies by framework, and all of it should be delivered within contracted working hours; G39 requires on- and off-the-job learning hours to be planned, reviewed and evaluated jointly. No fixed off-the-job percentage or hour minimum is stated in the pages read (pp.1-8).",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "awardTotals",
+          "note": "No Welsh-government or Medr page found that states CQFW award credit totals directly; the only official table found is QAA's Annex C (listed under UK), which gives Wales values that differ from England (e.g. PGCE 120, HNC 150 with 30 at FHEQ L5, professional doctorate 540 with a max of 30 at FHEQ L6). The old research cited a university handbook (Aberystwyth) for CQFW: not acceptable and not used."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "Qualifications Wales Standard Conditions of Recognition and its TQT/GLH rules were not read. A search snippet from the QW 'awarding body guide to designation' (credit = TQT/10 rounded; TQT >= GLH) was not verified by reading the PDF, so it is not recorded as a document."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No Medr or Welsh Government rule on online or distance HE delivery found. Quality Assessment Framework text read (pp.1-6) is silent."
+        },
+        {
+          "rule": "visa",
+          "note": "UKVI rules are UK-wide; see group UK documents."
+        },
+        {
+          "rule": "apprenticeship",
+          "note": "No current Welsh off-the-job hours rule found; SASW guidance (2017) is old and states none. Medr says apprentices usually get one day a week."
+        }
+      ]
+    },
+    {
+      "code": "SCT",
+      "name": "Scotland",
+      "system": "uk_credits",
+      "authorities": [
+        {
+          "name": "Scottish Government (Advanced Learning and Science)",
+          "type": "ministry",
+          "website": "https://www.gov.scot"
+        },
+        {
+          "name": "Scottish Funding Council (SFC)",
+          "type": "regulator",
+          "website": "https://www.sfc.ac.uk"
+        },
+        {
+          "name": "SCQF Partnership",
+          "type": "regulator",
+          "website": "https://scqf.org.uk"
+        },
+        {
+          "name": "Scottish Qualifications Authority (SQA)",
+          "type": "regulator",
+          "website": "https://www.sqa.org.uk"
+        },
+        {
+          "name": "QAA Scotland",
+          "type": "quality_agency",
+          "website": "https://www.qaa.ac.uk/scotland"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "SCQF Partnership",
+          "title": "SCQF Handbook (Handbook and Principles), Section 3 Credit Rating, Principles 4 and 5",
+          "url": "https://scqf.org.uk/wp-content/uploads/2024/09/handbook.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Version/date not stated on the pages read (file uploaded 2024/09)",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "1 SCQF credit point = 10 notional learning hours; minimum 10 hours (1 credit point); whole credit points only.",
+          "summaryEn": "Principle 4 (pp.18-19): a qualification/learning programme must have at least 10 notional learning hours (1 SCQF credit point) before it can be credit rated; only full credit points are awarded (no fractions). Notional learning hours are the time required by a typical learner at the specified SCQF level to achieve the learning outcomes. Principle 5: designers must determine notional learning hours for a typical learner, including formal teaching and tutor contact time, self-directed study, informal learning and assessment tasks; the mix of activities may vary. Principle 6: credit points depend only on volume of learning and there is no upper limit. Credit rating can only be done by credit rating bodies (colleges, Scottish HEIs, SQA, others approved by the SCQF Partnership) (3.2.3).",
+          "verified": true
+        },
+        {
+          "authority": "SCQF Partnership",
+          "title": "About the Framework (SCQF)",
+          "url": "https://scqf.org.uk/the-framework/about-the-framework/",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Undated web page",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "12 levels; one SCQF credit point represents an average of 10 hours of learning.",
+          "summaryEn": "States 'The SCQF has 12 levels, ranging from basic introductory skills (level 1) to doctoral degrees (level 12)' and that one SCQF credit point represents an average of 10 hours of learning. The page does not state a credit total for a full-time year (120 not confirmed here).",
+          "verified": true
+        },
+        {
+          "authority": "SQA",
+          "title": "Guide to Higher National Qualifications",
+          "url": "https://www.sqa.org.uk/files_ccc/GuideToHNs.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Undated brochure (read pp.1-9)",
+          "rules": ["awardTotals", "contactMinimum"],
+          "keyRule": "HNC SCQF level 7, 96 credit points (one year); HND level 8, 240 credit points (two years); HN unit credit about 40 h timetabled + 40 h self-guided.",
+          "summaryEn": "Page 4: HNCs are at SCQF level 7 and usually take one year (96 SCQF credit points); HNDs are at SCQF level 8 and usually take two years (240 SCQF credit points). Page 7: HNs are made up of Higher National Unit credits (one credit represents roughly 40 hours of timetabled learning and 40 hours of self-guided learning); HNCs are made up of 12 credits (some centres 15) and HNDs up to 30 credits. The SQA Unit credit (about 80 h) is therefore a different measure from the SCQF credit point (10 h): 12 unit credits correspond to 96 SCQF credit points.",
+          "verified": true
+        },
+        {
+          "authority": "Scottish Funding Council",
+          "title": "Scotland's Tertiary Quality Enhancement Framework (TQEF)",
+          "url": "https://www.sfc.ac.uk/assurance-accountability/learning-quality/scotlands-tertiary-quality-enhancement-framework/",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Fully implemented from academic year 2024-25; guidance covers AY 2024-25 to AY 2030-31",
+          "rules": ["qualityAssurance"],
+          "keyRule": "SFC-led tertiary quality framework; QAA delivers the external Tertiary Quality Enhancement Review (TQER).",
+          "summaryEn": "TQEF is the tertiary sector's approach to quality assurance and enhancement for colleges and universities, led by SFC so that it gains the assurance it needs to meet its statutory duty. SFC has commissioned QAA to manage and deliver the TQER (external peer review of colleges and universities) and to co-manage the Scotland's Tertiary Enhancement Programme with CDN, supported by sparqs. Education Scotland no longer supports delivery from AY 2025-26. The page sets no credit, contact-hour or online-delivery rules.",
+          "verified": true
+        },
+        {
+          "authority": "QAA Scotland",
+          "title": "QAA commissioned to lead development of Scottish tertiary quality review and enhancement arrangements",
+          "url": "https://www.qaa.ac.uk/scotland/news-events/news/qaa-commissioned-to-lead-development-of-scottish-tertiary-quality-review-and-enhancement-arrangements",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "News item dated 5 June 2023",
+          "rules": ["qualityAssurance"],
+          "keyRule": "SFC commissioned QAA to design and deliver multi-year peer-led external review for colleges and universities.",
+          "summaryEn": "On 5 June 2023 QAA announced that SFC had commissioned it to lead two workstreams of Scotland's Tertiary Quality Project: designing and delivering a multi-year quality cycle of peer-led external review for colleges and universities (working with Education Scotland), and planning a national enhancement programme drawing on the Colleges Development Network. Student partnership involves sparqs and NUS Scotland. News item, not a rulebook.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "awardTotals",
+          "note": "SCQF Partnership pages read do not state qualification credit totals. The only official source found for Scottish totals (honours 480, ordinary 360, integrated master's 600, DipHE 240, CertHE 120, PGDip/PGCert 120/60, master's 180) is QAA's Annex C of the 2024 Frameworks document (listed under UK); the SCQF Handbook/website qualification-size table not read."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No Scottish national minimum for contact/GLH. SQA HN guidance gives only an illustrative 40 h timetabled + 40 h self-guided per HN unit credit."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No SFC/SQA/QAA Scotland rule on online or distance delivery found; TQEF page silent."
+        },
+        {
+          "rule": "apprenticeship",
+          "note": "No Scottish (Skills Development Scotland / SQA) off-the-job hours rule searched or found."
+        },
+        {
+          "rule": "visa",
+          "note": "UKVI rules are UK-wide; Doc 2 maps RQF level to SCQF levels (level 7 or above; SCQF 6 for level 3); see group UK documents."
+        }
+      ]
+    },
+    {
+      "code": "NIR",
+      "name": "Northern Ireland",
+      "system": "uk_credits",
+      "authorities": [
+        {
+          "name": "Department for the Economy (DfE NI)",
+          "type": "ministry",
+          "website": "https://www.economy-ni.gov.uk"
+        },
+        {
+          "name": "CCEA Regulation",
+          "type": "regulator",
+          "website": "https://ccea.org.uk"
+        },
+        {
+          "name": "Quality Assurance Agency for Higher Education (QAA)",
+          "type": "quality_agency",
+          "website": "https://www.qaa.ac.uk"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Department for the Economy (NI)",
+          "title": "Annual Provider Review (quality assessment of higher education)",
+          "url": "https://www.economy-ni.gov.uk/articles/annual-provider-review",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Undated page; lists 2018/19 outcomes; APR continues until a new quality model is implemented",
+          "rules": ["qualityAssurance"],
+          "keyRule": "DfE quality assessment via desk-based Annual Provider Review; outcomes 'meets requirements', 'with conditions' or 'pending'.",
+          "summaryEn": "The Annual Provider Review is DfE's core mechanism for assessing quality at funded HE providers; it is desk-based, uses existing data and requires no additional returns. Ten providers are covered (Queen's, Ulster, Stranmillis, St Mary's and six FE colleges); outcomes are Meets requirements, Meets requirements with conditions, or Pending. The page says the APR continues until the new quality model is fully implemented. It does not mention QAA, the Quality Code, credit or online delivery.",
+          "verified": true
+        },
+        {
+          "authority": "QAA",
+          "title": "QAA receives commission to develop enhancement-led quality review method for higher education in Northern Ireland",
+          "url": "https://www.qaa.ac.uk/news-events/news/qaa-receives-commission-to-develop-enhancement-led-quality-review-method-for-higher-education-in-northern-ireland",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "News item dated 4 January 2024",
+          "rules": ["qualityAssurance"],
+          "keyRule": "DfE commissioned QAA to develop a new enhancement-led review method; proposal due to DfE by September 2024.",
+          "summaryEn": "DfE commissioned QAA to develop a new enhancement-led quality review method for HE in Northern Ireland, working with DfE, with sector and student consultation through workshops and an advisory group; QAA aimed to submit a proposal paper to DfE by September 2024. News item only; the outcome and current status were not confirmed.",
+          "verified": true
+        },
+        {
+          "authority": "QAA",
+          "title": "UK Quality Code for Higher Education (2024) - application by nation",
+          "url": "https://www.qaa.ac.uk/the-quality-code",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "UK Quality Code 2024",
+          "rules": ["qualityAssurance"],
+          "keyRule": "NI: DfE planning an enhancement-led review method and intends the Code to be a reference point; England has no regulatory requirement to use it.",
+          "summaryEn": "The Code is used in Scotland from AY 2024-25 as a reference point for TQER and in Wales from AY 2025-26. For Northern Ireland, the Department for the Economy is planning a new enhancement-led review method and intends the Code to be a reference point. In England there is no regulatory requirement to use it unless a provider is subject to Educational Oversight Review. The page gives no credit or delivery-mode rules.",
+          "verified": true
+        },
+        {
+          "authority": "Ofqual, Qualifications Wales, CCEA Regulation",
+          "title": "Conditions of Recognition: main differences at a glance (version 2)",
+          "url": "https://www.gov.uk/government/publications/ofquals-conditions-of-recognition-main-differences-at-a-glance/conditions-of-recognition-main-differences-at-a-glance-accessible",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Version 2, differences as at April 2026, updated 16 April 2026",
+          "rules": ["contactMinimum", "hoursPerCredit"],
+          "keyRule": "Ofqual E7.3 requires TQT Criteria; CCEA Regulation has no equivalent; CCEA requires a face-to-face meetings report with the annual Statement of Compliance (B2.5).",
+          "summaryEn": "Compares Ofqual and CCEA General Conditions of Recognition with Qualifications Wales Standard Conditions. Ofqual must apply its TQT Criteria under E7.3; Qualifications Wales must consider relevant information and record its TQT decision; CCEA Regulation has no equivalent requirement. Phased TQT and size/level/credit information (E3.6-E3.8) have not yet been applied by Ofqual and CCEA to all qualifications. Qualifications Wales defines Level by reference to the CQFW. The document does not mention GLH. It is a comparison, not the CCEA rulebook itself.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "qualityAssurance",
+          "note": "Current (2026) DfE NI quality model is unconfirmed. DfE pages read are undated and describe 2018/19 APR outcomes. Several economy-ni.gov.uk URLs returned 404 (higher-education, higher-education-quality-assurance, dfes-role-higher-education) and ccea.org.uk/regulation returned 403."
+        },
+        {
+          "rule": "hoursPerCredit/awardTotals",
+          "note": "No NI-specific credit document found. NI uses the England framework and FHEQ per QAA's 2024 Annex C (see UK documents); the 2021 England credit framework (see ENG) is described by QAA as also used in NI."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "CCEA Regulation General Conditions of Recognition text on TQT/GLH not read; only the gov.uk comparison. No NI contact-hour rule for degrees."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No NI rule on online/blended delivery found."
+        },
+        {
+          "rule": "apprenticeship",
+          "note": "No NI off-the-job hours rule searched or found (ApprenticeshipsNI)."
+        },
+        {
+          "rule": "visa",
+          "note": "UKVI rules are UK-wide; see group UK documents."
+        }
+      ]
+    },
+    {
+      "code": "UK",
+      "name": "United Kingdom (UK-wide)",
+      "system": "uk_credits",
+      "authorities": [
+        {
+          "name": "Home Office / UK Visas and Immigration (UKVI)",
+          "type": "visa",
+          "website": "https://www.gov.uk/government/organisations/uk-visas-and-immigration"
+        },
+        {
+          "name": "Quality Assurance Agency for Higher Education (QAA)",
+          "type": "quality_agency",
+          "website": "https://www.qaa.ac.uk"
+        },
+        {
+          "name": "Ofqual / Qualifications Wales / CCEA Regulation",
+          "type": "regulator",
+          "website": "https://www.gov.uk/government/organisations/ofqual"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Home Office / UK Visas and Immigration (UKVI)",
+          "title": "Student Sponsor Guidance, Document 2: Sponsorship Duties (section 4 Courses, paras 4.4-4.28, 4.51)",
+          "url": "https://assets.publishing.service.gov.uk/media/69ce5bf2d6a236570a263dac/Student_Sponsor_Guidance_Doc_2_Version_04_2026.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "The document fetched from this URL states 'Version 10/2026 - to be used from 8 October 2026' although the filename says Version_04_2026 (the earlier head-start reference); re-check before use",
+          "rules": ["visa", "onlineDelivery"],
+          "keyRule": "Remote delivery at most 20% of taught elements; 21-40% only with UKVI approval and only for degree-level courses at HEPs with a track record; over 40% not allowed; below degree level at least 15 h/week classroom.",
+          "summaryEn": "Para 4.18: remote delivery is permitted on degree-level and above courses at HEP sponsors with a track record of compliance; face-to-face delivery must remain the predominant method, with remote delivery no more than 20% of the taught elements, unless remote delivery is 21%-40% of the overall course and the sponsor has obtained approval from the student sponsor compliance team, or an exception applies (Equality Act 2010 protected characteristics of a specific student, or unforeseen circumstances affecting the general student body). Para 4.24: no CAS may be assigned to a course with 21%-40% remote until UKVI has confirmed it is content. Para 4.25: over 40% remote cannot be offered under the Student route except under the 4.26 exceptions. Para 4.20: dissertations, research, fieldwork, work placements and exams are not 'taught elements'. Para 4.22: remote percentage assumes the student attends all optional remote elements online. Para 4.13: Student route sponsors cannot offer distance learning courses. Para 4.6(c): below degree level, full-time means at least 15 hours a week of classroom-based daytime study (08:00-18:00 Mon-Fri; breaks excluded); 4.15: placement time does not count. Para 4.8: part-time only for above-degree-level courses leading to RQF level 7+ at HEPs with a track record. Para 4.51: work placement at most 33% of the course, or 50% at degree level or above at a compliant HEP. Table at 4.4: minimum RQF 3 (SCQF 6) for a Student sponsor if 18 or over; RQF 4+ (SCQF 7+) for Probationary sponsors.",
+          "verified": true
+        },
+        {
+          "authority": "Home Office",
+          "title": "Immigration Rules Appendix Student (ST 8.1-8.2, ST 11.1)",
+          "url": "https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-student",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Current web version (date not shown on fetched text)",
+          "rules": ["visa", "onlineDelivery"],
+          "keyRule": "ST 8.2(b): below degree level needs at least 15 hours per week of classroom-based daytime study; ST 11.1 study on sponsor premises apart from permitted remote delivery.",
+          "summaryEn": "ST 8.2(a): full-time degree level or above leading to an approved qualification. ST 8.2(b): below degree level, a minimum of 15 hours per week of classroom-based daytime study (08:00-18:00 Mon-Fri). ST 8.2(d): part-time study only above degree level and only where the CAS comes from a HEP with a track record of compliance. ST 11.1: study must take place on the sponsor's or a partner's premises apart from permitted remote delivery (exceptions for work placements, study abroad, pre-sessional). The Rules text does not itself define 'permitted remote delivery' or give the 20%/40% percentages; those are in Sponsor Guidance Doc 2.",
+          "verified": true
+        },
+        {
+          "authority": "QAA",
+          "title": "The Frameworks for Higher Education Qualifications of UK Degree-Awarding Bodies (second edition), Annex C: Illustrative table of credit",
+          "url": "https://www.qaa.ac.uk/docs/qaa/quality-code/the-frameworks-for-higher-education-qualifications-of-uk-degree-awarding-bodies-2024.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Second edition, published 20 February 2024",
+          "rules": ["awardTotals"],
+          "keyRule": "Honours 360 (England/Wales/NI) vs 480 (Scotland); Scottish integrated master's 600; HNC 150, HND 240; CertHE 120.",
+          "summaryEn": "Annex C (pp.40-43) gives typical minimum credit by nation. Honours degree: England/NI 360 (90 at FHEQ L6), Scotland 480 (90 at SCQF L10), Wales 360 (90 at L6, max 30 at CQFW L3). Bachelor's: England/NI/Wales 300, Scotland 360. Foundation degree 240 (England/NI/Wales; NA Scotland); DipHE 240 (Scotland 240 at SCQF L8+); HND (Pearson, via DABs) 240; HNC (Pearson, via DABs) 150 (120 at FHEQ L4) in England/NI and Wales 150; CertHE 120 (Scotland 120 at SCQF L7+). Taught master's 180 in all (England 150 at L7; Scotland 150 at SCQF L11); integrated master's 480 (Scotland 600); PGDip 120; PGCert 60; PGCE England/NI 60, Wales 120; graduate diploma England 80, Scotland 120, Wales 120; graduate certificate England 40, Scotland 60, Wales 60; professional doctorates 540 (360 at FHEQ L8; Scotland 420 at SCQF L12). Note d: Scottish honours/ordinary are a year longer than elsewhere. The table is illustrative; the credit frameworks themselves should be consulted.",
+          "verified": true
+        },
+        {
+          "authority": "Ofqual / Qualifications Wales / CCEA Regulation",
+          "title": "Conditions of Recognition: main differences at a glance (version 2)",
+          "url": "https://www.gov.uk/government/publications/ofquals-conditions-of-recognition-main-differences-at-a-glance/conditions-of-recognition-main-differences-at-a-glance-accessible",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Version 2, as at April 2026, updated 16 April 2026",
+          "rules": ["contactMinimum", "hoursPerCredit"],
+          "keyRule": "Ofqual E7.3 requires TQT Criteria; Qualifications Wales records TQT decisions and defines Level by CQFW; CCEA has no equivalent TQT requirement.",
+          "summaryEn": "See NIR entry: compares the three regulators' conditions, notes phased TQT and size/level/credit requirements (E3.6-E3.8) not yet applied by Ofqual and CCEA to all qualifications, and that Qualifications Wales no longer needs the phased requirements. Does not mention GLH.",
+          "verified": true
+        },
+        {
+          "authority": "QAA",
+          "title": "UK Quality Code for Higher Education (2024)",
+          "url": "https://www.qaa.ac.uk/the-quality-code",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "2024 edition with Advice and Guidance suite",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Sector-agreed principles for standards and quality; applied as a reference point in Scotland (2024-25) and Wales (2025-26); not regulatory in England.",
+          "summaryEn": "Sets out the UK higher education principles for securing standards and assuring and enhancing quality, aligned to the ESG. Applies as a reference point in Scotland from AY 2024-25 (TQER) and Wales from AY 2025-26; DfE NI intends it as a reference point; no regulatory requirement in England except for Educational Oversight Review (2024 Code from AY 2024-25). The page does not discuss credit or delivery modes.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "visa",
+          "note": "UKVI 'hours' counted are timetabled hours; independent study is not counted (per head start, not re-verified as a quote). The 15 h/week rule applies to classroom study 08:00-18:00 Mon-Fri, so recorded/optional online hours do not count toward it."
+        },
+        {
+          "rule": "visa",
+          "note": "Doc 2 page 2 of the fetched file shows version 10/2026 from 8 October 2026; the previous head-start citation was 'version 04/2026'. The 20%/40% wording matches; verify whether anything changed between versions. Appendix Student says 'above degree level' for part-time where Doc 2 says RQF level 7 or above."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "QAA 2024 Annex C and the 2021 England framework differ on HNC (150 with 120 at L4 vs 120 with 60 at L4). Head-start totals for graduate certificate/diploma (60/120) match Scotland and Wales only; England is 40/80."
+        }
+      ]
+    }
+  ]
+}

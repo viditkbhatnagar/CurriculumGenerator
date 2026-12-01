@@ -1,0 +1,280 @@
+{
+  "jurisdictions": [
+    {
+      "code": "RO",
+      "name": "Romania",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministerul Educatiei si Cercetarii (MEC)",
+          "type": "ministry",
+          "website": "https://www.edu.ro"
+        },
+        {
+          "name": "ARACIS (Agentia Romana de Asigurare a Calitatii in Invatamantul Superior)",
+          "type": "quality_agency",
+          "website": "https://www.aracis.ro"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "ARACIS",
+          "title": "Metodologia generala de evaluare externa - HG nr. 962/2024 privind aprobarea Metodologiei de evaluare externa a calitatii educatiei in invatamantul superior (cu modificarile ulterioare)",
+          "url": "https://www.aracis.ro/metodologia-generala/",
+          "format": "html",
+          "language": "ro",
+          "versionOrInForce": "HG 962/2024, amended (PDF titled 'modificare iunie 2026' linked from the page)",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Current QA methodology is HG 962/2024; replaces HG 915/2017",
+          "summaryEn": "ARACIS's general-methodology page names HG 962/2024 (approving the Methodology for external evaluation of quality in higher education, as amended) as the current methodology, and lists HG 915/2017 as archived. The page does not give Monitorul Oficial details; the linked PDF (https://www.aracis.ro/wp-content/uploads/2026/07/HG-962_2024_Metodologia-ARACIS_modificare-iunie-2026.pdf) was not opened.",
+          "verified": true
+        },
+        {
+          "authority": "ARACIS",
+          "title": "Standarde ID/IFR (distance and reduced-frequency learning) and Standarde de calitate modul mixt (licenta)",
+          "url": "https://www.aracis.ro/standarde-id-ifr/",
+          "format": "html",
+          "language": "ro",
+          "versionOrInForce": "ID/IFR standards dated 20 Sept 2020; mixed-mode standards and online-activity weights dated 05.08.2022",
+          "rules": ["onlineDelivery", "qualityAssurance"],
+          "keyRule": "ARACIS publishes separate ID/IFR standards and mixed-mode (blended) standards with weights for online activities; the numeric rules are in the linked PDFs",
+          "summaryEn": "The ARACIS licence-evaluation pages list the specific standards for distance learning (ID) and reduced-frequency learning (IFR) (20 Sept 2020), the Quality standards for mixed mode (05.08.2022) and a document on weights of online activities (05.08.2022). The pages themselves state no numbers, credits or legal basis; the linked PDFs could not be read (binary). Linked: https://www.aracis.ro/wp-content/uploads/2022/08/Standarde-de-calitate-modul-mixt-05.08.pdf and https://www.aracis.ro/wp-content/uploads/2022/08/Ponderi-activitati-online-dupa-consultare_05.08.2022-1.pdf",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "Order 6768/2023 art. 4 gives 25-30 h but it is a lifelong-learning methodology; the degree-level legal basis (Law 199/2023 articles) could not be read. OME 5146/2019 (25 h) appears in search results from a university mirror only and may be superseded."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Master totals (90/120) and article numbers not verified from legislatie.just.ro."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No national contact-hour minimum found."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "ARACIS ID/IFR and mixed-mode standards exist but their numeric rules were unreadable (PDF)."
+        },
+        {
+          "rule": "hoursPerCredit",
+          "note": "Unverified, removed: 'Ordinul MEN nr. 6768/2023 privind aprobarea Metodologiei de acordare a creditelor transferabile in invatarea pe tot parcursul vietii (reactualizat 2024)' (https://edu.ro/sites/default/files/OM_6768-2023_reactualizat_2024.pdf) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: 1 credit = 25-30 hours of study (art. 4 per search extract)"
+        },
+        {
+          "rule": "awardTotals/hoursPerCredit",
+          "note": "Unverified, removed: 'Legea invatamantului superior nr. 199/2023' (https://legislatie.just.ro/Public/DetaliiDocument/288438) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: Short-cycle about 120 credits (min 60 per year); bachelor 180-240 credits per MEC (article numbers not confirmed)"
+        }
+      ]
+    },
+    {
+      "code": "BG",
+      "name": "Bulgaria",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Ministry of Education and Science (MON)",
+          "type": "ministry",
+          "website": "https://www.mon.bg"
+        },
+        {
+          "name": "National Evaluation and Accreditation Agency (NEAA / НАОА)",
+          "type": "quality_agency",
+          "website": "https://www.neaa.government.bg"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "No official text found stating hours per credit; the 25-30 h figure comes only from a university guideline quoting the ordinance."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "The MON distance-learning ordinance (nrdb-distancionno-vu_160321) appears in the results marked as repealed (otmenena); mon.bg returned 403. Current distance-learning rules (ZVO distance provisions) not read."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No general contact-hour minimum found; sectoral state-requirement ordinances (e.g. 2400 h / 240 credits for one specialty) exist but not general."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "NEAA criteria not read; lex.bg and mon.bg returned 403 and PDFs were unreadable."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Unverified, removed: 'Закон за висшето образование (ЗВО), чл. 42' (https://www.neaa.government.bg/images/Legislation/Law/ZAKON_za_visseto_obrazovanie_BG_March_2025.pdf) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: Art. 42: professional bachelor min 180 credits (3 yrs); bachelor min 240 (4 yrs); master min 300 (5 yrs) or 120 after bachelor or 60 after bachelor in another specialty"
+        },
+        {
+          "rule": "hoursPerCredit",
+          "note": "Unverified, removed: 'Наредба № 21 от 30 септември 2004 г. за прилагане на система за натрупване и трансфер на кредити във висшите училища (ДВ бр. 89/2004)' (https://www.neaa.government.bg/images/files/naredba-03.pdf) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: 60 credits per academic year, 30 per semester; bachelor 240 credits incl. 10 for state exam/thesis (per search summary)"
+        }
+      ]
+    },
+    {
+      "code": "EE",
+      "name": "Estonia",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Haridus- ja Teadusministeerium (Ministry of Education and Research)",
+          "type": "ministry",
+          "website": "https://www.hm.ee"
+        },
+        {
+          "name": "Eesti Kõrg- ja Kutsehariduse Kvaliteediagentuur (HAKA, within HARNO)",
+          "type": "quality_agency",
+          "website": "https://haka.harno.ee"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "26 h consistent across all sources; riigiteataja.ee never rendered via WebFetch so section numbers unconfirmed."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No Estonian-specific online/distance rule found."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "HAKA accreditation criteria not read; harno.ee PDF unreadable."
+        },
+        {
+          "rule": "hoursPerCredit/awardTotals",
+          "note": "Unverified, removed: 'Kõrgharidusseadus (Higher Education Act)' (https://www.riigiteataja.ee/en/akt/506082024010) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: Academic year = 60 credits; 1 credit = 26 hours of student work; bachelor/professional HE 180-240, master 60-120 credits (per search extracts)"
+        },
+        {
+          "rule": "hoursPerCredit/contactMinimum",
+          "note": "Unverified, removed: 'Kõrgharidusstandard (Standard of Higher Education)' (https://www.riigiteataja.ee/en/eli/524092014013/consolide) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: 1 credit = 26 hours; 60 credits = 1,560 hours per year; applied HE curricula at least 15% practical work (per snippets)"
+        }
+      ]
+    },
+    {
+      "code": "LV",
+      "name": "Latvia",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Izglītības un zinātnes ministrija (IZM)",
+          "type": "ministry",
+          "website": "https://www.izm.gov.lv"
+        },
+        {
+          "name": "Augstākās izglītības kvalitātes aģentūra (AIKA), unit of Akadēmiskās informācijas centrs",
+          "type": "quality_agency",
+          "website": "https://www.aika.lv"
+        },
+        {
+          "name": "Saeima (Parliament of Latvia)",
+          "type": "regulator",
+          "website": "https://www.saeima.lv"
+        },
+        {
+          "name": "Cabinet of Ministers (Ministru kabinets)",
+          "type": "ministry",
+          "website": "https://www.mk.gov.lv"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Saeima (Parliament of Latvia)",
+          "title": "Augstskolu likums, Section 1 point 8 (credit point) and Article 57 (study programme volume)",
+          "url": "https://likumi.lv/ta/id/37967-augstskolu-likums",
+          "format": "html",
+          "language": "lv",
+          "versionOrInForce": "Consolidated text on likumi.lv (viewed 2026-11-30)",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "1 credit point = 25-30 hours of study work; 60 credits = one full-time academic year; 1st cycle >=180 CP and 3 years; short-cycle 120-180 CP; 2nd cycle >=60 CP and 1 year",
+          "summaryEn": "Section 1 point 8 defines a credit point as a unit measuring study workload; one credit point corresponds to 25-30 hours of study work and 60 credit points to the learning outcomes of a full-time academic year (third cycle: 60-66). Article 57(2): first-cycle full-time programmes are at least 180 credit points and three years; Art. 57(3): short-cycle professional higher education is 120-180 CP over two to three years; Art. 57(4): second cycle at least 60 CP and one year, combined first+second cycle at least 300 CP and five years. Older 40-hour credit definition was dropped in 2022. No distance-learning or contact-hour article was found in the text read (first 300,000 characters).",
+          "verified": true
+        },
+        {
+          "authority": "Cabinet of Ministers (Ministru kabinets)",
+          "title": "Studiju programmu licencēšanas noteikumi (MK noteikumi Nr. 795, 11.12.2018)",
+          "url": "https://likumi.lv/ta/id/303957",
+          "format": "html",
+          "language": "lv",
+          "versionOrInForce": "In force from 1 Jan 2019; current version from 30 Dec 2025",
+          "rules": ["qualityAssurance", "onlineDelivery"],
+          "keyRule": "Point 12.6: application must state programme volume, duration, form and language, specifically indicating distance learning (tālmācība)",
+          "summaryEn": "Cabinet Regulation No. 795 governs licensing of study programmes. Point 12.6 requires the application to state the programme's volume, implementation duration, type, form and language, specifically indicating distance learning; point 24 lists the expert assessment (including compliance with the Augstskolu likums and content and delivery mechanisms). It sets no credit-hour or contact-hour minimum.",
+          "verified": true
+        },
+        {
+          "authority": "Cabinet of Ministers (Ministru kabinets)",
+          "title": "Rīkojums Nr. 30 (14.01.2025) Par konceptuālo ziņojumu 'Par pāreju uz ciklisku augstskolu un koledžu akreditāciju'",
+          "url": "https://likumi.lv/ta/id/358028-par-konceptualo-zinojumu-par-pareju-uz-ciklisku-augstskolu-un-koledzu-akreditaciju",
+          "format": "html",
+          "language": "lv",
+          "versionOrInForce": "Adopted 14 January 2025; pilot results due 30 June 2027",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Plan to replace study-field accreditation by cyclical institutional accreditation (7-year or 3-year accreditation); AIKA licenses new programmes",
+          "summaryEn": "The Cabinet order approves a concept to move gradually from study-field accreditation to cyclical institutional accreditation, with a Study Quality Commission deciding (accreditation for 7 or 3 years, or refusal). AIKA, a unit of the Academic Information Centre, would assess compliance, continue licensing new programmes and serve as the Commission's secretariat; a three-institution pilot reports by 30 June 2027.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "onlineDelivery",
+          "note": "Cabinet Regulation No. 111 (08.02.2022) on distance-learning organisation exists per likumi.lv links but was not read and may concern schools, not higher education."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No contact-hour or practice minimum found in the Augstskolu likums text read or in MK 795."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "Current accreditation rules (MK 407/2015 and AIKA methodology 2024) not read; MK 668/2012 is repealed."
+        }
+      ]
+    },
+    {
+      "code": "LT",
+      "name": "Lithuania",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Švietimo, mokslo ir sporto ministerija (ŠMSM)",
+          "type": "ministry",
+          "website": "https://smsm.lrv.lt"
+        },
+        {
+          "name": "Studijų kokybės vertinimo centras (SKVC)",
+          "type": "quality_agency",
+          "website": "https://skvc.lrv.lt"
+        }
+      ],
+      "documents": [],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "No national figure verified. Universities use 25-30 h (VU, KU), 26.67 h (VILNIUS TECH, 1,600 h = 60 credits) and 27 h (ISM); these are university documents only. Lithuania's default 25-30 h is consistent but not official-source verified; the 1,600 h/yr (26.67 h) practice contradicts a flat 25 h."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "The 20% first-cycle contact rule appears only in a university document (VILNIUS TECH principles, 2018: contact work incl. remote at least 20% of 240 credits, direct contact at least 10%); not found in an official national text."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "Not verified; e-seimas, e-tar and lrv.lt returned 403."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "SKVC site has moved to skvc.lrv.lt (not updated since 29 March 2024); methodology not read."
+        },
+        {
+          "rule": "contactMinimum/awardTotals/onlineDelivery",
+          "note": "Unverified, removed: 'Bendrieji studijų vykdymo reikalavimai (Order of the Minister of Education, consolidated edition from 2026-04-09)' (https://e-seimas.lrs.lt/rs/legalact/TAD/a4caf862ced511e6a476d5908abd2210/) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: Not confirmed: act text not readable (e-seimas returns 403)"
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Unverified, removed: 'Studijų pakopų aprašas (V-1012, 16 Nov 2016) ' (https://e-seimas.lrs.lt/rs/legalact/TAD/91e71e105f2b11ef886efef8659c71d0/) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: Not confirmed: act text not readable (403)"
+        }
+      ]
+    }
+  ]
+}

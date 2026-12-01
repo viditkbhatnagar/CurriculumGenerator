@@ -21,7 +21,7 @@ import {
   RegulatoryRule,
 } from '../../models/RegulatoryDocument';
 
-const FETCH_TIMEOUT_MS = 60_000;
+const FETCH_TIMEOUT_MS = 120_000;
 const MAX_BYTES = 60 * 1024 * 1024;
 const USER_AGENT =
   'Mozilla/5.0 (compatible; CurriculumGenerator-RegulatoryKB/1.0; official guidance archive)';

@@ -1,0 +1,401 @@
+{
+  "jurisdictions": [
+    {
+      "code": "DK",
+      "name": "Denmark",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Uddannelses- og Forskningsministeriet (Ministry of Education and Research)",
+          "type": "ministry",
+          "website": "https://ufm.dk"
+        },
+        {
+          "name": "Akkrediteringsrådet / Danmarks Akkrediteringsinstitution (Danish Accreditation Institution)",
+          "type": "quality_agency",
+          "website": "https://akkr.dk"
+        },
+        {
+          "name": "Uddannelses- og Forskningsstyrelsen",
+          "type": "regulator"
+        },
+        {
+          "name": "Rigsrevisionen (Danish National Audit Office), quoting Ministry letter of 2 May 2002",
+          "type": "regulator"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Uddannelses- og Forskningsministeriet",
+          "title": "Bekendtgørelse om universitetsuddannelser tilrettelagt på heltid og erhvervskandidatuddannelser (BEK nr. 1119 af 19/09/2025)",
+          "url": "https://www.retsinformation.dk/eli/lta/2025/1119/pdf",
+          "format": "pdf",
+          "language": "da",
+          "versionOrInForce": "BEK 1119 of 19 Sep 2025, marked in force on retsinformation.dk (later amendments BEK 1302/2025 and BEK 291/2026 reported, not read); replaces BEK 2285/2021",
+          "rules": ["awardTotals"],
+          "keyRule": "Bachelor 180 ECTS (§3; journalism 210 §4); full-time kandidat 120 ECTS (§17), other lengths 150/180 (§§23-26); erhvervskandidat 75 ECTS (§28)",
+          "summaryEn": "The current order on full-time university programmes sets the nominal length of bachelor programmes at 180 ECTS points (section 3), with the journalism bachelor at 210 ECTS including 60 ECTS of paid placement (section 4). Full-time master's (kandidat) programmes are normally 120 ECTS (section 17), with programmes of 150 and 180 ECTS regulated in sections 23-26; part-time-style erhvervskandidat programmes are 75 ECTS (section 28). The statement that 60 ECTS equals one year of full-time study was read in the earlier versions (BEK 2285/2021 and BEK 1328/2016, section 1(3)) but was not located in the text of BEK 1119/2025.",
+          "verified": true
+        },
+        {
+          "authority": "Uddannelses- og Forskningsstyrelsen",
+          "title": "Bekendtgørelse om universitetsuddannelser tilrettelagt på heltid (BEK nr. 2285 af 01/12/2021) - historical",
+          "url": "https://www.retsinformation.dk/eli/lta/2021/2285/pdf",
+          "format": "pdf",
+          "language": "da",
+          "versionOrInForce": "Historical (repealed by BEK 1119/2025; still applies to academic postgraduate students admitted before 1 Jan 2027)",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "§1 stk. 3: 60 ECTS-point svarer til 1 års heltidsstudier (no hours stated)",
+          "summaryEn": "Section 1(3) states that 60 ECTS points correspond to one year of full-time study. The order contains no number of hours per ECTS point. Bachelor, academic top-up and kandidat programmes are defined as independent programmes of a set ECTS volume; bachelor programmes are to be organised to be completed in 34 or 36 months (section 6) and kandidat programmes in 24 months (section 7).",
+          "verified": true
+        },
+        {
+          "authority": "Uddannelses- og Forskningsstyrelsen",
+          "title": "Bekendtgørelse om bachelor- og kandidatuddannelser ved universiteterne (BEK nr. 1328 af 15/11/2016) - historical",
+          "url": "https://www.retsinformation.dk/eli/lta/2016/1328/dan/pdf",
+          "format": "pdf",
+          "language": "da",
+          "versionOrInForce": "Historical 2016 version (Lovtidende A, 17 Nov 2016)",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "§1 stk. 3: 60 ECTS-point svarer til 1 års heltidsstudier; §13 bachelor 180; §20 kandidat 120",
+          "summaryEn": "Section 1(3): 60 ECTS points correspond to one year of full-time study. Section 13: the bachelor programme is normed at 180 ECTS; section 20: the kandidat programme is normed at 120 ECTS, normally less than that only where set otherwise. Kept as the clearest older statement of the legal basis; superseded by later orders.",
+          "verified": true
+        },
+        {
+          "authority": "Rigsrevisionen (Danish National Audit Office), quoting Ministry letter of 2 May 2002",
+          "title": "Beretning 21/2017 om forvaltningen af ECTS-point på de videregående uddannelsesinstitutioner",
+          "url": "https://cdn.rigsrevisionen.dk/rigsrevisionen/Media/C/2/sr2117.pdf",
+          "format": "pdf",
+          "language": "da",
+          "versionOrInForce": "Report to the Folketing, 2018; reproduces the Ministry's 2002 guidance (box 2)",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "Ministry guidance 2002: 60 ECTS = 1,650 working hours, i.e. 27-28 h per ECTS; guidance only, no formal requirement",
+          "summaryEn": "The Ministry's letter of 2 May 2002 to all higher education institutions states that 60 points correspond to one student-year, currently 1,650 annual working hours (a working year with a standard week, less holiday), so one ECTS point is 27-28 hours for a normal student; the workload covers preparation, teaching, assignments, exams and any placement. The Ministry told the auditors that the letter is guidance only and that it has set no formal requirement on planned hours per ECTS point; the auditors found it has become a de facto norm. The law fixes only that 60 ECTS equal one year of full-time study.",
+          "verified": true
+        },
+        {
+          "authority": "Uddannelses- og Forskningsministeriet",
+          "title": "Bekendtgørelse om akkreditering af videregående uddannelsesinstitutioner og godkendelse af videregående uddannelser (BEK nr. 820 af 23/06/2025)",
+          "url": "https://www.retsinformation.dk/eli/lta/2025/820/pdf",
+          "format": "pdf",
+          "language": "da",
+          "versionOrInForce": "BEK 820 of 23 Jun 2025 (Lovtidende A, 26 Jun 2025)",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Bilag 1/2 criteria: programmes must allow learning outcomes to be met within the normed study time and 'med en samlet arbejdsbelastning svarende til uddannelsens omfang i ECTS-point'; institutional accreditation valid max 8 years (§4)",
+          "summaryEn": "The accreditation order sets the procedure for institutional accreditation by the Accreditation Council (chapters 1, annexes 1 and 5) and programme approval (annexes 2-4). The criteria require that programmes are organised so students can reach the learning outcomes within the normed study time and with a total workload corresponding to the programme's ECTS volume, that teaching is pedagogically qualified, and that teaching and exams support student-centred learning. A positive institutional accreditation lasts at most 8 years (section 4(2)). No separate rule on online or distance delivery was found in the text read.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "No Danish law or order fixes hours per ECTS. 27.5 h (1,650 h / 60) comes only from the Ministry's 2002 guidance quoted in the Rigsrevisionen report; the Ministry says it is not a formal requirement. The ministry page itself on ufm.dk was not fetched. Universities quote 27, 27.5 or 1,620-1,700 h/year."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Short-cycle (akademiuddannelse) and professionsbachelor totals (120 / 210 ECTS) are in separate orders not read."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No national minimum contact, self-study or practice hours found for university programmes."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No Danish rule on online, blended or distance delivery found in the accreditation order or the programme orders."
+        },
+        {
+          "rule": "hoursPerCredit (BEK 1119/2025)",
+          "note": "The sentence '60 ECTS = 1 year' was not found in the extracted text of BEK 1119/2025; cited from the 2021 and 2016 versions."
+        }
+      ]
+    },
+    {
+      "code": "FI",
+      "name": "Finland",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Opetus- ja kulttuuriministeriö (Ministry of Education and Culture)",
+          "type": "ministry",
+          "website": "https://okm.fi"
+        },
+        {
+          "name": "Kansallinen koulutuksen arviointikeskus Karvi (FINEEC)",
+          "type": "quality_agency",
+          "website": "https://www.karvi.fi"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Opetus- ja kulttuuriministeriö (Finlex translation)",
+          "title": "Government Decree on University Degrees and Professional Specialisation Programmes (794/2004, amendments up to 27/2015 included)",
+          "url": "https://finlex.fi/api/media/statute-foreign-language-translation/193948/mainPdf/main.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Unofficial translation, amendments up to 27/2015 (Finlex page: tracked up to 1439/2014, translated 2020); only Finnish and Swedish are legally binding",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "s5: average work input of 1,600 h per academic year = 60 credits; s8 bachelor 180 credits; s13 master 120 credits",
+          "summaryEn": "Section 5: credits are the unit of scope of studies and are quantified according to the required workload; the average work input of 1,600 hours needed to complete one academic year corresponds to 60 credits. Section 8: a Bachelor's degree is 180 credits (Bachelor of Fine Arts 210), to be completed in three academic years of full-time study. Section 13: a Master's degree is 120 credits (150 for Master of Arts (Psychology), Master of Music and Licentiate of Odontology; 180 for veterinary medicine and medicine), to be completed in two years of full-time study. Sections 9 and 15 set minimum core/intermediate studies and thesis sizes.",
+          "verified": true
+        },
+        {
+          "authority": "Opetus- ja kulttuuriministeriö (Finlex translation)",
+          "title": "Government Decree on Universities of Applied Sciences (1129/2014, amendments up to 1294/2019 included)",
+          "url": "https://data.finlex.fi/api/media/statute-foreign-language-translation/687922/mainPdf/main.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "Unofficial translation, amendments up to 1294/2019 (translation 5 May 2022); Finnish and Swedish versions binding",
+          "rules": ["hoursPerCredit", "awardTotals", "contactMinimum"],
+          "keyRule": "s3: 1,600 h per academic year = 60 credits; UAS bachelor 180/210/240/270, UAS master 60 or 90 credits; practical training at least 30 credits",
+          "summaryEn": "Section 3: credits quantify studies by required workload; 1,600 hours of average work for one academic year corresponds to 60 credits. A bachelor's degree at a university of applied sciences is 180, 210, 240 or 270 credits; a master's is 60 or 90 credits (120 in international cooperation by decision of the institution). The scope of practical training in UAS degrees is at least 30 credits. Teacher education for vocational education is 60 credits; professional specialisation at least 30 credits.",
+          "verified": true
+        },
+        {
+          "authority": "Karvi (FINEEC)",
+          "title": "4th cycle: Audits of higher education institutions 2025-2030",
+          "url": "https://www.karvi.fi/en/evaluations/higher-education/4th-cycle-audits-higher-education-institutions-2025-2030",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Fourth audit cycle 2025-2030; framework piloted 2026, full cycle from early 2027",
+          "rules": ["qualityAssurance"],
+          "keyRule": "Institution-level audit of quality systems against national and European (ESG) criteria; four-level scale; Quality Label for Excellence",
+          "summaryEn": "Karvi audits check that higher education institutions maintain and develop the quality of their operations and that their quality work supports strategic management and core functions, against national criteria and the European Standards and Guidelines (ESG). The assessment scale has four levels; institutions at the lowest passing level face increased follow-up and those reaching the top level receive a Quality Label for Excellence. The page names no legal act and the audits are institution-level, not programme-design rules.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "The decrees fix 1,600 h = 60 credits, i.e. 26.67 h per credit; the commonly quoted '27 h' is a rounding. Only unofficial English translations were read: the Finnish originals (Finlex ajantasa 794/2004 and 1129/2014) returned no body text through the fetch tool. The translation of 794/2004 is dated before the 2019 rename (university degrees and specialisation) amendments."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Credit totals read for universities (180 / 120) and UAS (180-270 / 60-90). Per-programme list in the annexes not read. Finnish OKM page okm.fi was blocked (403), so no ministry web page cited."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No contact-hour minimum found; only the UAS practical-training minimum of 30 credits."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No Finnish rule on online or distance delivery found; Karvi audit pages say nothing about it. Yliopistolaki 558/2009 and ammattikorkeakoululaki 932/2014 not read."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "Legal basis for the Karvi audits (the universities act provisions on evaluation) not stated on the Karvi page and not read; the audit manual for the 4th cycle is announced for autumn 2026 and was not available."
+        }
+      ]
+    },
+    {
+      "code": "SE",
+      "name": "Sweden",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Utbildningsdepartementet (Ministry of Education and Research)",
+          "type": "ministry",
+          "website": "https://www.regeringen.se/regeringens-politik/utbildning-och-forskning/"
+        },
+        {
+          "name": "Universitetskanslersämbetet (UKÄ, Swedish Higher Education Authority)",
+          "type": "quality_agency",
+          "website": "https://www.uka.se"
+        },
+        {
+          "name": "Universitets- och högskolerådet (UHR)",
+          "type": "regulator",
+          "website": "https://www.uhr.se"
+        },
+        {
+          "name": "Regeringen / Riksdagen (SFS 1993:100)",
+          "type": "regulator"
+        },
+        {
+          "name": "Riksdagen / Regeringen (SFS 1992:1434)",
+          "type": "regulator"
+        },
+        {
+          "name": "Riksrevisionen (National Audit Office)",
+          "type": "regulator"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "Regeringen / Riksdagen (SFS 1993:100)",
+          "title": "Högskoleförordning (1993:100)",
+          "url": "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/hogskoleforordning-1993100_sfs-1993-100/",
+          "format": "html",
+          "language": "sv",
+          "versionOrInForce": "Page states 'Ändrad t.o.m. SFS 2026:1486'",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "6 kap. 2 §: heltidsstudier under ett normalstudieår om 40 veckor motsvarar 60 högskolepoäng; Bilaga 2: högskoleexamen 120, kandidat 180, magister 60, master 120 hp",
+          "summaryEn": "Chapter 6 section 2 states that the scope of education is expressed in högskolepoäng and that full-time study over a normal study year of 40 weeks corresponds to 60 högskolepoäng. No number of hours is stated. Annex 2 (degree ordinance) sets the scope of degrees: högskoleexamen 120 hp, kandidatexamen 180 hp (at least 90 hp in the main field), magisterexamen 60 hp (at least 30 hp in the main field), masterexamen 120 hp (at least 60 hp in the main field). Chapter 7 section 28 requires a first-cycle degree of at least 180 hp for basic eligibility to the advanced level.",
+          "verified": true
+        },
+        {
+          "authority": "Riksdagen / Regeringen (SFS 1992:1434)",
+          "title": "Högskolelag (1992:1434)",
+          "url": "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/hogskolelag-19921434_sfs-1992-1434/",
+          "format": "html",
+          "language": "sv",
+          "versionOrInForce": "Consolidated through SFS 2025:557 per the page",
+          "rules": ["qualityAssurance"],
+          "keyRule": "1 kap. 4 §: verksamheten ska avpassas så att en hög kvalitet nås i utbildningen; kvalitetsarbetet är en gemensam angelägenhet för personal och studenter",
+          "summaryEn": "Chapter 1 section 4 requires institutions to design their activities so that high quality is achieved in education and research, to use resources efficiently to maintain it, and treats quality work as a shared concern of staff and students. Chapter 1 sections 10a-16 deal with degree-awarding powers, which require that the education meets the statutory requirements. The Act contains no provision on distance education.",
+          "verified": true
+        },
+        {
+          "authority": "Universitetskanslersämbetet (UKÄ)",
+          "title": "Studenternas tidsanvändning (rapport 2015:20)",
+          "url": "https://gamla.uka.se/download/18.12f25798156a345894e49cb/1487841861868/rapport-2015-20-studenternas-tidsanvandning.pdf",
+          "format": "pdf",
+          "language": "sv",
+          "versionOrInForce": "UKÄ report 2015 (archived site); cites prop. 2004/05:162 Ny värld - ny högskola",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "Government estimate (prop. 2004/05:162): a normal study year is 1,500-1,800 hours of all study time; 1.5 hp = one week full-time",
+          "summaryEn": "The agency report recounts that in proposition 2004/05:162 the government proposed the new credit system and estimated that a year of full-time study requires 1,500-1,800 hours of all study time (teaching, group work, self-study, exams). The 40-hour-week reading (1.5 hp per week, hence about 26.7 hours per hp) is an interpretation, and the report notes that the range allows both fewer and more than 40 hours per week. This is not a statutory hour count.",
+          "verified": true
+        },
+        {
+          "authority": "Universitetskanslersämbetet (UKÄ)",
+          "title": "What we do - Swedish Higher Education Authority",
+          "url": "https://www.uka.se/swedish-higher-education-authority/about-us/what-we-do",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Current web page",
+          "rules": ["qualityAssurance"],
+          "keyRule": "UKÄ shares QA responsibility with the institutions; four review types: institutional reviews, programme evaluations, degree-awarding-power appraisals, thematic evaluations",
+          "summaryEn": "UKÄ is an independent government agency with quality assurance, legal supervision and statistics. Quality assurance responsibility is shared with the higher education institutions. UKÄ's system has four parts: reviews of institutions' own quality assurance processes, programme evaluations, appraisal of applications for degree-awarding powers, and thematic evaluations.",
+          "verified": true
+        },
+        {
+          "authority": "Riksrevisionen (National Audit Office)",
+          "title": "RiR 2026:25 (audit of distance education)",
+          "url": "https://data.riksdagen.se/dokument/HEB525.html",
+          "format": "html",
+          "language": "sv",
+          "versionOrInForce": "Audit report 2026",
+          "rules": ["onlineDelivery", "qualityAssurance"],
+          "keyRule": "'Lärosätenas och UKÄ:s utbildningsutvärderingar saknar i regel särskilda kriterier för distansutbildning'",
+          "summaryEn": "The National Audit Office finds that institutions' and UKÄ's programme evaluations generally lack specific criteria for distance education, and that many single courses risk falling outside quality assurance. It recommends that institutions extend quality assurance to all single courses and capture distance-specific conditions, and that UKÄ develop its reviews accordingly. It confirms that no distance-specific national rule or criterion exists; it is an audit report, not a rule.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "No Swedish law or ordinance gives hours per hp. 26.7 h is derived from the old convention (1 point = 40-hour week, 1 old point = 1.5 hp) and the proposition's range 1,500-1,800 h per 60 hp (25-30 h per hp); the official basis is 60 hp = 40-week full-time year (Högskoleförordningen 6:2). The UHR page cited in the head start (a dictionary/system description) was not used as a source."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Sub-degree and yrkeshögskola (YH) totals not read; Bilaga 2 read for högskoleexamen, kandidat, magister, master only."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No national contact, self-study or practice minimum found, except that individual professional degrees in Bilaga 2 may carry practice requirements (not read)."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "No Swedish legal rule on online or distance delivery found in Högskolelagen or Högskoleförordningen; UKÄ review guidelines for the distance dimension not read (RiR 2026:25 states none exist)."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "UKÄ guidelines for programme evaluations and the Högskoleförordningen chapter on quality review were not read in detail; Regeringen website not fetched."
+        }
+      ]
+    },
+    {
+      "code": "IE",
+      "name": "Ireland",
+      "system": "ects",
+      "authorities": [
+        {
+          "name": "Department of Further and Higher Education, Research, Innovation and Science",
+          "type": "ministry",
+          "website": "https://www.gov.ie/en/department-of-further-and-higher-education-research-innovation-and-science/"
+        },
+        {
+          "name": "Quality and Qualifications Ireland (QQI)",
+          "type": "quality_agency",
+          "website": "https://www.qqi.ie"
+        },
+        {
+          "name": "Houses of the Oireachtas / Law Reform Commission",
+          "type": "regulator"
+        }
+      ],
+      "documents": [
+        {
+          "authority": "QQI",
+          "title": "A Brief Guide to the Irish National Framework of Qualifications (NFQ)",
+          "url": "https://qqi.ie/sites/default/files/2024-08/a-brief-guide-to-the-irish-national-framework-of-qualifications-nfq.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "QQI publication, August 2024 upload",
+          "rules": ["hoursPerCredit", "awardTotals"],
+          "keyRule": "60 ECTS = full-time academic year = 1,500-1,800 notional hours; 1 credit = 25-30 hours; Ordinary Bachelor 180, Honours Bachelor 180-240, Masters 60-120 ECTS",
+          "summaryEn": "The guide states that 60 ECTS credits equal a full year of study and that typically one credit corresponds to 25-30 hours of notional work (60 ECTS = 1,500-1,800 hours). Credit volumes by NFQ level: Level 6 Higher Certificate 120 ECTS; Level 7 Ordinary Bachelor 180 ECTS; Level 8 Higher Diploma 60 ECTS and Honours Bachelor 180-240 ECTS; Level 9 Postgraduate Diploma 60 ECTS and Masters 60-120 ECTS. Further education credits (levels 1-6) are separate: 1 FET credit = 10 hours, Level 5 certificate 120 FET credits.",
+          "verified": true
+        },
+        {
+          "authority": "QQI",
+          "title": "General Programme Validation Manual for HET and Apprenticeship (2018)",
+          "url": "https://www.qqi.ie/sites/default/files/2021-10/general-programme-validation-manual-het-and-apprent-2018.docx",
+          "format": "docx",
+          "language": "en",
+          "versionOrInForce": "2018 manual, published on qqi.ie (2021 upload); 2024 draft policy not readable and not relied on",
+          "rules": ["hoursPerCredit", "qualityAssurance"],
+          "keyRule": "'ECTS credit requires 25 to 30 hours of learner effort per credit. 25 hours is a minimum for one credit'; 60 ECTS = 1,500-1,800 hours",
+          "summaryEn": "The validation manual tells applicants that an ECTS credit requires 25 to 30 hours of learner effort and that 25 hours is the minimum for one credit. For a major award at least 60 ECTS (1,500-1,800 hours of learner effort) must result in outcomes at the level of the award; the minimum credit for a HET award is 10 HET credits. Programme validation panels check that the programme enables learners to reach the minimum intended programme learning outcomes with a reasonably balanced workload. The manual is a 2018 document; later QQI policy may differ.",
+          "verified": true
+        },
+        {
+          "authority": "QQI",
+          "title": "Statutory Quality Assurance Guidelines for Providers of Blended and Fully Online Programmes (QG8, October 2023)",
+          "url": "https://www.qqi.ie/sites/default/files/2023-12/statutory-quality-assurance-guidelines-for-providers-of-blended-and-fully-online-programmes-2023_1.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "October 2023 (document marked QG8-V4); replaces the 2018 blended learning guidelines",
+          "rules": ["onlineDelivery", "qualityAssurance"],
+          "keyRule": "Statutory guidelines under the 2012 Act; providers must 'have regard to' them; no percentages or contact minimums",
+          "summaryEn": "The guidelines are statutory: QQI must publish QA guidelines under the Qualifications and Quality Assurance (Education and Training) Act 2012, which requires providers to have regard to them when establishing their own QA procedures. They cover organisational context, programme context (outcomes, approval and validation, learning and curriculum design, materials, assessment, evaluation) and learner experience, and define blended and fully online (completable entirely online, including synchronously). They are guidelines rather than prescribed standards and set no online-share percentage or contact-hour minimum; they call for an explicit staff workload model that goes beyond direct contact hours.",
+          "verified": true
+        },
+        {
+          "authority": "Houses of the Oireachtas / Law Reform Commission",
+          "title": "Qualifications and Quality Assurance (Education and Training) Act 2012, sections 27 and 28",
+          "url": "https://revisedacts.lawreform.ie/eli/2012/act/28/revised/en/html",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Revised Act (Law Reform Commission)",
+          "rules": ["qualityAssurance"],
+          "keyRule": "s27: QQI shall issue and publish QA guidelines; s28(2): providers shall have regard to the guidelines issued by the Authority",
+          "summaryEn": "Section 27 requires the Authority (QQI) to issue and publish quality assurance guidelines (publication under section 27(7)). Section 28(1)-(2) requires providers to establish quality assurance procedures and, in doing so, to have regard to those guidelines. Section 2(2) provides that a programme is validated where the Authority confirms under section 45 that the stated conditions are met. Only the first part of the long Act was read.",
+          "verified": true
+        }
+      ],
+      "gaps": [
+        {
+          "rule": "hoursPerCredit",
+          "note": "Ireland has no statutory hours per ECTS; QQI documents give 25-30 h (guide) and say 25 h is the minimum (2018 manual). Some institutions use 20-25 h for older schemes; not sourced. irishstatutebook.ie blocked (403), so the revised-acts site was used."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "NFQ credit volumes taken from QQI's brief guide; the QQI Awards Standards / Policy and criteria for validation (2017 and 2024 draft) were not readable via the fetch tool, so a current validation policy is not cited."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "No contact-hour or self-study minimum found in any QQI document read."
+        },
+        {
+          "rule": "onlineDelivery",
+          "note": "Guidelines give no percentages; QQI process guide for extension of scope for blended and fully online learning (Dec 2024) was seen in search only, not read."
+        },
+        {
+          "rule": "qualityAssurance",
+          "note": "QQI Core Statutory QA Guidelines (2016) not read."
+        }
+      ]
+    }
+  ]
+}
