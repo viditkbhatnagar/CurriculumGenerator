@@ -236,15 +236,11 @@ describe('acceptance: customisation and alerts', () => {
     );
     const alerts = checkCompliance({ modules, programmeCredits: 60, standard: us });
     expect(alerts.length).toBeGreaterThan(3);
-    for (const a of alerts) expect(a.source?.url).toMatch(/^https:/);
+    // An official source links; a recommended default says so (no official rule to link).
+    for (const a of alerts)
+      expect(a.source?.recommended || /^https:/.test(a.source?.url || '')).toBe(true);
     expect(alerts.map((a) => a.check)).toEqual(
-      expect.arrayContaining([
-        'usRatio',
-        'usInteraction',
-        'visaLimits',
-        'wholeCredits',
-        'programmeTotal',
-      ])
+      expect.arrayContaining(['usRatio', 'usInteraction', 'wholeCredits', 'programmeTotal'])
     );
   });
 
@@ -345,16 +341,18 @@ describe('country values from the regulatory knowledge base (1 December 2026)', 
     ['SK', 25, false],
     ['HR', 30, false],
     ['BE-FR', 30, false],
-    ['FI', 26.7, false],
+    ['FI', 1600 / 60, false],
     ['LV', 25, true],
     ['SE', 25, true],
+    ['FR', 25, true],
+    ['MT', 25, false],
   ])('%s: %s h per credit (editable range: %s)', (country, hours, editable) => {
     const std = resolveStandard({ system: 'ects', country: country as string });
     expect(std.hoursPerCredit).toBe(hours);
     expect(std.hoursPerCreditEditable).toBe(editable);
     expect(std.hoursSource.url).toMatch(/^https:/);
   });
-  it.each(['FR', 'PT', 'MT', 'CY', 'GR', 'RO', 'LT', 'BG'])(
+  it.each(['PT', 'CY', 'GR', 'RO', 'LT', 'BG'])(
     '%s has no official source: the default, with a gap',
     (country) => {
       const std = resolveStandard({ system: 'ects', country });
@@ -362,4 +360,148 @@ describe('country values from the regulatory knowledge base (1 December 2026)', 
       expect(std.gaps.length).toBe(1);
     }
   );
+});
+
+import { convertCredits } from '../services/credit/standard';
+
+describe("Logan Pacey's re-test fixes (1 December 2026)", () => {
+  it('Finland: modules add up to the programme total at 1,600 h per 60 credits', () => {
+    const fi = resolveStandard({ system: 'ects', country: 'FI', programmeType: 'bachelor' });
+    for (const n of [4, 6, 7]) {
+      const ms = applyCreditDefaults(mods(n), 60, fi);
+      expect(ms.reduce((t, m) => t + (m.totalHours || 0), 0)).toBe(1600);
+      for (const m of ms) expect(Number.isInteger(m.totalHours)).toBe(true);
+    }
+  });
+
+  it("Scotland's award totals replace England's", () => {
+    const sct = resolveStandard({ system: 'uk_credits', country: 'SCT' });
+    expect(sct.awardTotals.BachelorHonours).toBe(480);
+    // England's label is gone; Scotland's own ordinary degree (360) stays.
+    expect(sct.awardTotals["Bachelor's (honours)"]).toBeUndefined();
+    expect(sct.awardTotals.OrdinaryBachelor).toBe(360);
+  });
+
+  it('converts credits between systems by the recognised equivalences', () => {
+    expect(convertCredits(60, { system: 'uk_credits' }, { system: 'ects' })).toBe(30);
+    expect(convertCredits(60, { system: 'ects' }, { system: 'uk_credits' })).toBe(120);
+    expect(
+      convertCredits(30, { system: 'us_semester', usTerm: 'semester' }, { system: 'ects' })
+    ).toBe(60);
+    expect(
+      convertCredits(
+        45,
+        { system: 'us_semester', usTerm: 'quarter' },
+        { system: 'us_semester', usTerm: 'semester' }
+      )
+    ).toBe(30);
+    expect(convertCredits(60, { system: 'uk_credits' }, { system: 'non_credit' })).toBeNull();
+  });
+
+  it('cites official sources for delivery bands, and says when a value is only a recommendation', () => {
+    const ectsBlended = resolveStandard({ system: 'ects', deliveryMode: 'blended' });
+    expect(ectsBlended.deliverySource.url).toMatch(/boe\.es/);
+    expect(
+      resolveStandard({ system: 'uk_credits', deliveryMode: 'blended' }).deliverySource.url
+    ).toMatch(/Student_Sponsor_Guidance/);
+    expect(
+      resolveStandard({ system: 'us_semester', deliveryMode: 'blended' }).deliverySource.url
+    ).toMatch(/hlcommission/);
+    expect(
+      resolveStandard({ system: 'uk_credits', programmeType: 'bachelor' }).contactSource.recommended
+    ).toBe(true);
+    expect(
+      resolveStandard({ system: 'uk_credits', programmeType: 'certificate' }).contactSource.url
+    ).toMatch(/total-qualification-time/);
+  });
+
+  it('F-1: a default hybrid programme raises no visa alert; fully online courses do, with a fix', () => {
+    const hybrid = resolveStandard({
+      system: 'us_semester',
+      programmeType: 'bachelor',
+      deliveryMode: 'blended',
+      internationalStudents: true,
+    });
+    expect(
+      checkCompliance({
+        modules: applyCreditDefaults(mods(4), 12, hybrid),
+        programmeCredits: 12,
+        standard: hybrid,
+      }).filter((a) => a.check === 'visaLimits')
+    ).toEqual([]);
+    const online = resolveStandard({
+      system: 'us_semester',
+      programmeType: 'bachelor',
+      deliveryMode: 'online',
+      internationalStudents: true,
+    });
+    const a = checkCompliance({
+      modules: applyCreditDefaults(mods(4), 12, online),
+      programmeCredits: 12,
+      standard: online,
+    }).find((x) => x.check === 'visaLimits')!;
+    expect(a.blocking).toBe(false);
+    expect(a.fixes[0].modules && Object.keys(a.fixes[0].modules).length).toBe(4);
+  });
+
+  it('UK below degree level with visa students and blended delivery: the 15 hours a week warning', () => {
+    const std = resolveStandard({
+      system: 'uk_credits',
+      programmeType: 'certificate',
+      deliveryMode: 'blended',
+      internationalStudents: true,
+    });
+    const a = checkCompliance({
+      modules: applyCreditDefaults(mods(4), 60, std),
+      programmeCredits: 60,
+      standard: std,
+    }).find((x) => x.key === 'visaLimits:belowDegree')!;
+    expect(a.message).toMatch(/at least 15 hours a week/);
+    expect(a.blocking).toBe(false);
+  });
+
+  it('visa alerts are off unless visa students are switched on', () => {
+    const std = resolveStandard({
+      system: 'uk_credits',
+      programmeType: 'bachelor',
+      deliveryMode: 'online',
+    });
+    expect(std.selection.internationalStudents).toBe(false);
+    expect(
+      checkCompliance({
+        modules: applyCreditDefaults(mods(4), 60, std),
+        programmeCredits: 60,
+        standard: std,
+      }).filter((a) => a.check === 'visaLimits')
+    ).toEqual([]);
+  });
+
+  it('a new online share recalculates live hours', () => {
+    const std = resolveStandard({
+      system: 'ects',
+      programmeType: 'bachelor',
+      deliveryMode: 'blended',
+    });
+    const [m] = applyCreditDefaults(mods(1), 6, std);
+    expect(m.liveHours).toBe(3); // 6 credits x 50% online x 1 live hour per online credit
+    expect(rebalanceModule(m, { onlineSharePercent: 100 }, std).liveHours).toBe(6);
+  });
+
+  it("'Add 10 hours' uses the default split (45/105), not the module's proportions", () => {
+    const uk = resolveStandard({
+      system: 'uk_credits',
+      programmeType: 'bachelor',
+      deliveryMode: 'in_person',
+    });
+    const short = {
+      ...applyCreditDefaults(mods(1), 15, uk)[0],
+      totalHours: 140,
+      contactHours: 45,
+      selfStudyHours: 95,
+    };
+    const fix = checkCompliance({ modules: [short], programmeCredits: 15, standard: uk }).find(
+      (a) => a.check === 'hoursVsCredits'
+    )!.fixes[0];
+    expect(fix.patch).toEqual({ totalHours: 150, contactHours: 45, selfStudyHours: 105 });
+  });
 });

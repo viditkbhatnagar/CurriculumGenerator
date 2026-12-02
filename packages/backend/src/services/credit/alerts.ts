@@ -115,11 +115,15 @@ export function checkCompliance({
         const fixHours = {
           label: `${total < expected ? 'Add' : 'Remove'} ${Math.abs(expected - total)} hours`,
           moduleId: m.id,
-          patch: {
-            totalHours: expected,
-            contactHours: Math.round(expected * (contact / total)),
-            selfStudyHours: expected - Math.round(expected * (contact / total)),
-          },
+          // The programme's default split, unless faculty set this module's contact hours by hand
+          // (then the change goes to self-study). Proportional gave 48/102 for 45/105 (Logan Pacey).
+          patch: (() => {
+            const keepContact = (m.creditEdits || []).includes('contactHours');
+            const c = keepContact
+              ? Math.min(contact, expected)
+              : Math.round(expected * standard.contactShare);
+            return { totalHours: expected, contactHours: c, selfStudyHours: expected - c };
+          })(),
         };
         const fixCredits = {
           label: `Change to ${fitCredits} credits`,
@@ -307,10 +311,11 @@ export function checkCompliance({
     }
   }
 
-  // Visa limits.
+  // Visa limits: warnings only, never a block, and only when visa students are switched on.
   const visa = standard.visa;
   if (visa?.kind === 'ukvi' && onlineShare > (visa.remoteLimit ?? 0.2) + 1e-9) {
     const over = onlineShare > (visa.remoteUpperLimit ?? 0.4) + 1e-9;
+    const limit = Math.round((visa.remoteLimit ?? 0.2) * 100);
     add({
       check: 'visaLimits',
       moduleId: null,
@@ -318,20 +323,55 @@ export function checkCompliance({
         ? `UK Student visa: remote teaching is ${pct(onlineShare)}. Above 40% cannot be offered to visa students.`
         : `UK Student visa: remote teaching is ${pct(onlineShare)}. Over 20% needs UKVI approval for this course.`,
       blocking: false,
-      fixes: [],
+      fixes: [
+        {
+          label: `Set every module to ${limit}% online`,
+          modules: Object.fromEntries(
+            load
+              .filter((m) => Number(m.onlineSharePercent || 0) > limit)
+              .map((m) => [m.id, { onlineSharePercent: limit }])
+          ),
+        },
+      ],
       source: visa.source,
     });
   }
-  if (visa?.kind === 'f1') {
+  // UK below degree level (RQF 3-5): at least 15 hours a week of daytime classroom study.
+  if (
+    visa?.kind === 'ukvi' &&
+    visa.belowDegreeClassroomHoursPerWeek &&
+    (sel.programmeType === 'certificate' || sel.programmeType === 'associate') &&
+    sel.deliveryMode !== 'in_person'
+  ) {
+    add({
+      check: 'visaLimits',
+      moduleId: null,
+      message: `UK Student visa below degree level (RQF 3-5) needs at least ${visa.belowDegreeClassroomHoursPerWeek} hours a week of daytime classroom study; ${modeLabel(sel.deliveryMode).toLowerCase()} delivery may not meet it.`,
+      blocking: false,
+      fixes: [],
+      source: visa.source,
+    });
+    alerts[alerts.length - 1].key = 'visaLimits:belowDegree';
+  }
+  // US F-1: only fully online courses count towards the limit; a hybrid course that requires
+  // attendance is not limited (Logan Pacey, 1 December 2026: the default hybrid raised it falsely).
+  if (visa?.kind === 'f1' && programmeCredits > 0) {
     const fullTime = visa.fullTimeCreditsPerTerm ?? 12;
-    const onlineCredits = Math.round(onlineShare * fullTime * 10) / 10;
+    const fullyOnline = load.filter((m) => Number(m.onlineSharePercent || 0) >= 100);
+    const share = fullyOnline.reduce((n, m) => n + (Number(m.credits) || 0), 0) / programmeCredits;
+    const onlineCredits = Math.round(share * fullTime * 10) / 10;
     if (onlineCredits > (visa.onlineCreditsPerTerm ?? 3)) {
       add({
         check: 'visaLimits',
         moduleId: null,
-        message: `US F-1: about ${onlineCredits} of a full-time term's ${fullTime} credits would be online; only ${visa.onlineCreditsPerTerm} count towards full-time study.`,
+        message: `US F-1: about ${onlineCredits} of a full-time term's ${fullTime} credits are in fully online courses; only ${visa.onlineCreditsPerTerm} count towards full-time study.`,
         blocking: false,
-        fixes: [],
+        fixes: [
+          {
+            label: 'Make the fully online modules hybrid (80% online, attendance required)',
+            modules: Object.fromEntries(fullyOnline.map((m) => [m.id, { onlineSharePercent: 80 }])),
+          },
+        ],
         source: visa.source,
       });
     }

@@ -47,6 +47,27 @@ export const RESEARCH = {
   },
 } satisfies Record<string, SourceRef>;
 
+/**
+ * A default no official rule sets: our recommendation, cited as such and never linked to the research
+ * notes faculty cannot open (Logan Pacey, 1 December 2026).
+ */
+export const RECOMMENDED: SourceRef = {
+  title: 'Recommended default: no official rule sets this value',
+  url: '',
+  recommended: true,
+};
+const ES_RD_822: SourceRef = {
+  title:
+    'Real Decreto 822/2021 (Spain): in-person, hybrid (40-60% online) and virtual (80%+) programmes',
+  url: 'https://www.boe.es/eli/es/rd/2021/09/28/822',
+  authority: 'Ministerio de Universidades (BOE)',
+};
+const HLC_DISTANCE: SourceRef = {
+  title: 'HLC policy INST.G.10.010: approval for distance education (50% or more online)',
+  url: 'https://download.hlcommission.org/policy/updates/AdoptedPolicy-DistanceEducation_2023-11_POL.pdf',
+  authority: 'HLC',
+};
+
 const ECTS_GUIDE: SourceRef = {
   title: "ECTS Users' Guide 2015",
   url: 'https://education.ec.europa.eu/sites/default/files/document-library-docs/ects-users-guide_en.pdf',
@@ -98,9 +119,10 @@ const HU_ACT: SourceRef = {
   authority: 'MAB',
 };
 const FR_MINISTRY: SourceRef = {
-  title: 'French Ministry of Higher Education: licence reform',
-  url: 'https://www.enseignementsup-recherche.gouv.fr/fr/reforme-du-1er-cycle-prise-en-compte-de-la-diversite-des-etudiants-49859',
-  authority: 'Ministry of Higher Education and Research',
+  title:
+    'Arrêté du 30 juillet 2018 relatif au diplôme national de licence (NOR ESRS1820545A), article 8 and 1; BO n°31 du 30 août 2018 (JO du 7-8-2018)',
+  url: 'https://www.enseignementsup-recherche.gouv.fr/sites/default/files/imported_files/documents/BO_MESRI_31_30-8-2018_OK_990982.pdf',
+  authority: "Ministère de l'Enseignement supérieur et de la Recherche (MESRI)",
 };
 const LT_OECD: SourceRef = {
   title: 'OECD: regulation and quality assurance of higher education in Lithuania',
@@ -167,8 +189,8 @@ export const SYSTEMS: Record<
     hoursPerCredit: 1,
     hoursPerCreditRange: [1, 1],
     awardTotals: {},
-    source: RESEARCH.eu,
-    awardSource: RESEARCH.eu,
+    source: RECOMMENDED,
+    awardSource: RECOMMENDED,
   },
 };
 
@@ -186,18 +208,23 @@ export const COUNTRIES: CountryRule[] = COUNTRY_ROWS;
 
 // ── Contact share by programme type ──────────────────────────────────────────
 
-type ShareTable = Record<ProgrammeType, { share: number; range: [number, number] }>;
+type ShareTable = Record<
+  ProgrammeType,
+  { share: number; range: [number, number]; source?: SourceRef }
+>;
 
 export const CONTACT_SHARE: Record<CreditSystemId, { values: ShareTable; source: SourceRef }> = {
   uk_credits: {
     values: {
+      // Regulated (RQF) and Higher National qualifications: guided learning hours (Ofqual TQT).
       certificate: { share: 0.4, range: [0.3, 0.5] },
       associate: { share: 0.4, range: [0.3, 0.5] },
-      bachelor: { share: 0.3, range: [0.2, 0.4] },
-      master: { share: 0.2, range: [0.1, 0.3] },
-      executive: { share: 0.15, range: [0.1, 0.3] },
+      // Degrees: no UK rule sets a contact share (OfS judges sufficiency), so a recommendation.
+      bachelor: { share: 0.3, range: [0.2, 0.4], source: RECOMMENDED },
+      master: { share: 0.2, range: [0.1, 0.3], source: RECOMMENDED },
+      executive: { share: 0.15, range: [0.1, 0.3], source: RECOMMENDED },
       // Off-the-job training: a published minimum per standard (at least 187 hours).
-      apprenticeship: { share: 0.2, range: [0.2, 1] },
+      apprenticeship: { share: 0.2, range: [0.2, 1], source: DFE_OTJ },
     },
     source: OFQUAL_TQT,
   },
@@ -210,7 +237,8 @@ export const CONTACT_SHARE: Record<CreditSystemId, { values: ShareTable; source:
       executive: { share: 0.15, range: [0.1, 0.3] },
       apprenticeship: { share: 0.35, range: [0.25, 0.45] },
     },
-    source: RESEARCH.eu,
+    // No EU rule sets a contact share; national minimums are separate alerts (NATIONAL_RULES).
+    source: RECOMMENDED,
   },
   // One class hour to two out of class, at every level (34 CFR 600.2).
   us_semester: {
@@ -233,7 +261,7 @@ export const CONTACT_SHARE: Record<CreditSystemId, { values: ShareTable; source:
       executive: { share: 0.3, range: [0, 1] },
       apprenticeship: { share: 0.3, range: [0, 1] },
     },
-    source: RESEARCH.eu,
+    source: RECOMMENDED,
   },
 };
 
@@ -265,71 +293,72 @@ const inPerson = (source: SourceRef): DeliveryRule => ({
  */
 export const DELIVERY: Record<CreditSystemId, Record<DeliveryKind, DeliveryRule>> = {
   ects: {
-    in_person: inPerson(RESEARCH.eu),
+    in_person: inPerson(RECOMMENDED),
     blended: {
       onlineShare: 0.5,
       onlineShareRange: [0.4, 0.6],
       liveHoursPerOnlineCredit: 1,
       liveShareOfContact: 0,
-      source: RESEARCH.eu,
+      source: ES_RD_822,
     },
     online: {
       onlineShare: 0.8,
       onlineShareRange: [0.8, 1],
       liveHoursPerOnlineCredit: 0,
       liveShareOfContact: 0.2,
-      source: RESEARCH.eu,
+      source: ES_RD_822,
     },
   },
   uk_credits: {
-    in_person: inPerson(RESEARCH.uk),
+    in_person: inPerson(UKVI),
     blended: {
       onlineShare: 0.3,
       onlineShareRange: [0.21, 0.4],
       liveHoursPerOnlineCredit: 1,
       liveShareOfContact: 0,
-      source: RESEARCH.uk,
+      source: UKVI,
     },
     online: {
       onlineShare: 0.8,
       onlineShareRange: [0.41, 1],
       liveHoursPerOnlineCredit: 0,
       liveShareOfContact: 0.2,
-      source: RESEARCH.uk,
+      source: UKVI,
     },
   },
   us_semester: {
-    in_person: inPerson(RESEARCH.us),
+    in_person: inPerson(RECOMMENDED),
     blended: {
       onlineShare: 0.4,
       onlineShareRange: [0.2, 0.49],
       liveHoursPerOnlineCredit: 1,
       liveShareOfContact: 0,
-      source: RESEARCH.us,
+      source: HLC_DISTANCE,
     },
     online: {
-      onlineShare: 0.8,
+      // Fully online, as US distance education means; F-1 counts only fully online courses.
+      onlineShare: 1,
       onlineShareRange: [0.5, 1],
       liveHoursPerOnlineCredit: 0,
       liveShareOfContact: 0.2,
-      source: RESEARCH.us,
+      source: HLC_DISTANCE,
     },
   },
   non_credit: {
-    in_person: inPerson(RESEARCH.eu),
+    in_person: inPerson(RECOMMENDED),
     blended: {
       onlineShare: 0.5,
       onlineShareRange: [0, 1],
       liveHoursPerOnlineCredit: 0,
       liveShareOfContact: 0,
-      source: RESEARCH.eu,
+      source: RECOMMENDED,
     },
     online: {
       onlineShare: 0.8,
       onlineShareRange: [0, 1],
       liveHoursPerOnlineCredit: 0,
       liveShareOfContact: 0,
-      source: RESEARCH.eu,
+      source: RECOMMENDED,
     },
   },
 };
@@ -404,6 +433,8 @@ export const VISA = {
     kind: 'ukvi' as const,
     remoteLimit: 0.2,
     remoteUpperLimit: 0.4,
+    // Below degree level (RQF 3-5): at least 15 hours a week of daytime classroom study.
+    belowDegreeClassroomHoursPerWeek: 15,
     rule: 'UK Student visa: remote teaching up to 20% of taught elements; 21-40% only with UKVI approval for the course (degree level and above); above 40% cannot be offered to visa students.',
     source: UKVI,
   },

@@ -142,12 +142,15 @@ export function resolveStandard(input: Partial<CreditSelection>): CreditStandard
     editable && selection.hoursPerCredit ? clamp(selection.hoursPerCredit, range) : base;
 
   // Award totals: the country's (Scotland's 480-credit honours) over the system's.
-  const awardTotals = { ...system.awardTotals, ...(country?.awardTotals || {}) };
+  // A country's totals replace the system's: the two use different labels, so merging them showed
+  // England's 360-credit honours beside Scotland's 480 (Logan Pacey, 1 December 2026).
+  const awardTotals = { ...(country?.awardTotals || system.awardTotals) };
   const awardSource = (country?.awardTotals && country.source) || system.awardSource;
 
   // Contact share for the system and programme type; US clock-hour credits are all class hours.
   const shares = CONTACT_SHARE[selection.system];
   const typeShare = shares.values[selection.programmeType];
+  const contactSource = typeShare.source || shares.source;
   let contactShare = typeShare.share;
   let contactShareRange = typeShare.range;
   if (selection.system === 'us_semester' && selection.usTerm === 'clock') {
@@ -189,7 +192,7 @@ export function resolveStandard(input: Partial<CreditSelection>): CreditStandard
     awardSource,
     contactShare,
     contactShareRange,
-    contactSource: shares.source,
+    contactSource,
     onlineShare,
     // The band always includes the default: UK blended with visa students defaults to 20% (inside
     // UKVI's no-approval limit), below the 21-40% band, and every module flagged its own default
@@ -223,7 +226,9 @@ export function standardDiff(before: CreditStandard | null, after: CreditStandar
     out.push(`Country: ${before.countryName || 'none'} → ${after.countryName || 'none'}`);
   }
   if (before.hoursPerCredit !== after.hoursPerCredit) {
-    out.push(`Hours per credit: ${before.hoursPerCredit} → ${after.hoursPerCredit}`);
+    out.push(
+      `Hours per credit: ${displayHours(before.hoursPerCredit)} → ${displayHours(after.hoursPerCredit)}`
+    );
   }
   if (before.contactShare !== after.contactShare) {
     out.push(`Default contact share: ${pct(before.contactShare)} → ${pct(after.contactShare)}`);
@@ -236,3 +241,36 @@ export function standardDiff(before: CreditStandard | null, after: CreditStandar
   }
   return out;
 }
+
+/** Credits of each system in ECTS, by the recognised equivalences (120 UK = 60 ECTS = 30 US semester). */
+const ECTS_PER_CREDIT: Record<string, number> = {
+  uk_credits: 0.5,
+  ects: 1,
+  'us_semester:semester': 2,
+  'us_semester:quarter': 4 / 3,
+  'us_semester:clock': 2,
+};
+
+const ectsFactor = (sel: Pick<CreditSelection, 'system' | 'usTerm'>) =>
+  sel.system === 'us_semester'
+    ? ECTS_PER_CREDIT[`us_semester:${sel.usTerm || 'semester'}`]
+    : ECTS_PER_CREDIT[sel.system];
+
+/**
+ * A programme's credits in another credit system: 60 UK credits are 30 ECTS, not 60 (Logan Pacey,
+ * 1 December 2026: switching system kept the number, so 600 hours became 1,680). Null when either
+ * side is non-credit.
+ */
+export function convertCredits(
+  credits: number,
+  from: Pick<CreditSelection, 'system' | 'usTerm'>,
+  to: Pick<CreditSelection, 'system' | 'usTerm'>
+): number | null {
+  const a = ectsFactor(from);
+  const b = ectsFactor(to);
+  if (!a || !b || !credits) return null;
+  return Math.max(1, Math.round((credits * a) / b));
+}
+
+/** Hours per credit for display: 25, 27.5, 26.7. */
+export const displayHours = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));

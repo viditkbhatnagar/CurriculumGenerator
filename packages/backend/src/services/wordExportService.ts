@@ -25,6 +25,7 @@ import {
 } from './step13Validation';
 import { unresolvedIssues } from './unresolvedIssues';
 import { creditConfirmedAt, standardOf } from './credit/programme';
+import { displayHours } from './credit/standard';
 import { ASSESSMENT_RULES, AssessmentRules } from './assessmentRules';
 import { evidenceLabel } from './competencyEvidence';
 import { PER_MODULE_ARRAYS } from '../utils/perModuleExport';
@@ -385,7 +386,13 @@ export class WordExportService {
     const std = standardOf(step1);
     const sel = std.selection;
     const pct = (n: number) => `${Math.round(n * 100)}%`;
-    const cite = (s: { title: string; url: string } | null) => (s ? ` (${s.title}: ${s.url})` : '');
+    // Official sources with their address; a recommended default says no official rule sets it.
+    const cite = (s: { title: string; url: string; recommended?: boolean } | null) =>
+      !s
+        ? ''
+        : s.recommended || !s.url
+          ? ' (recommended default; no official rule sets it)'
+          : ` (${s.title}: ${s.url})`;
     const TYPE: Record<string, string> = {
       certificate: 'Certificate / diploma',
       associate: 'Associate / foundation / HNC-HND',
@@ -411,7 +418,7 @@ export class WordExportService {
           `Delivery mode: ${MODE[sel.deliveryMode]}`,
           `International (visa) students: ${sel.internationalStudents ? 'yes' : 'no'}`,
           `Programme credits: ${step1.creditFramework?.credits ?? 'not credit-rated'}`,
-          `Hours per credit: ${std.hoursPerCredit}${std.hoursPerCreditEditable ? ` (allowed ${std.hoursPerCreditRange.join('-')})` : ''}${cite(std.hoursSource)}`,
+          `Hours per credit: ${displayHours(std.hoursPerCredit)}${std.hoursPerCreditEditable ? ` (allowed ${std.hoursPerCreditRange.join('-')})` : ''}${cite(std.hoursSource)}`,
           `Default contact share: ${pct(std.contactShare)} (usual range ${pct(std.contactShareRange[0])}-${pct(std.contactShareRange[1])})${cite(std.contactSource)}`,
           `Online share for the delivery mode: ${pct(std.onlineShareRange[0])}-${pct(std.onlineShareRange[1])}${cite(std.deliverySource)}`,
           ...(awards ? [`Award credit totals: ${awards}${cite(std.awardSource)}`] : []),

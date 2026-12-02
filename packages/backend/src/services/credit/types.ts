@@ -25,6 +25,8 @@ export interface SourceRef {
   authority?: string;
   /** The stored copy in the regulatory knowledge base, when it holds this document. */
   kbDocumentId?: string;
+  /** Our recommended default: no official rule sets this value, so there is nothing to link. */
+  recommended?: boolean;
 }
 
 /** What faculty choose in the Step 1 credit-system panel. */
@@ -97,8 +99,10 @@ export interface VisaRule {
   kind: 'ukvi' | 'f1';
   /** UK: remote share above this needs approval. */
   remoteLimit?: number;
-  /** UK: the higher limit some providers may use. */
+  /** UK: above this, the course cannot be offered to visa students. */
   remoteUpperLimit?: number;
+  /** UK below degree level (RQF 3-5): classroom hours a week required. */
+  belowDegreeClassroomHoursPerWeek?: number;
   /** US: online credits a term that count towards full time. */
   onlineCreditsPerTerm?: number;
   fullTimeCreditsPerTerm?: number;
@@ -142,6 +146,8 @@ export interface AlertFix {
   label: string;
   moduleId?: string;
   patch?: Partial<CreditModule>;
+  /** A change to several modules at once (a visa fix). */
+  modules?: Record<string, Partial<CreditModule>>;
   /** Every module's credits, for a programme-level fix. */
   credits?: Record<string, number>;
 }

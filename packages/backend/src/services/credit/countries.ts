@@ -139,7 +139,9 @@ export const COUNTRY_ROWS: CountryRule[] = [
     system: 'ects',
     code: 'FI',
     name: 'Finland',
-    hoursPerCredit: 26.7,
+    // Decree 794/2004 s5: 1,600 hours = 60 credits. Kept exact, so 60 credits are 1,600 hours (26.7
+    // rounded gave 1,602 against modules summing to 1,604: Logan Pacey, 1 December 2026).
+    hoursPerCredit: 1600 / 60,
     range: null,
     source: {
       title:
@@ -155,12 +157,15 @@ export const COUNTRY_ROWS: CountryRule[] = [
     code: 'FR',
     name: 'France',
     hoursPerCredit: null,
-    range: null,
-    source: null,
-    note: 'See the regulatory knowledge base for its authorities and gaps',
-    gaps: [
-      'France: no official source for hours per credit could be found or read; the ECTS default range is used',
-    ],
+    range: [25, 30],
+    source: {
+      title:
+        'Arrêté du 30 juillet 2018 relatif au diplôme national de licence (NOR ESRS1820545A), article 8 and 1; BO n°31 du 30 août 2018 (JO du 7-8-2018)',
+      url: 'https://www.enseignementsup-recherche.gouv.fr/sites/default/files/imported_files/documents/BO_MESRI_31_30-8-2018_OK_990982.pdf',
+      authority: "Ministère de l'Enseignement supérieur et de la Recherche (MESRI)",
+    },
+    note: 'Arrêté of 30 July 2018 (licence) and the amended 2014 art. 8: 25-30 hours per ECTS; at least 1,500 hours of teaching over the licence',
+    gaps: [],
   },
   {
     system: 'ects',
@@ -276,13 +281,16 @@ export const COUNTRY_ROWS: CountryRule[] = [
     system: 'ects',
     code: 'MT',
     name: 'Malta',
-    hoursPerCredit: null,
+    hoursPerCredit: 25,
     range: null,
-    source: null,
-    note: 'See the regulatory knowledge base for its authorities and gaps',
-    gaps: [
-      'Malta: no official source for hours per credit could be found or read; the ECTS default range is used',
-    ],
+    source: {
+      title:
+        'Referencing the Malta Qualifications Framework (MQF) to the EQF and the QF/EHEA, 4th revised edition, February 2016 (NCFHE), hosted on Europass',
+      url: 'https://europass.europa.eu/system/files/2022-05/Malta_Referencing_Report%5B1%5D.pdf',
+      authority: 'Malta Further and Higher Education Authority (MFHEA, formerly NCFHE)',
+    },
+    note: 'Malta Qualifications Framework (NCFHE referencing report 2016): 1 credit = 25 hours of total learning',
+    gaps: [],
   },
   {
     system: 'ects',

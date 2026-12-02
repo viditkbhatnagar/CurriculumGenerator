@@ -84,7 +84,8 @@ import { createSlots, singleFlight } from '../utils/exportSlots';
 //      how to prepare, what work to complete, how you will be assessed); no invented grade scale
 //      or policies; Unresolved Issues lists the course syllabi's failed checks.
 // v40: the credit-system section, credit alerts and out-of-date steps (Logan Pacey, 25 Nov 2026).
-const EXPORT_FORMAT_VERSION = 'v40';
+// v41: recommended defaults named as such; official sources for delivery bands (1 Dec 2026).
+const EXPORT_FORMAT_VERSION = 'v41';
 
 /**
  * Builds in progress, by file and content hash: a second request for the same file shares the

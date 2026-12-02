@@ -17,9 +17,15 @@ import { CurriculumWorkflow } from '../models/CurriculumWorkflow';
 import { loggingService } from '../services/loggingService';
 import { snapshotStep } from '../services/stepVersionService';
 import { COUNTRIES, SYSTEMS, US_TERMS } from '../services/credit/rulesData';
-import { normaliseSelection, resolveStandard, standardDiff } from '../services/credit/standard';
+import {
+  convertCredits,
+  normaliseSelection,
+  resolveStandard,
+  standardDiff,
+} from '../services/credit/standard';
 import {
   applyCreditDefaults,
+  defaultLiveHours,
   deliveryChangePlan,
   matchPattern,
   moduleDefaults,
@@ -70,6 +76,9 @@ function plainView(workflow: any) {
     standard,
     alerts: complianceOf(workflow),
     patterns: patternsOf(workflow),
+    lastFix: workflow.step4?.lastCreditFix
+      ? { label: workflow.step4.lastCreditFix.label, at: workflow.step4.lastCreditFix.at }
+      : null,
   };
 }
 
@@ -115,12 +124,22 @@ router.put('/:id/credit-system', validateJWT, loadUser, async (req: Request, res
     const selection = normaliseSelection({ ...before.selection, ...(req.body?.selection || {}) });
     const oldCredits = programmeCreditsOf(workflow.step1);
     const requested = Number(req.body?.credits);
+    // A new credit system converts the programme's credits (120 UK = 60 ECTS = 30 US semester)
+    // unless faculty typed a new number; keeping the number turned 600 hours into 1,680 (Logan Pacey,
+    // 1 December 2026).
+    const systemChanged =
+      before.selection.system !== selection.system ||
+      (selection.system === 'us_semester' && before.selection.usTerm !== selection.usTerm);
+    const keptNumber = !(Number.isFinite(requested) && requested > 0) || requested === oldCredits;
+    const converted =
+      systemChanged && keptNumber && oldCredits
+        ? convertCredits(oldCredits, before.selection, selection)
+        : null;
     const credits =
       selection.system === 'non_credit'
         ? 0
-        : Number.isFinite(requested) && requested > 0
-          ? requested
-          : oldCredits || 60;
+        : (converted ??
+          (Number.isFinite(requested) && requested > 0 ? requested : oldCredits || 60));
     if (selection.system !== 'non_credit' && !Number.isInteger(credits)) {
       return fail(res, 400, 'Programme credits must be a whole number');
     }
@@ -148,8 +167,13 @@ router.put('/:id/credit-system', validateJWT, loadUser, async (req: Request, res
     workflow.markModified('step1');
 
     const diff = standardDiff(before, standard);
-    if (credits !== oldCredits && oldCredits)
+    if (converted !== null && converted !== oldCredits) {
+      diff.push(
+        `Programme credits converted: ${oldCredits} ${before.systemLabel} → ${credits} ${standard.systemLabel} (120 UK credits = 60 ECTS = 30 US semester credits). Change the number if your programme differs.`
+      );
+    } else if (credits !== oldCredits && oldCredits) {
       diff.push(`Programme credits: ${oldCredits} → ${credits}`);
+    }
 
     // Step 4 follows: hours re-set to the new standard where faculty did not edit them, and a
     // delivery-mode change re-sets online share and live hours, asking first about edited ones.
@@ -230,36 +254,57 @@ router.post('/:id/step4/credit-fix', validateJWT, loadUser, async (req: Request,
 
     const standard = standardOf(workflow.step1);
     await snapshotStep(req.params.id, 4);
+    // What the fix replaces, so "Undo" stays available after a fix (Logan Pacey, 1 December 2026).
+    const before: Record<string, Record<string, unknown>> = {};
+    const FIELDS = [
+      'credits',
+      'totalHours',
+      'contactHours',
+      'selfStudyHours',
+      'independentHours',
+      'onlineSharePercent',
+      'liveHours',
+    ];
+    const remember = (m: any) => {
+      before[m.id] = Object.fromEntries(FIELDS.map((f) => [f, m[f]]));
+    };
     workflow.step4.modules = workflow.step4.modules.map((m: any) => {
       if (fix.credits && fix.credits[m.id] !== undefined) {
+        remember(m);
         const credits = fix.credits[m.id];
         const d = moduleDefaults(credits, standard);
         const edited = new Set(m.creditEdits || []);
+        const keepHours = edited.has('totalHours') || edited.has('contactHours');
         return {
           ...m,
           credits,
           totalHours: edited.has('totalHours') ? m.totalHours : d.totalHours,
           contactHours: edited.has('contactHours') ? m.contactHours : d.contactHours,
-          selfStudyHours:
-            edited.has('totalHours') || edited.has('contactHours')
-              ? m.selfStudyHours
-              : d.selfStudyHours,
-          independentHours:
-            edited.has('totalHours') || edited.has('contactHours')
-              ? m.independentHours
-              : d.selfStudyHours,
+          selfStudyHours: keepHours ? m.selfStudyHours : d.selfStudyHours,
+          independentHours: keepHours ? m.independentHours : d.selfStudyHours,
         };
       }
-      if (fix.moduleId !== m.id || !fix.patch) return m;
+      const patch = fix.modules?.[m.id] || (fix.moduleId === m.id ? fix.patch : undefined);
+      if (!patch) return m;
+      remember(m);
       // A credit fix keeps the module's hours (the hours are what faculty changed); an hours or
-      // contact fix moves self-study with it.
-      const out: any = { ...m, ...fix.patch };
-      if (fix.patch.totalHours !== undefined || fix.patch.contactHours !== undefined) {
+      // contact fix moves self-study with it; a new online share moves the live hours.
+      const out: any = { ...m, ...patch };
+      if (patch.totalHours !== undefined || patch.contactHours !== undefined) {
         out.selfStudyHours = Math.max(0, (out.totalHours || 0) - (out.contactHours || 0));
       }
       out.independentHours = out.selfStudyHours ?? out.independentHours;
+      if (patch.onlineSharePercent !== undefined && !(m.creditEdits || []).includes('liveHours')) {
+        out.liveHours = defaultLiveHours(
+          Number(out.credits) || 0,
+          Number(out.contactHours) || 0,
+          (Number(out.onlineSharePercent) || 0) / 100,
+          standard
+        );
+      }
       return out;
     });
+    workflow.step4.lastCreditFix = { label: fix.label, at: new Date().toISOString(), before };
     recomputeStep4Totals(workflow);
     workflow.markModified('step4');
     await workflow.save();
@@ -269,6 +314,30 @@ router.post('/:id/step4/credit-fix', validateJWT, loadUser, async (req: Request,
     fail(res, 500, 'Failed to apply the fix');
   }
 });
+
+router.post(
+  '/:id/step4/credit-fix/undo',
+  validateJWT,
+  loadUser,
+  async (req: Request, res: Response) => {
+    try {
+      const workflow: any = await load(req.params.id);
+      const last = workflow?.step4?.lastCreditFix;
+      if (!last?.before) return fail(res, 400, 'There is no fix to undo');
+      workflow.step4.modules = workflow.step4.modules.map((m: any) =>
+        last.before[m.id] ? { ...m, ...last.before[m.id] } : m
+      );
+      workflow.step4.lastCreditFix = undefined;
+      recomputeStep4Totals(workflow);
+      workflow.markModified('step4');
+      await workflow.save();
+      res.json({ success: true, data: await view(workflow) });
+    } catch (error) {
+      loggingService.error('Error undoing a credit fix', { error });
+      fail(res, 500, 'Failed to undo the fix');
+    }
+  }
+);
 
 router.post(
   '/:id/step4/credit-override',

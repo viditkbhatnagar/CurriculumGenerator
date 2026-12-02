@@ -93,7 +93,7 @@ export function applyCreditDefaults<T extends CreditModule>(
 ): T[] {
   const nonCredit = standard.selection.system === 'non_credit';
   const shares = equalCredits(programmeCredits, modules.length);
-  return modules.map((m, i) => {
+  const out = modules.map((m, i) => {
     const edited = editedOf(m);
     const credits =
       keepCredits || edited.has('credits') ? (num(m.credits) ?? shares[i]) : shares[i];
@@ -125,6 +125,43 @@ export function applyCreditDefaults<T extends CreditModule>(
     }
     return out as T;
   });
+  if (nonCredit || keepHours) return out;
+
+  // With a fractional hours per credit (Denmark 27.5, Finland 1,600/60) each module rounds on its
+  // own and the modules no longer add up to the programme's hours. The defaulted modules share the
+  // rounding so their sum is the exact total (Logan Pacey, 1 December 2026: Finland 1,604 vs 1,602).
+  const defaulted = out.map((_, i) => i).filter((i) => !editedOf(modules[i]).has('totalHours'));
+  const raw = defaulted.map((i) => (Number(out[i].credits) || 0) * standard.hoursPerCredit);
+  const totals = wholeShares(raw, Math.round(raw.reduce((a, b) => a + b, 0)));
+  defaulted.forEach((i, k) => {
+    const m: any = out[i];
+    if (m.totalHours === totals[k]) return;
+    const edited = editedOf(modules[i]);
+    m.totalHours = totals[k];
+    if (!edited.has('contactHours')) m.contactHours = Math.round(totals[k] * standard.contactShare);
+    if (!edited.has('selfStudyHours')) {
+      m.selfStudyHours = m.totalHours - m.contactHours;
+      m.independentHours = m.selfStudyHours;
+    }
+    if (!edited.has('liveHours')) {
+      m.liveHours = defaultLiveHours(m.credits, m.contactHours, standard.onlineShare, standard);
+    }
+  });
+  return out;
+}
+
+/** Whole numbers close to `values` that add up to `target`: largest remainders get the extra units. */
+export function wholeShares(values: number[], target: number): number[] {
+  const floors = values.map((v) => Math.floor(v));
+  let left = target - floors.reduce((a, b) => a + b, 0);
+  const order = values
+    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  const out = [...floors];
+  for (let k = 0; left > 0 && order.length; k = (k + 1) % order.length, left -= 1) {
+    out[order[k].i] += 1;
+  }
+  return out;
 }
 
 /**
@@ -161,6 +198,17 @@ export function rebalanceModule<T extends CreditModule>(
     out.selfStudyHours = Math.max(0, (out.totalHours || 0) - (out.contactHours || 0));
   }
   out.independentHours = out.selfStudyHours;
+  // A new online share (or new credits or contact hours) moves the live hours the mode expects,
+  // unless faculty set those by hand (Logan Pacey, 1 December 2026).
+  const liveEdited = has('liveHours') || (module.creditEdits || []).includes('liveHours');
+  if (!liveEdited && (has('onlineSharePercent') || has('credits') || has('contactHours'))) {
+    out.liveHours = defaultLiveHours(
+      Number(out.credits) || 0,
+      Number(out.contactHours) || 0,
+      (Number(out.onlineSharePercent) || 0) / 100,
+      standard
+    );
+  }
   out.creditEdits = [...new Set([...(module.creditEdits || []), ...changed])];
   return out as T;
 }

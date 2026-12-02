@@ -409,7 +409,11 @@ export function unresolvedIssues(workflow: Workflowish, currentYear: number): Un
       );
     } else {
       for (const a of complianceOf(w)) {
-        const source = a.source ? ` (source: ${a.source.title}, ${a.source.url})` : '';
+        const source = !a.source
+          ? ''
+          : a.source.recommended || !a.source.url
+            ? ' (basis: recommended default; no official rule sets it)'
+            : ` (source: ${a.source.title}, ${a.source.url})`;
         if (a.override) {
           add(4, 'review', `${a.message} Kept by faculty: "${a.override.reason}"${source}`);
         } else {
