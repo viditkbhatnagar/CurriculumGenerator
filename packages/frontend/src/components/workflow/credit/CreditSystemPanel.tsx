@@ -13,6 +13,8 @@ import {
   DeliveryKind,
   ProgrammeType,
   SourceRef,
+  convertCredits,
+  hoursLabel,
   sourceHref,
   pct,
   useCreditSystem,
@@ -40,6 +42,7 @@ const FIELD_LABEL: Record<string, string> = {
 
 function Source({ source }: { source: SourceRef | null | undefined }) {
   if (!source) return null;
+  if (source.recommended || !source.url) return <span>{source.title}</span>;
   return (
     <a
       href={sourceHref(source)}
@@ -67,6 +70,7 @@ export default function CreditSystemPanel({
   const [credits, setCredits] = useState<number>(0);
   const [diff, setDiff] = useState<string[]>([]);
   const [conflicts, setConflicts] = useState<DefaultConflict[]>([]);
+  const [conversion, setConversion] = useState<string | null>(null);
 
   useEffect(() => {
     if (view?.selection) {
@@ -143,14 +147,23 @@ export default function CreditSystemPanel({
           </span>
           <select
             value={draft.system}
-            onChange={(e) =>
-              set({
+            onChange={(e) => {
+              const next = {
                 system: e.target.value as CreditSelection['system'],
-                country: null,
-                hoursPerCredit: null,
-                usTerm: e.target.value === 'us_semester' ? 'semester' : null,
-              })
-            }
+                usTerm: e.target.value === 'us_semester' ? ('semester' as const) : null,
+              };
+              // Converted, not kept: 60 UK credits are 30 ECTS (Logan Pacey, 1 December 2026).
+              const converted = convertCredits(credits, draft, next);
+              if (converted !== null && converted !== credits) {
+                setConversion(
+                  `Credits converted from ${credits} to ${converted} (120 UK credits = 60 ECTS = 30 US semester credits). Change the number if your programme differs.`
+                );
+                setCredits(converted);
+              } else {
+                setConversion(null);
+              }
+              set({ ...next, country: null, hoursPerCredit: null });
+            }}
             className="mt-1 w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
           >
             {(view.options?.systems || []).map((s) => (
@@ -237,10 +250,19 @@ export default function CreditSystemPanel({
               min={1}
               step={1}
               value={credits || ''}
-              onChange={(e) => setCredits(Math.round(Number(e.target.value)) || 0)}
+              onChange={(e) => {
+                setCredits(Math.round(Number(e.target.value)) || 0);
+                setConversion(null);
+              }}
               className="mt-1 w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
             />
           </label>
+        )}
+
+        {conversion && (
+          <p role="status" className="text-xs text-amber-800 md:col-span-2">
+            {conversion}
+          </p>
         )}
 
         {range && range[1] > range[0] && (

@@ -23,6 +23,8 @@ export interface SourceRef {
   authority?: string;
   /** The stored copy in the regulatory knowledge base (/regulatory/:id). */
   kbDocumentId?: string;
+  /** Our recommended default: no official rule sets this value, so there is nothing to link. */
+  recommended?: boolean;
 }
 
 /** The stored document when the knowledge base holds it, else the official page. */
@@ -96,6 +98,8 @@ export interface CreditSystemView {
   standard: CreditStandard;
   alerts: ComplianceAlert[];
   patterns: Record<string, PatternMatch | null>;
+  /** The last applied fix, which can be undone. */
+  lastFix?: { label: string; at: string } | null;
   options?: {
     systems: { id: CreditSystemId; label: string }[];
     usTerms: { id: string; label: string; hoursPerCredit: number }[];
@@ -174,9 +178,37 @@ export function useCreditSystem(workflowId: string, refreshKey?: unknown) {
       run(() => api.post(`${base(workflowId)}/step4/credit-override`, { key, reason })),
     withdrawReason: (key: string) =>
       run(() => api.delete(`${base(workflowId)}/step4/credit-override`, { data: { key } })),
+    undoFix: () => run(() => api.post(`${base(workflowId)}/step4/credit-fix/undo`)),
     undo: (moduleId: string) =>
       run(() => api.post(`${base(workflowId)}/step4/module/${moduleId}/credit-undo`)),
   };
 }
 
 export const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+/** Hours per credit for display: 25, 27.5, 26.7 (Finland is stored exactly, 1,600 / 60). */
+export const hoursLabel = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/** Credits of each system in ECTS (120 UK = 60 ECTS = 30 US semester); mirrors the backend. */
+const ECTS_PER_CREDIT: Record<string, number> = {
+  uk_credits: 0.5,
+  ects: 1,
+  'us_semester:semester': 2,
+  'us_semester:quarter': 4 / 3,
+  'us_semester:clock': 2,
+};
+const factor = (system: string, usTerm?: string | null) =>
+  system === 'us_semester'
+    ? ECTS_PER_CREDIT[`us_semester:${usTerm || 'semester'}`]
+    : ECTS_PER_CREDIT[system];
+
+export function convertCredits(
+  credits: number,
+  from: { system: string; usTerm?: string | null },
+  to: { system: string; usTerm?: string | null }
+): number | null {
+  const a = factor(from.system, from.usTerm);
+  const b = factor(to.system, to.usTerm);
+  if (!a || !b || !credits) return null;
+  return Math.max(1, Math.round((credits * a) / b));
+}

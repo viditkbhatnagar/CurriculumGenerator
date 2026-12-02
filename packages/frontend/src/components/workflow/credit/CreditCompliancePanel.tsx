@@ -6,7 +6,13 @@
  * Only whole credits and the programme total block approval; everything else is a warning.
  */
 import { useState } from 'react';
-import { ComplianceAlert, SourceRef, sourceHref, useCreditSystem } from './useCreditSystem';
+import {
+  ComplianceAlert,
+  SourceRef,
+  hoursLabel,
+  sourceHref,
+  useCreditSystem,
+} from './useCreditSystem';
 
 /** Patterns that are simply the programme's usual split; only the others are worth naming. */
 const USUAL = new Set(['standard-taught', 'lecture', 'higher-national']);
@@ -19,6 +25,9 @@ interface ModuleLike {
 
 function SourceLink({ source }: { source: SourceRef | null }) {
   if (!source) return null;
+  if (source.recommended || !source.url) {
+    return <span className="text-xs text-teal-600">Basis: {source.title}</span>;
+  }
   return (
     <a
       href={sourceHref(source)}
@@ -171,9 +180,25 @@ export default function CreditCompliancePanel({
         </h3>
         <p className="text-xs text-teal-600">
           {std.systemLabel}
-          {std.countryName ? `, ${std.countryName}` : ''}: {std.hoursPerCredit} hours per credit
+          {std.countryName ? `, ${std.countryName}` : ''}: {hoursLabel(std.hoursPerCredit)} hours
+          per credit
         </p>
       </div>
+
+      {/* The last fix applied, undoable whatever happened since (Logan Pacey, 1 December 2026). */}
+      {view.lastFix && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-teal-700">
+          <span>Last fix: {view.lastFix.label}</span>
+          <button
+            type="button"
+            disabled={credit.busy}
+            onClick={() => done(credit.undoFix())}
+            className="rounded-md border border-teal-300 px-2 py-0.5 font-medium text-teal-800 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 disabled:opacity-50"
+          >
+            Undo
+          </button>
+        </div>
+      )}
 
       {sorted.length === 0 ? (
         <p className="mt-2 text-sm text-emerald-700">
