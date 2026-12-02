@@ -1815,6 +1815,12 @@ export default function Step4View({ workflow, onComplete, onRefresh, onOpenCanva
 
   // Calculate totals
   const totalModuleHours = workflow.step4?.modules?.reduce((sum, m) => sum + m.totalHours, 0) || 0;
+  // With a confirmed credit system the credit rules decide (Logan Pacey's spec): only whole credits
+  // and the programme total block approval, and they are shown in Credits and study hours. Module
+  // hours that differ from the programme's are a warning faculty can keep with a reason, so the
+  // old Hours Integrity check no longer blocks (Logan's re-test, 1 December 2026).
+  const creditConfirmed = !!(workflow.step1 as any)?.creditFramework?.confirmedAt;
+  const hoursBlockApproval = !creditConfirmed && !workflow.step4?.hoursIntegrity;
   const totalModuleContactHours =
     workflow.step4?.modules?.reduce((sum, m) => sum + m.contactHours, 0) || 0;
   const totalMLOs =
@@ -2049,12 +2055,24 @@ export default function Step4View({ workflow, onComplete, onRefresh, onOpenCanva
           </div>
 
           {/* Hours Integrity Warning */}
-          {!workflow.step4?.hoursIntegrity && (
+          {hoursBlockApproval && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
               <p className="text-red-400 font-medium">⚠ Hours Integrity Failed</p>
               <p className="text-sm text-teal-600 mt-1">
                 Module hours ({totalModuleHours}h) do not match program hours (
                 {workflow.step4?.totalProgramHours}h). Approval is blocked until this is resolved.
+              </p>
+            </div>
+          )}
+          {creditConfirmed && !workflow.step4?.hoursIntegrity && (
+            <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
+              <p className="text-amber-900 font-medium">
+                Module hours differ from the programme total
+              </p>
+              <p className="text-sm text-amber-800 mt-1">
+                Module hours ({totalModuleHours}h) and programme hours (
+                {workflow.step4?.totalProgramHours}h) differ. This is a warning, not a block: see
+                Credits and study hours above to fix it or keep the values with a reason.
               </p>
             </div>
           )}
@@ -2211,7 +2229,7 @@ export default function Step4View({ workflow, onComplete, onRefresh, onOpenCanva
               {!isApproved && (
                 <button
                   onClick={() => handleApprove()}
-                  disabled={approveStep4.isPending || !workflow.step4?.hoursIntegrity}
+                  disabled={approveStep4.isPending || hoursBlockApproval}
                   className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-teal-800 font-medium rounded-lg transition-all disabled:opacity-50"
                 >
                   {approveStep4.isPending ? 'Approving...' : 'Approve & Continue →'}
@@ -2249,7 +2267,7 @@ export default function Step4View({ workflow, onComplete, onRefresh, onOpenCanva
             </div>
           </div>
 
-          {!workflow.step4?.hoursIntegrity && !isApproved && (
+          {hoursBlockApproval && !isApproved && (
             <p className="text-xs text-red-400 text-center">
               Hours integrity must be valid before approval. Module hours must exactly match program
               hours.
