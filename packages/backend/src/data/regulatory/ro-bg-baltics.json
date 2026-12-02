@@ -14,6 +14,11 @@
           "name": "ARACIS (Agentia Romana de Asigurare a Calitatii in Invatamantul Superior)",
           "type": "quality_agency",
           "website": "https://www.aracis.ro"
+        },
+        {
+          "name": "Parliament of Romania (Monitorul Oficial)",
+          "type": "regulator",
+          "website": "https://legislatie.just.ro"
         }
       ],
       "documents": [
@@ -66,6 +71,10 @@
         {
           "rule": "awardTotals/hoursPerCredit",
           "note": "Unverified, removed: 'Legea invatamantului superior nr. 199/2023' (https://legislatie.just.ro/Public/DetaliiDocument/288438) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: Short-cycle about 120 credits (min 60 per year); bachelor 180-240 credits per MEC (article numbers not confirmed)"
+        },
+        {
+          "rule": "hoursPerCredit (Legea 199/2023, art. 50)",
+          "note": "legislatie.just.ro (DetaliiDocument/288438) failed with socket hang up. Text read from a university copy (ub.ro) of the Legis consolidation valid 28 Jul-17 Oct 2025 (MO 614/5 Jul 2023, in force 3 Sep 2023). Art. 50(1): ECTS credit = workload for a coherent set of learning outcomes; one credit equals the number of hours in the ECTS Users' Guide (law states no hour figure). Art. 50(2): student workload cannot be below 60 transferable credits per year. Art. 50(4): licence+master cumulative at least 300 credits. 25-30 h per credit comes from Order OME 6768/2023 art. 4 (search snippet only, not read). No contact minimum."
         }
       ]
     },
@@ -246,6 +255,11 @@
           "name": "Studijų kokybės vertinimo centras (SKVC)",
           "type": "quality_agency",
           "website": "https://skvc.lrv.lt"
+        },
+        {
+          "name": "Ministry of Education, Science and Sport of the Republic of Lithuania",
+          "type": "regulator",
+          "website": "https://smsm.lrv.lt"
         }
       ],
       "documents": [],
@@ -273,6 +287,10 @@
         {
           "rule": "awardTotals",
           "note": "Unverified, removed: 'Studijų pakopų aprašas (V-1012, 16 Nov 2016) ' (https://e-seimas.lrs.lt/rs/legalact/TAD/91e71e105f2b11ef886efef8659c71d0/) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: Not confirmed: act text not readable (403)"
+        },
+        {
+          "rule": "hoursPerCredit, contactMinimum",
+          "note": "e-seimas.lrs.lt, e-tar.lt and smsm.lrv.lt all returned 403; no official text read. Correction: the Studijų pakopų aprašas is order V-1012 of 16 Nov 2016; V-1168 of 30 Dec 2016 is the Bendrųjų studijų vykdymo reikalavimų aprašas (consolidated e-seimas edition from 2026-04-09: https://e-seimas.lrs.lt/rs/actualedition/a4caf862ced511e6a476d5908abd2210/HxiXutQjZe/). Unverified from search snippets: first cycle 180/210/240 credits; contact work at least 20% (of which at least 10% direct) per amending order; 25-30 h/credit appears only in university regulations (VU); ministry page says 1,600 h = 60 credits. Eurydice (official EU) confirms 180/210/240 and 60 ECTS per full-time year (min 45)."
         }
       ]
     }

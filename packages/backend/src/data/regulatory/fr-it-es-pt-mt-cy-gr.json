@@ -14,14 +14,28 @@
           "name": "Hceres",
           "type": "quality_agency",
           "website": "https://www.hceres.fr"
+        },
+        {
+          "name": "Ministère de l'Enseignement supérieur et de la Recherche (MESRI)",
+          "type": "regulator",
+          "website": "https://www.enseignementsup-recherche.gouv.fr"
         }
       ],
-      "documents": [],
-      "gaps": [
+      "documents": [
         {
-          "rule": "hoursPerCredit",
-          "note": "No official text fetched. Legifrance, enseignementsup-recherche.gouv.fr and education.gouv.fr returned 403 and hceres.fr refused the connection. Search results only (secondary) suggest no hourly rate is fixed in national law."
-        },
+          "authority": "Ministère de l'Enseignement supérieur et de la Recherche (MESRI)",
+          "title": "Arrêté du 30 juillet 2018 relatif au diplôme national de licence (NOR ESRS1820545A), article 8 and 1; BO n°31 du 30 août 2018 (JO du 7-8-2018)",
+          "url": "https://www.enseignementsup-recherche.gouv.fr/sites/default/files/imported_files/documents/BO_MESRI_31_30-8-2018_OK_990982.pdf",
+          "format": "pdf",
+          "language": "fr",
+          "versionOrInForce": "As published 7 Aug 2018 (BO 31, 30 Aug 2018); Légifrance page itself not fetched (the JORFTEXT id tried was wrong)",
+          "rules": ["hoursPerCredit", "awardTotals", "contactMinimum", "onlineDelivery"],
+          "keyRule": "Licence = 180 ECTS; total student workload 4,500-5,400 h; at least 1,500 h of teaching and pedagogical supervision (art. 8); 25-30 h per ECTS (art. 8 of the 22 Jan 2014 arrêté as amended)",
+          "summaryEn": "Art. 8 of the 30 July 2018 arrêté: the whole licence corresponds, by European norms, to a student workload of 4,500 to 5,400 hours, and includes diversified training activities amounting for the student to at least the equivalent of 1,500 hours of teaching and pedagogical supervision (face-to-face, distance/digital, professional placements, projects). The same order amends art. 8 of the 22 Jan 2014 framework arrêté: ECTS per teaching unit is based on total student workload, which 'according to European norms is between 25 and 30 hours per European credit', and digital-technology use is counted by equivalence with face-to-face teaching. The licence is awarded on 180 European credits (art. 2 of the licence arrêté; art. 7 of the 2014 arrêté as amended).",
+          "verified": true
+        }
+      ],
+      "gaps": [
         {
           "rule": "awardTotals",
           "note": "Search snippets of the arrete of 30 July 2018 (licence) and the cadre national indicate 180 ECTS licence and 300 master (cumulative), but the official text was not read, so unverified."
@@ -37,6 +51,14 @@
         {
           "rule": "qualityAssurance",
           "note": "Hceres referentiel for 1st/2nd cycle evaluation exists (domains 1-4, references) but could not be opened."
+        },
+        {
+          "rule": "credits per year/semester",
+          "note": "60 per year / 30 per semester not seen in the fetched text; only 180 total and 25-30 h per credit."
+        },
+        {
+          "rule": "Légifrance URL",
+          "note": "Légifrance not loaded; the ministry BO text (official) was used."
         }
       ]
     },
@@ -180,6 +202,11 @@
           "name": "A3ES",
           "type": "quality_agency",
           "website": "https://www.a3es.pt"
+        },
+        {
+          "name": "Government of Portugal (Diário da República)",
+          "type": "regulator",
+          "website": "https://diariodarepublica.pt"
         }
       ],
       "documents": [],
@@ -203,6 +230,10 @@
         {
           "rule": "qualityAssurance",
           "note": "A3ES guide for prior accreditation of new programmes (2022) and its EaD guide (2021) exist at a3es.pt but could not be read."
+        },
+        {
+          "rule": "hoursPerCredit (Decreto-Lei 42/2005, art. 5)",
+          "note": "Official dre.pt/diariodarepublica.pt returns 403. Text read from a copy of the DRE consolidated PDF (DL 42/2005 as amended by DL 107/2008) hosted by IP Leiria: https://www.ipleiria.pt/wp-content/uploads/2023/11/04.-Consolidacao-Decreto-Lei-n.o-42_2005-Diario-da-Republica-n.o-37_2005-Serie-I-A-de-2005-02-22-3.pdf. Art. 5.º 'Número de créditos': student work measured in estimated hours incl. contact hours (b); a full-time curricular year is 1,500-1,680 hours over 36-40 weeks (c); 60 credits per year (d) => about 25-28 h/credit. Art. 8.º: distance courses use same credit system, same credits as face-to-face. No contact minimum. Not an official host, so not marked verified; reviewer should confirm on dre.pt."
         }
       ]
     },
@@ -220,14 +251,28 @@
           "name": "Malta Further and Higher Education Authority (MFHEA)",
           "type": "regulator",
           "website": "https://mfhea.mt"
+        },
+        {
+          "name": "Malta Further and Higher Education Authority (MFHEA, formerly NCFHE)",
+          "type": "regulator",
+          "website": "https://mfhea.mt"
         }
       ],
-      "documents": [],
-      "gaps": [
+      "documents": [
         {
-          "rule": "hoursPerCredit",
-          "note": "Default of 25 h only from a non-official referencing slide deck. The search returned no MFHEA or MQF official document fetched and read."
-        },
+          "authority": "Malta Further and Higher Education Authority (MFHEA, formerly NCFHE)",
+          "title": "Referencing the Malta Qualifications Framework (MQF) to the EQF and the QF/EHEA, 4th revised edition, February 2016 (NCFHE), hosted on Europass",
+          "url": "https://europass.europa.eu/system/files/2022-05/Malta_Referencing_Report%5B1%5D.pdf",
+          "format": "pdf",
+          "language": "en",
+          "versionOrInForce": "4th revised edition Feb 2016 (host: europass.europa.eu). A 2024 MFHEA edition exists at mfhea.mt but returned 403 and was not read",
+          "rules": ["hoursPerCredit", "awardTotals", "contactMinimum"],
+          "keyRule": "1 credit (ECTS/ECVET) = 25 hours of total learning; 60 credits = 1,500 h per full-time year; contact hours 5 per credit (changed from 6.25)",
+          "summaryEn": "One credit is defined as a workload of 25 hours of total learning, and ECTS and ECVET have the same hours. Qualifications at MQF levels 2-7 are designed on a maximum of 60 credits per full-time academic year, i.e. 1,500 hours (section 2.4.3). The preamble records the change of contact hours from 6.25 to 5 hours per credit.",
+          "verified": true
+        }
+      ],
+      "gaps": [
         {
           "rule": "awardTotals",
           "note": "No official source read (MQF/EQF levels, Referencing Report)."
@@ -243,6 +288,10 @@
         {
           "rule": "qualityAssurance",
           "note": "MFHEA standards (Referencing Report, Further and Higher Education Act) not read."
+        },
+        {
+          "rule": "current edition",
+          "note": "MFHEA site (2024 Referencing Report, Dec 2025 accreditation standards, Online Learning Regulations 2025) blocks automated fetch (403). Secondary search snippets say 5 contact hours/credit (20%), of which 4 synchronous for online (levels 5-8); not read from source."
         }
       ]
     },
