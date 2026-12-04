@@ -587,3 +587,8 @@ describe("Logan Pacey's second re-test (4 December 2026)", () => {
     ]);
   });
 });
+
+it("Scotland's award totals cite the degree framework, not the HN guide", () => {
+  const sct = resolveStandard({ system: 'uk_credits', country: 'SCT', programmeType: 'bachelor' });
+  expect(sct.awardSource.title).toMatch(/Frameworks for Higher Education Qualifications/);
+});

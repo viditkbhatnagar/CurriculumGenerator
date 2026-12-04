@@ -507,10 +507,12 @@ export const COUNTRY_ROWS: CountryRule[] = [
       IntegratedMasters: 600,
       ProfessionalDoctorate: 540,
     },
+    // Degree totals from the Scottish framework within the QAA Frameworks (Logan Pacey, 4 Dec 2026).
     source: {
-      title: 'Guide to Higher National Qualifications',
-      url: 'https://www.sqa.org.uk/files_ccc/GuideToHNs.pdf',
-      authority: 'SQA',
+      title:
+        'The Frameworks for Higher Education Qualifications of UK Degree-Awarding Bodies (second edition), Annex C: Illustrative table of credit',
+      url: 'https://www.qaa.ac.uk/docs/qaa/quality-code/the-frameworks-for-higher-education-qualifications-of-uk-degree-awarding-bodies-2024.pdf',
+      authority: 'QAA',
     },
     note: 'SCQF',
     gaps: [],
