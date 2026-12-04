@@ -304,7 +304,34 @@ router.post('/:id/step4/credit-fix', validateJWT, loadUser, async (req: Request,
       }
       return out;
     });
-    workflow.step4.lastCreditFix = { label: fix.label, at: new Date().toISOString(), before };
+    // A selection fix (switch to in-person delivery): the selection changes, and each module gets
+    // the new mode's online share and live hours unless faculty set them (deliveryChangePlan).
+    let previousSelection: unknown = undefined;
+    if (fix.selection) {
+      previousSelection = selectionOf(workflow.step1);
+      const selection = normaliseSelection({ ...(previousSelection as object), ...fix.selection });
+      const confirmedAt = creditConfirmedAt(workflow.step1);
+      const next = creditFrameworkFor(
+        workflow.step1.creditFramework,
+        selection,
+        programmeCreditsOf(workflow.step1)
+      );
+      (next.creditFramework as any).confirmedAt = confirmedAt;
+      workflow.step1.creditFramework = next.creditFramework;
+      workflow.step1.delivery = {
+        ...(workflow.step1.delivery || {}),
+        mode: step1DeliveryMode(selection.deliveryMode, workflow.step1.delivery?.mode),
+      };
+      workflow.markModified('step1');
+      workflow.step4.modules.forEach((m: any) => remember(m));
+      workflow.step4.modules = deliveryChangePlan(workflow.step4.modules, next.standard).modules;
+    }
+    workflow.step4.lastCreditFix = {
+      label: fix.label,
+      at: new Date().toISOString(),
+      before,
+      ...(previousSelection ? { selection: previousSelection } : {}),
+    };
     recomputeStep4Totals(workflow);
     workflow.markModified('step4');
     await workflow.save();
@@ -327,6 +354,22 @@ router.post(
       workflow.step4.modules = workflow.step4.modules.map((m: any) =>
         last.before[m.id] ? { ...m, ...last.before[m.id] } : m
       );
+      // A selection fix is undone too (the delivery mode it switched).
+      if (last.selection) {
+        const confirmedAt = creditConfirmedAt(workflow.step1);
+        const prev = creditFrameworkFor(
+          workflow.step1.creditFramework,
+          normaliseSelection(last.selection),
+          programmeCreditsOf(workflow.step1)
+        );
+        (prev.creditFramework as any).confirmedAt = confirmedAt;
+        workflow.step1.creditFramework = prev.creditFramework;
+        workflow.step1.delivery = {
+          ...(workflow.step1.delivery || {}),
+          mode: step1DeliveryMode(last.selection.deliveryMode, workflow.step1.delivery?.mode),
+        };
+        workflow.markModified('step1');
+      }
       workflow.step4.lastCreditFix = undefined;
       recomputeStep4Totals(workflow);
       workflow.markModified('step4');

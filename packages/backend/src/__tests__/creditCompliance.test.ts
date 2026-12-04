@@ -505,3 +505,85 @@ describe("Logan Pacey's re-test fixes (1 December 2026)", () => {
     expect(fix.patch).toEqual({ totalHours: 150, contactHours: 45, selfStudyHours: 105 });
   });
 });
+
+describe("Logan Pacey's second re-test (4 December 2026)", () => {
+  const uk = resolveStandard({
+    system: 'uk_credits',
+    programmeType: 'bachelor',
+    deliveryMode: 'in_person',
+  });
+  const ects = resolveStandard({
+    system: 'ects',
+    programmeType: 'bachelor',
+    deliveryMode: 'in_person',
+  });
+
+  it('a module with edited contact and self-study still adds up after a system change', () => {
+    // M02 as on the test programme: 150 h, contact 45 and self-study 105 set by hand.
+    const m02 = {
+      id: 'm2',
+      code: 'M02',
+      credits: 15,
+      totalHours: 150,
+      contactHours: 45,
+      selfStudyHours: 105,
+      creditEdits: ['contactHours', 'selfStudyHours'],
+    };
+    const [after] = applyCreditDefaults([m02], 8, ects, { keepCredits: true });
+    expect(after.totalHours).toBe(375);
+    expect(after.contactHours).toBe(45); // faculty's contact kept
+    expect((after.contactHours || 0) + (after.selfStudyHours || 0)).toBe(after.totalHours); // self-study absorbs
+  });
+
+  it('a kept total gets contact scaled to it, not the new default total', () => {
+    const m = {
+      id: 'm1',
+      code: 'M01',
+      credits: 15,
+      totalHours: 150,
+      contactHours: 45,
+      selfStudyHours: 105,
+      creditEdits: ['totalHours'],
+    };
+    const [after] = applyCreditDefaults([m], 15, ects, { keepCredits: true });
+    expect(after.totalHours).toBe(150);
+    expect(after.contactHours).toBe(45); // 30% of 150, not 30% of 375
+    expect(after.selfStudyHours).toBe(105);
+  });
+
+  it('flags a module whose contact and self-study do not add up, with both fixes', () => {
+    const bad = {
+      id: 'm2',
+      code: 'M02',
+      credits: 15,
+      totalHours: 200,
+      contactHours: 45,
+      selfStudyHours: 105,
+    };
+    const a = checkCompliance({ modules: [bad], programmeCredits: 0, standard: uk }).find(
+      (x) => x.check === 'hoursSplit'
+    )!;
+    expect(a.message).toBe(
+      'M02: contact (45) and self-study (105) add up to 150 hours, but the module has 200.'
+    );
+    expect(a.fixes.map((f) => f.patch)).toEqual([{ selfStudyHours: 155 }, { totalHours: 150 }]);
+    expect(a.blocking).toBe(false);
+  });
+
+  it('the below-degree visa warning offers to switch to in-person delivery', () => {
+    const std = resolveStandard({
+      system: 'uk_credits',
+      programmeType: 'certificate',
+      deliveryMode: 'blended',
+      internationalStudents: true,
+    });
+    const a = checkCompliance({
+      modules: applyCreditDefaults(mods(4), 60, std),
+      programmeCredits: 60,
+      standard: std,
+    }).find((x) => x.key === 'visaLimits:belowDegree')!;
+    expect(a.fixes).toEqual([
+      { label: 'Switch to in-person delivery', selection: { deliveryMode: 'in_person' } },
+    ]);
+  });
+});

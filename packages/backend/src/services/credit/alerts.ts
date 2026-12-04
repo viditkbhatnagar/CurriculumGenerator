@@ -152,6 +152,31 @@ export function checkCompliance({
       }
     }
 
+    // Contact plus self-study must equal the total (Logan Pacey, 4 December 2026: a module showed
+    // 200 hours but 45 + 105 = 150, and nothing flagged it).
+    const self = selfStudyOf(m);
+    if (total > 0 && contact + self !== total) {
+      add({
+        check: 'hoursSplit',
+        moduleId: m.id,
+        message: `${code}: contact (${contact}) and self-study (${self}) add up to ${contact + self} hours, but the module has ${total}.`,
+        blocking: false,
+        fixes: [
+          {
+            label: `Self-study takes the difference (${Math.max(0, total - contact)} hours)`,
+            moduleId: m.id,
+            patch: { selfStudyHours: Math.max(0, total - contact) },
+          },
+          {
+            label: `Set the total to ${contact + self} hours`,
+            moduleId: m.id,
+            patch: { totalHours: contact + self },
+          },
+        ],
+        source: standard.hoursSource,
+      });
+    }
+
     // Contact share for the system and programme type.
     if (total > 0) {
       const share = contact / total;
@@ -348,7 +373,7 @@ export function checkCompliance({
       moduleId: null,
       message: `UK Student visa below degree level (RQF 3-5) needs at least ${visa.belowDegreeClassroomHoursPerWeek} hours a week of daytime classroom study; ${modeLabel(sel.deliveryMode).toLowerCase()} delivery may not meet it.`,
       blocking: false,
-      fixes: [],
+      fixes: [{ label: 'Switch to in-person delivery', selection: { deliveryMode: 'in_person' } }],
       source: visa.source,
     });
     alerts[alerts.length - 1].key = 'visaLimits:belowDegree';

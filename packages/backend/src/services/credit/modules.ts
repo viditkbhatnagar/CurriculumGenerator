@@ -134,20 +134,40 @@ export function applyCreditDefaults<T extends CreditModule>(
   const raw = defaulted.map((i) => (Number(out[i].credits) || 0) * standard.hoursPerCredit);
   const totals = wholeShares(raw, Math.round(raw.reduce((a, b) => a + b, 0)));
   defaulted.forEach((i, k) => {
-    const m: any = out[i];
-    if (m.totalHours === totals[k]) return;
-    const edited = editedOf(modules[i]);
-    m.totalHours = totals[k];
-    if (!edited.has('contactHours')) m.contactHours = Math.round(totals[k] * standard.contactShare);
-    if (!edited.has('selfStudyHours')) {
-      m.selfStudyHours = m.totalHours - m.contactHours;
-      m.independentHours = m.selfStudyHours;
-    }
-    if (!edited.has('liveHours')) {
-      m.liveHours = defaultLiveHours(m.credits, m.contactHours, standard.onlineShare, standard);
-    }
+    (out[i] as any).totalHours = totals[k];
   });
-  return out;
+  return out.map((m, i) => settleSplit(m, editedOf(modules[i]), standard));
+}
+
+/**
+ * Contact plus self-study always equals the total (Logan Pacey, 4 December 2026: after a system
+ * change M02 was 200 hours but 45 + 105 = 150). Contact faculty set by hand is kept (capped at the
+ * total); otherwise it is the programme's share of whatever total the module has, kept or default,
+ * so a kept 150-hour total no longer gets the new default's 120 contact hours. Self-study absorbs
+ * the rest, and the live hours follow unless they were set by hand.
+ */
+export function settleSplit<T extends CreditModule>(
+  m: T,
+  edited: Set<string>,
+  standard: CreditStandard
+): T {
+  const out: any = { ...m };
+  const total = Math.max(0, Number(out.totalHours) || 0);
+  const contact = edited.has('contactHours')
+    ? Math.min(Math.max(0, Number(out.contactHours) || 0), total)
+    : Math.round(total * standard.contactShare);
+  out.contactHours = contact;
+  out.selfStudyHours = total - contact;
+  out.independentHours = out.selfStudyHours;
+  if (!edited.has('liveHours')) {
+    out.liveHours = defaultLiveHours(
+      Number(out.credits) || 0,
+      contact,
+      (Number(out.onlineSharePercent ?? standard.onlineShare * 100) || 0) / 100,
+      standard
+    );
+  }
+  return out as T;
 }
 
 /** Whole numbers close to `values` that add up to `target`: largest remainders get the extra units. */

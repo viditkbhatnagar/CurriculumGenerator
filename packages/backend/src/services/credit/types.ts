@@ -139,7 +139,8 @@ export type AlertCheck =
   | 'usRatio'
   | 'onlineShare'
   | 'visaLimits'
-  | 'usInteraction';
+  | 'usInteraction'
+  | 'hoursSplit';
 
 /** A change an alert offers, applied to one module. */
 export interface AlertFix {
@@ -148,6 +149,8 @@ export interface AlertFix {
   patch?: Partial<CreditModule>;
   /** A change to several modules at once (a visa fix). */
   modules?: Record<string, Partial<CreditModule>>;
+  /** A change to the programme's credit-system selection (switch to in-person delivery). */
+  selection?: Partial<CreditSelection>;
   /** Every module's credits, for a programme-level fix. */
   credits?: Record<string, number>;
 }
