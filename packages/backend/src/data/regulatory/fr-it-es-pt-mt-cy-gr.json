@@ -209,7 +209,20 @@
           "website": "https://diariodarepublica.pt"
         }
       ],
-      "documents": [],
+      "documents": [
+        {
+          "authority": "Government of Portugal (Diário da República)",
+          "title": "Decreto-Lei n.º 42/2005 (ECTS), official Diário da República PDF",
+          "url": "https://dre.pt/application/file/606224",
+          "format": "pdf",
+          "language": "pt",
+          "versionOrInForce": "Decree-Law 42/2005 of 22 February 2005",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "Art. 5(c)-(d): a full-time curricular year is 1,500-1,680 hours of student work over 36-40 weeks and corresponds to 60 credits (25-28 hours per credit)",
+          "summaryEn": "Decree-Law 42/2005 sets the ECTS principles for Portuguese higher education. Article 5 measures work in estimated hours of student work, counting contact hours, placements, projects, fieldwork, study and assessment (b); a full-time curricular year is between 1,500 and 1,680 hours over 36 to 40 weeks (c) and corresponds to 60 credits (d), so one credit is 25 to 28 hours.",
+          "verified": true
+        }
+      ],
       "gaps": [
         {
           "rule": "hoursPerCredit",
@@ -309,9 +322,27 @@
           "name": "CYQAA (DIPAE)",
           "type": "quality_agency",
           "website": "https://www.dipae.ac.cy"
+        },
+        {
+          "name": "Eurydice (European Commission)",
+          "type": "eu_body",
+          "website": "https://eurydice.eacea.ec.europa.eu"
         }
       ],
-      "documents": [],
+      "documents": [
+        {
+          "authority": "Eurydice (European Commission)",
+          "title": "Eurydice: Cyprus, bachelor (first cycle) programmes",
+          "url": "https://eurydice.eacea.ec.europa.eu/national-education-systems/cyprus/bachelor",
+          "format": "html",
+          "language": "en",
+          "versionOrInForce": "Eurydice national system description (current)",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "One credit unit = 25-30 working hours; at least 240 ECTS for a bachelor's degree (no national legal text found)",
+          "summaryEn": "Eurydice (European Commission, updated 23 April 2026) states that all public and private universities in Cyprus apply ECTS, with at least 240 ECTS required to graduate from a bachelor's degree and one credit unit corresponding to 25 to 30 working hours. No national legal text setting the figure was found.",
+          "verified": true
+        }
+      ],
       "gaps": [
         {
           "rule": "hoursPerCredit",
@@ -349,6 +380,11 @@
           "name": "Hellenic Authority for Higher Education (HAHE)",
           "type": "quality_agency",
           "website": "https://www.ethaae.gr"
+        },
+        {
+          "name": "Ministry of Education (Government Gazette, et.gr)",
+          "type": "ministry",
+          "website": "https://www.et.gr"
         }
       ],
       "documents": [],
@@ -372,6 +408,10 @@
         {
           "rule": "qualityAssurance",
           "note": "HAHE accreditation standards not read."
+        },
+        {
+          "rule": "hoursPerCredit",
+          "note": "Ministerial Decision Φ5/89656/Β3 (ΦΕΚ Β΄ 1466, 13.8.2007) art. 1(3), reported as 1 credit = 25-30 hours and a year = 1,500-1,800 hours: the Government Gazette copy could not be read automatically (https://www.et.gr/api/DownloadFeksApi/?fek_pdf=20070201466); needs a manual download"
         }
       ]
     }

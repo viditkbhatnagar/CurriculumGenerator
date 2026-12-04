@@ -19,6 +19,16 @@
           "name": "Parliament of Romania (Monitorul Oficial)",
           "type": "regulator",
           "website": "https://legislatie.just.ro"
+        },
+        {
+          "name": "Ministerul Educației (Ministry of Education)",
+          "type": "ministry",
+          "website": "https://www.edu.ro"
+        },
+        {
+          "name": "Ministerul Justiției (Portal legislativ)",
+          "type": "regulator",
+          "website": "https://legislatie.just.ro"
         }
       ],
       "documents": [
@@ -44,6 +54,18 @@
           "rules": ["onlineDelivery", "qualityAssurance"],
           "keyRule": "ARACIS publishes separate ID/IFR standards and mixed-mode (blended) standards with weights for online activities; the numeric rules are in the linked PDFs",
           "summaryEn": "The ARACIS licence-evaluation pages list the specific standards for distance learning (ID) and reduced-frequency learning (IFR) (20 Sept 2020), the Quality standards for mixed mode (05.08.2022) and a document on weights of online activities (05.08.2022). The pages themselves state no numbers, credits or legal basis; the linked PDFs could not be read (binary). Linked: https://www.aracis.ro/wp-content/uploads/2022/08/Standarde-de-calitate-modul-mixt-05.08.pdf and https://www.aracis.ro/wp-content/uploads/2022/08/Ponderi-activitati-online-dupa-consultare_05.08.2022-1.pdf",
+          "verified": true
+        },
+        {
+          "authority": "Ministerul Educației (Ministry of Education)",
+          "title": "Ordinul ministrului educației nr. 6768/2023 (updated 2024)",
+          "url": "https://edu.ro/sites/default/files/OM_6768-2023_reactualizat_2024.pdf",
+          "format": "pdf",
+          "language": "ro",
+          "versionOrInForce": "OM 6768/2023, consolidated 2024",
+          "rules": ["hoursPerCredit"],
+          "keyRule": "Art. 4(1): one higher-education credit = 25-30 hours of preparation; art. 4(5): an academic year of at least 60 ECTS = 1,500-1,800 hours",
+          "summaryEn": "Order 6768/2023 of the Minister of Education (consolidated 2024) approves the methodology for transferable credits. Article 4(1) awards one credit in higher education for a total of 25 to 30 hours of preparation, split into taught hours and individual study; article 4(5) sets an academic year of at least 60 ECTS credits at 1,500 to 1,800 hours of teaching and individual study.",
           "verified": true
         }
       ],
@@ -75,6 +97,10 @@
         {
           "rule": "hoursPerCredit (Legea 199/2023, art. 50)",
           "note": "legislatie.just.ro (DetaliiDocument/288438) failed with socket hang up. Text read from a university copy (ub.ro) of the Legis consolidation valid 28 Jul-17 Oct 2025 (MO 614/5 Jul 2023, in force 3 Sep 2023). Art. 50(1): ECTS credit = workload for a coherent set of learning outcomes; one credit equals the number of hours in the ECTS Users' Guide (law states no hour figure). Art. 50(2): student workload cannot be below 60 transferable credits per year. Art. 50(4): licence+master cumulative at least 300 credits. 25-30 h per credit comes from Order OME 6768/2023 art. 4 (search snippet only, not read). No contact minimum."
+        },
+        {
+          "rule": "awardTotals",
+          "note": "Law 199/2023 art. 50 (60 credits a year; hours per credit left to the ECTS guide): the official portal could not be read automatically (https://legislatie.just.ro/Public/DetaliiDocument/288438); needs a manual download"
         }
       ]
     },
@@ -92,6 +118,11 @@
           "name": "National Evaluation and Accreditation Agency (NEAA / НАОА)",
           "type": "quality_agency",
           "website": "https://www.neaa.government.bg"
+        },
+        {
+          "name": "Министерство на образованието и науката (Ministry of Education and Science)",
+          "type": "ministry",
+          "website": "https://www.mon.bg"
         }
       ],
       "documents": [],
@@ -119,6 +150,10 @@
         {
           "rule": "hoursPerCredit",
           "note": "Unverified, removed: 'Наредба № 21 от 30 септември 2004 г. за прилагане на система за натрупване и трансфер на кредити във висшите училища (ДВ бр. 89/2004)' (https://www.neaa.government.bg/images/files/naredba-03.pdf) could not be loaded or read via WebFetch (403, binary PDF or header-only page). Secondary evidence: 60 credits per academic year, 30 per semester; bachelor 240 credits incl. 10 for state exam/thesis (per search summary)"
+        },
+        {
+          "rule": "hoursPerCredit",
+          "note": "Ordinance No. 21 of 30 September 2004 (State Gazette No. 89, 12.10.2004) art. 9(1), reported as 1 credit = 25-30 hours: neither the State Gazette nor the ministry's ECTS guide could be read automatically (https://www.mon.bg/nfs/2018/01/guide_ects_bg.pdf, HTTP 403); needs a manual download"
         }
       ]
     },
@@ -260,6 +295,11 @@
           "name": "Ministry of Education, Science and Sport of the Republic of Lithuania",
           "type": "regulator",
           "website": "https://smsm.lrv.lt"
+        },
+        {
+          "name": "Seimas / e-seimas (Register of Legal Acts)",
+          "type": "regulator",
+          "website": "https://e-seimas.lrs.lt"
         }
       ],
       "documents": [],
@@ -291,6 +331,10 @@
         {
           "rule": "hoursPerCredit, contactMinimum",
           "note": "e-seimas.lrs.lt, e-tar.lt and smsm.lrv.lt all returned 403; no official text read. Correction: the Studijų pakopų aprašas is order V-1012 of 16 Nov 2016; V-1168 of 30 Dec 2016 is the Bendrųjų studijų vykdymo reikalavimų aprašas (consolidated e-seimas edition from 2026-04-09: https://e-seimas.lrs.lt/rs/actualedition/a4caf862ced511e6a476d5908abd2210/HxiXutQjZe/). Unverified from search snippets: first cycle 180/210/240 credits; contact work at least 20% (of which at least 10% direct) per amending order; 25-30 h/credit appears only in university regulations (VU); ministry page says 1,600 h = 60 credits. Eurydice (official EU) confirms 180/210/240 and 60 ECTS per full-time year (min 45)."
+        },
+        {
+          "rule": "contactMinimum",
+          "note": "Order V-1168 (General Requirements for Study Programmes), reported to hold the credit definition and contact-hour minimums: e-seimas refused automated reading (https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/a4caf862ced511e6a476d5908abd2210, HTTP 403); needs a manual download"
         }
       ]
     }

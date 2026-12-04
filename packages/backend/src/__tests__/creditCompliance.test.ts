@@ -346,20 +346,20 @@ describe('country values from the regulatory knowledge base (1 December 2026)', 
     ['SE', 25, true],
     ['FR', 25, true],
     ['MT', 25, false],
+    ['PT', 25, true],
+    ['RO', 25, true],
+    ['CY', 25, true],
   ])('%s: %s h per credit (editable range: %s)', (country, hours, editable) => {
     const std = resolveStandard({ system: 'ects', country: country as string });
     expect(std.hoursPerCredit).toBe(hours);
     expect(std.hoursPerCreditEditable).toBe(editable);
     expect(std.hoursSource.url).toMatch(/^https:/);
   });
-  it.each(['PT', 'CY', 'GR', 'RO', 'LT', 'BG'])(
-    '%s has no official source: the default, with a gap',
-    (country) => {
-      const std = resolveStandard({ system: 'ects', country });
-      expect(std.hoursPerCredit).toBe(25);
-      expect(std.gaps.length).toBe(1);
-    }
-  );
+  it.each(['GR', 'LT', 'BG'])('%s has no official source: the default, with a gap', (country) => {
+    const std = resolveStandard({ system: 'ects', country });
+    expect(std.hoursPerCredit).toBe(25);
+    expect(std.gaps.length).toBe(1);
+  });
 });
 
 import { convertCredits } from '../services/credit/standard';
