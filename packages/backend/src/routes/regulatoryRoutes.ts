@@ -14,8 +14,15 @@ import { validateJWT, loadUser } from '../middleware/auth';
 import { loggingService } from '../services/loggingService';
 import { downloadStream, getFileInfo } from '../services/s3Service';
 import { RegulatoryDocument, RegulatoryJurisdiction } from '../models/RegulatoryDocument';
-import { checkDocument, markUrgent } from '../services/regulatory/regulatoryStore';
+import {
+  checkDocument,
+  fetchOfficial,
+  formatOf,
+  htmlText,
+  markUrgent,
+} from '../services/regulatory/regulatoryStore';
 import { ingestStatus, startIngest } from '../services/regulatory/ingest';
+import { readPdf } from '../knowledge/pdf/readPdf';
 
 const router = Router();
 
@@ -147,6 +154,47 @@ router.post(
     }
   }
 );
+
+/**
+ * POST /api/v3/regulatory/probe {url, terms[]}: fetches an official document on the server and
+ * returns the text around each term, storing nothing, so a proposed source is read and checked
+ * before it goes into a manifest.
+ */
+router.post('/probe', validateJWT, loadUser, async (req: Request, res: Response) => {
+  try {
+    const url = String(req.body?.url || '');
+    const terms: string[] = (Array.isArray(req.body?.terms) ? req.body.terms : [])
+      .map((t: unknown) => String(t))
+      .filter(Boolean)
+      .slice(0, 12);
+    if (!/^https:\/\//i.test(url)) return fail(res, 400, 'Give an https URL');
+    const { body, contentType } = await fetchOfficial(url);
+    const format = formatOf(contentType, url);
+    let text = '';
+    if (format === 'pdf') {
+      const pdf = await readPdf(body);
+      text = pdf.pages.map((p) => p.paragraphs.map((x) => x.text).join(' ')).join(' ');
+    } else {
+      text = htmlText(body.toString('utf8'));
+    }
+    text = text.replace(/\s+/g, ' ');
+    const matches = terms.map((term) => {
+      const out: string[] = [];
+      let at = text.toLowerCase().indexOf(term.toLowerCase());
+      while (at >= 0 && out.length < 3) {
+        out.push(text.slice(Math.max(0, at - 200), at + term.length + 250));
+        at = text.toLowerCase().indexOf(term.toLowerCase(), at + term.length);
+      }
+      return { term, matches: out };
+    });
+    res.json({
+      success: true,
+      data: { format, size: body.length, chars: text.length, head: text.slice(0, 400), matches },
+    });
+  } catch (error) {
+    fail(res, 502, `Could not read it: ${error instanceof Error ? error.message : String(error)}`);
+  }
+});
 
 /**
  * POST /api/v3/regulatory/ingest {codes?: string[]} loads the committed research manifests on the
