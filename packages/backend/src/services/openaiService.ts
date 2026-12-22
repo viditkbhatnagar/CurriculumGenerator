@@ -574,6 +574,11 @@ export class OpenAIService {
     attempt: number = 1,
     maxRetries: number = this.maxRetries
   ): Promise<T> {
+    // With no key the server runs with AI generation switched off: fail at once, with a reason
+    // a reader can act on, instead of sending a placeholder key and retrying the refusal.
+    if (!config.openai.apiKey) {
+      throw new Error('AI generation is switched off: no AI key is configured on this server.');
+    }
     try {
       return await fn();
     } catch (error) {

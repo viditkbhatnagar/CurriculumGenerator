@@ -230,9 +230,13 @@ function validateConfig(): void {
       errors.push('MONGODB_URI is required in production');
     }
 
+    // No key is allowed: the server starts with AI generation switched off (every model call
+    // fails, and /api/v3/ai-status says so), so a key can be withdrawn from the service by
+    // removing it from the environment. Refusing to start would keep the old instance, and the
+    // old key, running on Render.
     if (!config.openai.apiKey) {
-      errors.push(
-        'OPENAI_API_KEY (or AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY) is required in production'
+      console.warn(
+        'Warning: no OPENAI_API_KEY (or AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY) is set. AI generation is disabled.'
       );
     }
 

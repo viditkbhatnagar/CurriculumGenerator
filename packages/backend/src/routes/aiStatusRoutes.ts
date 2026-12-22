@@ -26,6 +26,13 @@ const check = async (work: () => Promise<unknown>) => {
 
 router.get('/', async (_req: Request, res: Response) => {
   if (last && Date.now() - last.at < CACHE_MS) return res.json(last.body);
+  if (!config.openai.apiKey) {
+    return res.status(503).json({
+      success: false,
+      data: { provider: null, keyLength: 0, disabled: true },
+      error: 'No AI key is configured on this server: AI generation is switched off.',
+    });
+  }
   const provider = config.openai.azure
     ? 'azure'
     : (config.openai.baseURL || '').includes('openrouter.ai')
