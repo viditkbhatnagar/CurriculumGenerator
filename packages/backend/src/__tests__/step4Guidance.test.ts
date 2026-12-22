@@ -4,6 +4,9 @@ import {
   levelSummary,
   minOutcomesFor,
   modulesShortOfOutcomes,
+  unlinkedEssentials,
+  unlinkedProgrammeOutcomes,
+  untaughtTopics,
 } from '../services/step4Guidance';
 import { progressionAudit } from '../services/step4Progression';
 import { step4ValidationReport } from '../services/step4Validation';
@@ -66,7 +69,6 @@ describe('Step 4 guidance', () => {
 });
 
 describe('essential items no outcome links', () => {
-  const { unlinkedEssentials } = require('../services/step4Guidance');
   const modules = [
     {
       code: 'M01',
@@ -96,7 +98,6 @@ describe('essential items no outcome links', () => {
 });
 
 describe('programme outcomes no module supports', () => {
-  const { unlinkedProgrammeOutcomes } = require('../services/step4Guidance');
   it('names the outcome and the module asked to take it', () => {
     const modules = [
       {
@@ -120,7 +121,6 @@ describe('programme outcomes no module supports', () => {
 });
 
 describe('topics no outcome teaches', () => {
-  const { untaughtTopics } = require('../services/step4Guidance');
   const m05 = {
     code: 'M05',
     topics: [
