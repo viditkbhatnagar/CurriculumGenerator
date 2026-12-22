@@ -10,6 +10,7 @@ export interface IKnowledgeBase extends Document {
   metadata: {
     title?: string;
     author?: string;
+    sourceYear?: number;
     tags: string[];
     chunkIndex: number;
     totalChunks: number;
@@ -61,6 +62,8 @@ const KnowledgeBaseSchema = new Schema<IKnowledgeBase>(
         type: String,
         trim: true 
       },
+      // Year the document was published or last updated, from the ingest manifest.
+      sourceYear: { type: Number },
       tags: [{ 
         type: String,
         trim: true 

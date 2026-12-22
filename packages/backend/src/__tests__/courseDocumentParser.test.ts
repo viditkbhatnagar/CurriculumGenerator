@@ -12,7 +12,12 @@ jest.mock('../services/openaiService', () => ({
 import { blocksFromMarkdown, blocksFromHtml } from '../services/courseDocumentBlocks';
 import { parseCourseBlocks, parseTitleLine, splitLabelled } from '../services/courseDocumentParser';
 import { toStep1Prefill, toBlueprint, academicLevelFrom } from '../services/courseDocumentMapping';
-import { normaliseModelCourse } from '../services/courseDocumentModel';
+import {
+  mergeCourses,
+  normaliseModelCourse,
+  notCopied,
+  splitForModel,
+} from '../services/courseDocumentModel';
 import { importCourseDocument } from '../services/courseDocumentImport';
 import { openaiService } from '../services/openaiService';
 
@@ -215,10 +220,95 @@ describe('model fallback', () => {
     expect(result.step1Prefill.programTitle).toBe('Intro to Baking');
   });
 
-  it('does not call the model for a structured document', async () => {
+  it('keeps what the headings gave and reads the whole document for what they left blank', async () => {
+    generate.mockResolvedValue(
+      JSON.stringify({
+        title: 'A different title',
+        purpose: 'Stated near the end of the document',
+        jobRoles: [{ title: 'Baker', description: 'Bakes', tasks: ['Mix dough', 'Shape loaves'] }],
+        modules: [],
+      })
+    );
+    const rulesOnly = (await importCourseDocument({ text: fixture })).course;
+    const wanted = !rulesOnly.programme.purpose;
+    generate.mockClear();
     const result = await importCourseDocument({ text: fixture });
-    expect(generate).not.toHaveBeenCalled();
     expect(result.course.method).toBe('deterministic');
+    expect(result.course.modules.map((m) => m.title)).toEqual(
+      rulesOnly.modules.map((m) => m.title)
+    );
+    // The model is asked only when something is blank, and never overrides a heading.
+    expect(generate.mock.calls.length).toBeGreaterThan(0);
+    expect(result.course.programme.title).not.toBe('A different title');
+    if (wanted) expect(result.course.programme.purpose).toBe('Stated near the end of the document');
+  });
+
+  it('reads a long document in parts and reads all of it', async () => {
+    const para = 'This course teaches bread and pastry baking in prose only. '.repeat(40) + '\n';
+    const text = para.repeat(100); // about 240,000 characters
+    generate.mockImplementation(async (prompt: string) =>
+      JSON.stringify(
+        /part 1 of/.test(prompt)
+          ? { title: 'Baking', modules: [{ title: 'Module 1: Bread', topics: ['dough'] }] }
+          : {
+              purpose: 'Train bakers',
+              modules: [
+                { title: 'Bread', topics: ['Dough', 'ovens'], outcomes: ['Bake a loaf'] },
+                { title: 'Pastry', credits: 10 },
+              ],
+            }
+      )
+    );
+    const result = await importCourseDocument({ text });
+    const sent = generate.mock.calls.map((c) => String(c[0]));
+    expect(sent.length).toBeGreaterThan(1);
+    // Paragraph spacing is normalised on the way in, so the count is within a fraction of 1%.
+    expect(sent.reduce((n, p) => n + p.length, 0)).toBeGreaterThan(text.length * 0.99);
+    expect(result.course.programme.purpose).toBe('Train bakers');
+    expect(result.blueprint.map((m) => m.title)).toEqual(['Module 1: Bread', 'Pastry']);
+    // Topics the first part listed are kept; a later part only fills what was blank.
+    expect(result.blueprint[0].sourceTopics).toEqual(['dough']);
+    expect(result.blueprint[0].sourceOutcomes).toEqual(['Bake a loaf']);
+    expect(result.course.flags.join(' ')).toMatch(/whole document was read/);
+  });
+
+  it('says when the model summarised a field rather than copying it', () => {
+    const c = normaliseModelCourse({
+      description: 'A course in bread and pastry baking.',
+      purpose: 'To bridge the baking skills gap',
+    });
+    const flags = notCopied(c, 'About: a course in bread and pastry   baking. Aims: train bakers.');
+    expect(flags).toHaveLength(1);
+    expect(flags[0]).toMatch(/purpose/);
+  });
+
+  it('cuts a long text at line ends and loses none of it', () => {
+    const text = Array.from({ length: 500 }, (_, i) => `line ${i} ${'x'.repeat(50)}`).join('\n');
+    const parts = splitForModel(text, 5000);
+    expect(parts.join('')).toBe(text);
+    expect(parts.every((p) => p.length <= 5000)).toBe(true);
+  });
+
+  it('merges two readings: first stated wins, lists are joined, tasks are carried', () => {
+    const a = normaliseModelCourse({
+      title: 'A',
+      jobRoles: [{ title: 'Baker', description: '', tasks: ['Mix'] }],
+      modules: [{ title: 'Bread', credits: 10 }],
+    });
+    const b = normaliseModelCourse({
+      title: 'B',
+      credits: 20,
+      jobRoles: [{ title: 'baker', description: 'Bakes', tasks: ['Mix', 'Shape'] }],
+      modules: [{ title: 'Unit 1 - Bread', credits: 5, outcomes: ['Bake'] }],
+    });
+    const m = mergeCourses([a, b]);
+    expect(m.programme.title).toBe('A');
+    expect(m.programme.credits).toBe(20);
+    expect(m.programme.jobRoles).toEqual([
+      { title: 'Baker', description: 'Bakes', tasks: ['Mix', 'Shape'] },
+    ]);
+    expect(m.modules).toHaveLength(1);
+    expect(m.modules[0]).toEqual(expect.objectContaining({ credits: 10, outcomes: ['Bake'] }));
   });
 
   it('drops wrong-typed model output rather than passing it on', () => {

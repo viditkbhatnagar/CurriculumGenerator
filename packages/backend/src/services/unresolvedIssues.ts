@@ -70,7 +70,8 @@ const CHECK_LABELS: Record<number, Record<string, string>> = {
     capstoneAtTopLevel: "The final module is at the programme's highest level",
     bloomRising: 'Module outcomes rise in Bloom level from early to late modules',
     noCircularDeps: 'No module depends on itself through its prerequisites',
-    minMLOsPerModule: 'Every module has at least two learning outcomes',
+    minMLOsPerModule:
+      'Every module has enough learning outcomes for its size (2; 3 from 80 hours; 4 from 200 hours)',
     essentialCompetenciesTaught:
       'Every essential competency from Step 2 is taught by a module outcome',
   },
@@ -149,6 +150,7 @@ const CHECK_LABELS: Record<number, Record<string, string>> = {
     allCitationsValid: "Every slide citation is one of the programme's sources",
     allDecksHaveFormativeSlide: 'Every deck has a formative-check slide',
     allCaseLessonsHaveCaseSlide: 'Every lesson with a case study has case-study slides',
+    allSlidesTitledWithNotes: 'Every slide has a title of its own and speaker notes',
   },
   12: {
     allModulesHaveAssignments: 'Every module has an assignment pack',
@@ -196,7 +198,13 @@ export function unresolvedIssues(workflow: Workflowish, currentYear: number): Un
     issues.push({ step, stepName: STEP_NAMES[step], kind, issue });
 
   for (let step = 1; step <= 13; step++) {
-    if (!w[`step${step}`]) add(step, 'missing', 'This step has not been generated');
+    // The approver sees that a step was left out on purpose (services/stepNotRequired).
+    if (
+      (w.stepsNotRequired || []).includes(step) ||
+      (step !== 8 && w[`step${step}`]?.notRequired)
+    ) {
+      add(step, 'review', 'Recorded as not required for this programme; left out of the downloads');
+    } else if (!w[`step${step}`]) add(step, 'missing', 'This step has not been generated');
   }
 
   // Steps written without a single knowledge-base passage (Rejin's audit, 16 October 2026).
@@ -428,4 +436,21 @@ export function unresolvedIssues(workflow: Workflowish, currentYear: number): Un
   const staleTexts = staleIssues(w.staleSteps);
   staleSteps.forEach((step, i) => add(Number(step), 'review', staleTexts[i]));
   return issues;
+}
+
+/**
+ * The computed checks that failed for one step, in the reviewer's words. Approval of Steps 8 to 13
+ * is held on these unless a reason is given (routes/workflowRoutes, services/approvalChecks):
+ * until 22 December 2026 those steps were approved on existence alone, with their own checks
+ * showing failures (audit of 21 December: Steps 7, 8 and 9 approved with failed checks and no
+ * reason asked).
+ */
+export function failedChecksOf(
+  workflow: Workflowish,
+  step: number,
+  currentYear: number = new Date().getFullYear()
+): string[] {
+  return unresolvedIssues(workflow, currentYear)
+    .filter((i) => i.step === step && i.kind === 'fail')
+    .map((i) => i.issue);
 }

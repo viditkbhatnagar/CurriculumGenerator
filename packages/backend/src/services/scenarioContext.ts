@@ -56,6 +56,13 @@ export interface ScenarioProfile {
   headcount: number;
   /** The fictitious organisation this module's scenarios are about. */
   organisation: string;
+  /**
+   * The programme's stated target market, when the author gave one. The setting then follows
+   * it, and `initial` is the first letter of the organisation's name, set here so that
+   * separate calls do not all invent the same one.
+   */
+  market?: string;
+  initial?: string;
 }
 
 interface Organisation {
@@ -215,7 +222,36 @@ const SIZES = [
  * advance on different cycles, so a programme does not end up with every UAE case being a
  * retailer.
  */
-export function scenarioProfileFor(index: number): ScenarioProfile {
+export function scenarioProfileFor(index: number, market?: string, variant = 0): ScenarioProfile {
+  const base = rotationProfileFor(index);
+  const stated = String(market || '').trim();
+  if (!stated) return base;
+  // The rotation was built for an international business degree. A programme that states its
+  // market ("Private hospitals in India") is set there: on the hospital diploma the rotation
+  // gave a renewable-energy company in Madrid and an agri-tech company in Casablanca, and 4 of
+  // 11 case studies were not about a hospital (22 December 2026). Size and headcount still
+  // vary by module; the organisation is invented to fit the market, under a first letter fixed
+  // here. ponytail: 22 letters, so names can repeat after 22 cases; and two cases of a module
+  // may name different cities. Add per-market name and city lists if authors meet either.
+  const i = Math.max(0, Math.floor(index) || 0);
+  return {
+    ...base,
+    region: stated,
+    currency: `the currency of ${stated}`,
+    city: '',
+    organisation: '',
+    market: stated,
+    initial: MARKET_INITIALS[(i * 2 + Math.max(0, variant)) % MARKET_INITIALS.length],
+  };
+}
+
+const MARKET_INITIALS = 'ABCDEFGHIJKLMNOPRSTUVW';
+
+/** Whether a region or stated market is the United Kingdom. */
+export const isUkSetting = (region: string): boolean =>
+  /^united kingdom|\b(uk|britain|england|scotland|wales|northern ireland)\b/i.test(region);
+
+function rotationProfileFor(index: number): ScenarioProfile {
   const i = Math.max(0, Math.floor(index) || 0);
   const region = REGIONS[i % REGIONS.length];
   // Which time round the rotation this is, so consecutive visits to the same region get
@@ -249,6 +285,31 @@ export function scenarioProfileFor(index: number): ScenarioProfile {
  * MLOs", which is a rule about this module, not about the programme.
  */
 export function scenarioDirective(profile: ScenarioProfile, moduleTitle?: string): string {
+  if (profile.market) {
+    return `
+=== SETTING FOR THIS ${moduleTitle ? `MODULE (${moduleTitle})` : 'SCENARIO'} ===
+The programme's target market is: ${profile.market}. Every scenario is set there.
+
+RULES ON SETTING — these are requirements, not suggestions:
+- The organisation is of the kind the target market names. Where the target market names only
+  a place, it is an organisation in ${profile.industry} in that place. Never set the scenario
+  in another sector or another country.
+- Invent a fictitious name for it that fits the target market and begins with the letter
+  "${profile.initial}". It reads as a real organisation's name: never the words
+  "Fictitious", "Sample" or "Example", and never a name from the examples in this prompt.
+- Size: ${profile.size}, approximately ${profile.headcount} employees.
+- Use ${profile.currency} for all monetary figures.
+- UK English SPELLING is the house style ("organisation", "analyse", "programme") and applies
+  everywhere. It is a spelling convention only: it does NOT mean the scenario is British.
+- LAW AND REGULATORS. ${
+      isUkSetting(profile.market)
+        ? 'This scenario IS set in the UK, so UK statutes are appropriate where the module covers them.'
+        : 'This scenario is NOT set in the UK. Do NOT cite the UK Bribery Act, the Equality Act, UK GDPR, the FCA, HMRC or Companies House.'
+    }
+- Name a country's laws or regulators ONLY where the module's own topics or outcomes make
+  that jurisdiction relevant. Where a legal point is general, state the principle.
+`.trim();
+  }
   return `
 === SETTING FOR THIS ${moduleTitle ? `MODULE (${moduleTitle})` : 'SCENARIO'} ===
 Organisation: ${profile.organisation} — ${profile.size}, in ${profile.industry}.
@@ -323,7 +384,7 @@ export function ukLawInNonUkCases(
     const idx = moduleIndexOf(String(cs?.moduleId || ''));
     if (idx < 0) continue;
     const profile = profileFor(idx);
-    if (profile.region.startsWith('United Kingdom')) continue;
+    if (isUkSetting(profile.region)) continue;
     // Only the prose this step WROTE. `linkedTopics`, `linkedMLOs` and `linkedModules` are
     // copied from the approved Step 4 curriculum, and two of this programme's module topics
     // are literally "UK Bribery Act and anti-corruption" and "Ethics, compliance and conduct

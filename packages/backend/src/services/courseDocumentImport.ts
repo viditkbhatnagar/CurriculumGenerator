@@ -14,7 +14,8 @@ import {
   type CourseBlock,
 } from './courseDocumentBlocks';
 import { parseCourseBlocks, type ExtractedCourse } from './courseDocumentParser';
-import { extractWithModel } from './courseDocumentModel';
+import { extractWithModel, mergeCourses } from './courseDocumentModel';
+import { loggingService } from './loggingService';
 import {
   toBlueprint,
   toStep1Prefill,
@@ -49,6 +50,22 @@ export async function blocksFromFile(buffer: Buffer, filename: string): Promise<
   throw new Error('Upload a Word (.docx), PDF, markdown or text file, or paste the text.');
 }
 
+/** The rules left blank something Step 1 or Step 4 needs. */
+function incomplete(course: ExtractedCourse): boolean {
+  const p = course.programme;
+  return (
+    !p.title ||
+    !p.description ||
+    !p.purpose ||
+    !(p.levelText || p.credentialText) ||
+    !(p.credits || p.totalHours) ||
+    !p.targetLearners ||
+    p.jobRoles.length < 2 ||
+    p.jobRoles.some((r) => !r.description || !r.tasks?.length) ||
+    course.modules.some((m) => !m.outcomes.length || !m.topics.length)
+  );
+}
+
 export async function importCourseDocument(input: {
   buffer?: Buffer;
   filename?: string;
@@ -65,19 +82,33 @@ export async function importCourseDocument(input: {
   if (!course.modules.length) {
     const viaModel = await extractWithModel(blocksToText(blocks), input.workflowId);
     // Keep anything the rules did read about the programme if the model left it blank.
-    const rules = course.programme;
-    const p = viaModel.programme;
-    course = {
-      ...viaModel,
-      programme: {
-        ...p,
-        title: p.title || rules.title,
-        description: p.description || rules.description,
-        purpose: p.purpose || rules.purpose,
-        targetLearners: p.targetLearners || rules.targetLearners,
-        jobRoles: p.jobRoles.length ? p.jobRoles : rules.jobRoles,
-      },
-    };
+    course = { ...mergeCourses([viaModel, { ...course, modules: [] }]), flags: viaModel.flags };
+  } else if (incomplete(course)) {
+    // The rules read only what sits under a heading they know. Whatever they left blank is
+    // looked for in the whole document; what they did read is kept as it is.
+    try {
+      const viaModel = await extractWithModel(blocksToText(blocks), input.workflowId);
+      const merged = mergeCourses([course, viaModel]);
+      // Modules stay the ones the rules found, in the document's own order and codes; the
+      // model only fills their blanks.
+      const byTitle = new Map(merged.modules.map((m) => [m.title, m]));
+      const modules = course.modules.map((m) => ({ ...(byTitle.get(m.title) || m), code: m.code }));
+      course = {
+        ...merged,
+        modules,
+        method: 'deterministic',
+        flags: [
+          'Parts the headings did not label were read by the model from the whole document. Check every field.',
+          ...viaModel.flags.filter((f) => /characters/.test(f)),
+          ...mergeCourses([{ ...merged, modules }]).flags,
+        ],
+      };
+    } catch (error) {
+      loggingService.warn('Course document: model reading of the blanks failed', { error });
+      course.flags.unshift(
+        'Only the parts under recognised headings were read; the rest could not be read just now. Try again, or fill the blanks by hand.'
+      );
+    }
   }
   return {
     course,

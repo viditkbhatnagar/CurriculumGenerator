@@ -85,9 +85,13 @@ export default function CourseDocumentImportPanel({ workflowId, onApplyStep1, di
       const res = await api.post(
         `/api/v3/workflow/${workflowId}/import-course/parse`,
         body,
-        body instanceof FormData
-          ? { headers: { 'Content-Type': 'multipart/form-data' } }
-          : undefined
+        // A long document is read in full, in parts, which takes longer than the default minute.
+        {
+          timeout: 5 * 60 * 1000,
+          ...(body instanceof FormData
+            ? { headers: { 'Content-Type': 'multipart/form-data' } }
+            : {}),
+        }
       );
       if (!res.data?.success) throw new Error(res.data?.error || 'Could not read that document');
       const data: ImportResult = res.data.data;

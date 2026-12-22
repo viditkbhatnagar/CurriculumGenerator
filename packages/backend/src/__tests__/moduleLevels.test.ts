@@ -23,7 +23,7 @@ describe('module levels', () => {
     expect(new Set(levels.map((l) => l.level)).size).toBe(1);
     expect(levels.every((l) => l.year === 1 && l.levelFramework === 'RQF')).toBe(true);
     expect(levels.map((l) => l.position)).toEqual(['early', 'early', 'middle', 'late']);
-    expect(levels[0].levelLabel).toBe('RQF Level 4 · Year 1');
+    expect(levels[0].levelLabel).toBe('Level 4 (assumed; not a regulated qualification) · Year 1');
     expect(levels[0].levelOrigin).toBe('derived');
   });
 

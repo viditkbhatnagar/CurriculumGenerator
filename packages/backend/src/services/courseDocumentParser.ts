@@ -34,7 +34,7 @@ export interface ExtractedProgramme {
   credits: number | null;
   totalHours: number | null;
   targetLearners: string;
-  jobRoles: Array<{ title: string; description: string }>;
+  jobRoles: Array<{ title: string; description: string; tasks?: string[] }>;
 }
 
 export interface ExtractedCourse {

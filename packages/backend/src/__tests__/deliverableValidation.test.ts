@@ -23,7 +23,7 @@ describe('step11ValidationFromDecks', () => {
   });
 
   it('passes nothing when there are no decks', () => {
-    expect(Object.values(step11ValidationFromDecks([], 0))).toEqual(Array(6).fill(false));
+    expect(Object.values(step11ValidationFromDecks([], 0))).toEqual(Array(7).fill(false));
   });
 
   it('reports each deck check from the decks, not as a constant', () => {

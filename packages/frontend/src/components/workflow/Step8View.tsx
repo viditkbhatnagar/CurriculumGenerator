@@ -1,5 +1,6 @@
 'use client';
 
+import ApprovalOverridePanel from './ApprovalOverridePanel';
 import { useState, useEffect } from 'react';
 import { useSubmitStep8, useApproveStep8 } from '@/hooks/useWorkflow';
 import { api } from '@/lib/api';
@@ -794,6 +795,8 @@ export default function Step8View({ workflow, onComplete, onRefresh }: Props) {
   const submitStep8 = useSubmitStep8();
   const approveStep8 = useApproveStep8();
   const [error, setError] = useState<string | null>(null);
+  // What the step's own checks found when approval was refused (ApprovalOverridePanel).
+  const [overrideIssues, setOverrideIssues] = useState<string[] | null>(null);
   const [_selectedProposals, _setSelectedProposals] = useState<string[]>([]);
   const [filterType, setFilterType] = useState<CaseType | 'all'>('all');
   const { startGeneration, completeGeneration, failGeneration, isGenerating } = useGeneration();
@@ -861,14 +864,22 @@ export default function Step8View({ workflow, onComplete, onRefresh }: Props) {
     }
   };
 
-  const handleApprove = async (notRequired = false) => {
+  const handleApprove = async (notRequired = false, overrideReason?: string) => {
     setError(null);
     try {
-      await approveStep8.mutateAsync({ id: workflow._id, notRequired });
+      await approveStep8.mutateAsync({ id: workflow._id, notRequired, overrideReason });
+      setOverrideIssues(null);
       onComplete();
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to approve Step 8';
-      console.error('Failed to approve Step 8:', err);
+    } catch (caught) {
+      const err = caught as { code?: string; details?: string[] };
+      // The step failed its own checks: show them, with a way to approve with a reason.
+      if (err?.code === 'OVERRIDE_REQUIRED') {
+        setOverrideIssues(err.details || []);
+        return;
+      }
+      const errorMessage =
+        caught instanceof Error ? caught.message : 'Failed to approve Step 8';
+      console.error('Failed to approve Step 8:', caught);
       setError(errorMessage);
     }
   };
@@ -1246,6 +1257,16 @@ export default function Step8View({ workflow, onComplete, onRefresh }: Props) {
             <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
               <p className="text-red-400">{error}</p>
             </div>
+          )}
+
+          {overrideIssues && (
+            <ApprovalOverridePanel
+              stepNumber={8}
+              issues={overrideIssues}
+              busy={approveStep8.isPending}
+              onApprove={(reason) => handleApprove(false, reason)}
+              onCancel={() => setOverrideIssues(null)}
+            />
           )}
 
           {/* Action Buttons */}

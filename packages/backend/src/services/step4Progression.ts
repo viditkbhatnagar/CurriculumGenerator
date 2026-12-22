@@ -37,6 +37,11 @@ export interface ProgressionAudit {
   checks: ProgressionChecks;
   /** One sentence for each failed check, naming the modules. */
   problems: string[];
+  /**
+   * The modules whose outcomes fail the Bloom check, by code, so generation can ask for those
+   * again (services/step4Guidance). Empty when the check passes or could not run.
+   */
+  offenders: string[];
 }
 
 /** The largest fall in mean Bloom rank between neighbouring modules that is let through. */
@@ -71,13 +76,14 @@ export function progressionAudit(
 ): ProgressionAudit {
   const list = modules || [];
   const problems: string[] = [];
+  const offenders = new Set<string>();
   const none: ProgressionChecks = {
     levelsAssigned: null,
     levelsNonDecreasing: null,
     capstoneAtTopLevel: null,
     bloomRising: null,
   };
-  if (!list.length) return { checks: none, problems };
+  if (!list.length) return { checks: none, problems, offenders: [] };
 
   const ordered = list
     .map((m, i) => ({ m, i, seq: sequenceOf(m, i), lv: levels[i] }))
@@ -91,7 +97,7 @@ export function progressionAudit(
     );
   }
   if (!levelsAssigned) {
-    return { checks: { ...none, levelsAssigned }, problems };
+    return { checks: { ...none, levelsAssigned }, problems, offenders: [] };
   }
 
   // Core modules form one chain; each elective track is its own, since tracks are alternatives.
@@ -136,6 +142,7 @@ export function progressionAudit(
     const last = withBloom[withBloom.length - 1];
     const advanced = programmeEqf != null && programmeEqf >= ADVANCED_EQF;
     if (!advanced && (last.bloom as any).mean < (first.bloom as any).mean) {
+      offenders.add(nameOf(last.m, last.i));
       issues.push(
         `the final module's outcomes (mean ${fixed((last.bloom as any).mean)}) sit below the first module's (${fixed((first.bloom as any).mean)})`
       );
@@ -144,6 +151,7 @@ export function progressionAudit(
       const before = withBloom[k];
       const drop = (before.bloom as any).mean - (x.bloom as any).mean;
       if (drop > MAX_BLOOM_DROP) {
+        offenders.add(nameOf(x.m, x.i));
         issues.push(
           `${nameOf(x.m, x.i)} drops ${fixed(drop)} Bloom levels from ${nameOf(before.m, before.i)}`
         );
@@ -154,6 +162,7 @@ export function progressionAudit(
       (x) => x.lv.position === 'late' && (x.bloom as any).max < programmeMax
     );
     for (const x of lateLow) {
+      offenders.add(nameOf(x.m, x.i));
       issues.push(
         `${nameOf(x.m, x.i)} never reaches ${label(programmeMax)}, which an earlier module does`
       );
@@ -165,5 +174,6 @@ export function progressionAudit(
   return {
     checks: { levelsAssigned, levelsNonDecreasing, capstoneAtTopLevel, bloomRising },
     problems,
+    offenders: [...offenders],
   };
 }

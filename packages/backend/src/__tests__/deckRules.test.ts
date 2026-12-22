@@ -114,4 +114,15 @@ describe('helpers and shape issues', () => {
     const sound = Array.from({ length: 13 }, (_, i) => slide(`S${i}`, { mlos: ['M3-LO2'] }));
     expect(deckShapeIssues(sound, lesson)).toEqual([]);
   });
+
+  it('names teaching slides whose notes are empty, but not the cover', () => {
+    const lesson = { linkedMLOs: ['M3-LO2'] };
+    const deck = Array.from({ length: 13 }, (_, i) => ({
+      ...slide(`S${i}`, { mlos: ['M3-LO2'] }),
+      speakerNotes: i === 0 || i === 4 ? '' : 'Say this.',
+    }));
+    const issues = deckShapeIssues(deck, lesson);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatch(/Slides 5 have empty notes/);
+  });
 });

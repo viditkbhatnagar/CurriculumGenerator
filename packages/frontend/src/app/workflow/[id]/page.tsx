@@ -32,6 +32,8 @@ import Step13View from '@/components/workflow/Step13View';
 import Step14View from '@/components/workflow/Step14View';
 import FinalReviewView from '@/components/workflow/FinalReviewView';
 import StepVersionHistory from '@/components/workflow/StepVersionHistory';
+import StepNotRequiredControl from '@/components/workflow/StepNotRequiredControl';
+import UploadEditedFileControl from '@/components/workflow/UploadEditedFileControl';
 import CanvasChatbot from '@/components/workflow/CanvasChatbot';
 import { EditTarget } from '@/components/workflow/EditWithAIButton';
 import UserMenu from '@/components/auth/UserMenu';
@@ -248,6 +250,8 @@ export default function WorkflowDetailPage() {
 
       // Also refetch to ensure fresh data
       await refetch();
+      // The chat shows this: how many changes were applied and which were skipped, and why.
+      return response.data;
     },
     [id, refetch, queryClient]
   );
@@ -701,7 +705,22 @@ export default function WorkflowDetailPage() {
 
           {/* Step Content */}
           <div className="bg-white rounded-xl border border-teal-200/50 shadow-sm">
-            {renderStepContent()}
+            {/* Drawn here, above every state of the step's own view, so it can always be reached. */}
+            <StepNotRequiredControl workflow={workflow} stepNumber={currentStep} />
+            <UploadEditedFileControl
+              workflow={workflow}
+              stepNumber={currentStep}
+              onRefresh={handleRefresh}
+            />
+            {/* A step left out has nothing to show; Step 8 draws its own not-required state. */}
+            {currentStep !== 8 &&
+            (workflow as unknown as Record<string, { notRequired?: unknown } | undefined>)[
+              `step${currentStep}`
+            ]?.notRequired ? (
+              <div className="h-4" />
+            ) : (
+              renderStepContent()
+            )}
           </div>
 
           {/* Reviewer feedback on this step (Rejin, 21 October 2026) */}

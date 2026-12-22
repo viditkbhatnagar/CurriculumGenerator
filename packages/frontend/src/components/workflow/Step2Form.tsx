@@ -3,6 +3,7 @@
 import ReadableRefs from './ReadableRefs';
 import { useState, useEffect, useRef } from 'react';
 import { useSubmitStep2, useApproveStep2 } from '@/hooks/useWorkflow';
+import ApprovalOverridePanel from './ApprovalOverridePanel';
 import { useStepStatus } from '@/hooks/useStepStatus';
 import {
   useGeneration,
@@ -351,6 +352,7 @@ const EMPTY_BENCHMARK: BenchmarkProgram = {
 export default function Step2Form({ workflow, onComplete, onRefresh }: Props) {
   const submitStep2 = useSubmitStep2();
   const approveStep2 = useApproveStep2();
+  const [overrideIssues, setOverrideIssues] = useState<string[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { startGeneration, completeGeneration, failGeneration, isGenerating } = useGeneration();
@@ -529,12 +531,18 @@ export default function Step2Form({ workflow, onComplete, onRefresh }: Props) {
     }
   };
 
-  const handleApprove = async () => {
+  const handleApprove = async (overrideReason?: string) => {
     setError(null);
     try {
-      await approveStep2.mutateAsync(workflow._id);
+      await approveStep2.mutateAsync({ id: workflow._id, overrideReason });
+      setOverrideIssues(null);
       onComplete();
     } catch (err: any) {
+      // Fewer than 10 items: show why, with a way to approve with a reason.
+      if (err?.code === 'OVERRIDE_REQUIRED') {
+        setOverrideIssues(err.details || []);
+        return;
+      }
       console.error('Failed to approve Step 2:', err);
       setError(err.message || 'Failed to approve Step 2');
     }
@@ -1210,10 +1218,19 @@ export default function Step2Form({ workflow, onComplete, onRefresh }: Props) {
               )}
             </button>
             <div className="flex gap-3">
+              {!isApproved && overrideIssues && (
+                <ApprovalOverridePanel
+                  stepNumber={2}
+                  issues={overrideIssues}
+                  busy={approveStep2.isPending}
+                  onApprove={(reason) => handleApprove(reason)}
+                  onCancel={() => setOverrideIssues(null)}
+                />
+              )}
               {!isApproved && (
                 <button
-                  onClick={handleApprove}
-                  disabled={approveStep2.isPending || totalItems < 10}
+                  onClick={() => handleApprove()}
+                  disabled={approveStep2.isPending}
                   className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-teal-800 font-medium rounded-lg transition-all disabled:opacity-50"
                 >
                   {approveStep2.isPending ? 'Approving...' : 'Approve & Continue →'}

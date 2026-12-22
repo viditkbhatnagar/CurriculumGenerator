@@ -33,7 +33,7 @@ describe('moduleContextBlock', () => {
 
   it("states the module's level, year, position and descriptor", () => {
     const block = moduleContextBlock(w, 3);
-    expect(block).toContain('RQF Level 4 · Year 1');
+    expect(block).toContain('Level 4 (assumed; not a regulated qualification) · Year 1');
     expect(block).toContain('module 4 of 4');
     expect(block).toContain('a late module');
     expect(block).toContain('Level descriptor (EQF level 5');

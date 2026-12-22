@@ -24,11 +24,13 @@ export function publicationProblem(
     if (status === 'published') return 'This curriculum is already published';
     const complete =
       isStepDone(workflow, 12) &&
-      (workflow?.step12?.moduleAssignmentPacks || []).length > 0 &&
+      // A step recorded as not required counts as complete (services/stepNotRequired).
+      ((workflow?.step12?.moduleAssignmentPacks || []).length > 0 ||
+        !!workflow?.step12?.notRequired) &&
       !!workflow?.step13;
     return complete
       ? null
-      : 'All 13 steps must be completed first, including assignment packs and summative exam';
+      : 'All 13 steps must be completed first, including assignment packs and summative exam, unless a step is recorded as not required';
   }
   if (role !== 'administrator') return 'Only the super admin can publish or return a curriculum';
   if (status !== 'review_pending') return 'The curriculum has not been submitted for approval';

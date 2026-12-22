@@ -40,6 +40,7 @@ interface SlideLike {
   slideType?: string;
   title?: string;
   content?: any;
+  speakerNotes?: string;
 }
 
 export interface MloCoverage {
@@ -164,6 +165,18 @@ export function deckShapeIssues(
   if (coverage.checked && coverage.missing.length) {
     issues.push(
       `No slide teaches these outcomes: ${coverage.missing.join(', ')}. Add or tag a slide for each.`
+    );
+  }
+  // Teaching slides the model returned with empty notes: asked for again like the other two. On
+  // the hospital diploma 5 of 1,141 slides had none after one run (22 December 2026).
+  const noNotes = (slides || [])
+    .map((s, i) =>
+      i > 0 && typeof s.speakerNotes === 'string' && !s.speakerNotes.trim() ? i + 1 : 0
+    )
+    .filter(Boolean);
+  if (noNotes.length) {
+    issues.push(
+      `Slides ${noNotes.join(', ')} have empty notes. Every slide needs notes: what to say, an example, a question to ask.`
     );
   }
   return issues;

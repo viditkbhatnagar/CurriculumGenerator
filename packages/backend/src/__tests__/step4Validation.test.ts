@@ -6,7 +6,8 @@ const mod = (id: string, sequence: number, over: Record<string, unknown> = {}) =
   contactHours: 30,
   selfStudyHours: 90,
   linkedPLOs: ['PLO1'],
-  mlos: [{ id: `${id}-1` }, { id: `${id}-2` }],
+  // Three outcomes: a 120-hour module needs at least three (services/step4Guidance).
+  mlos: [{ id: `${id}-1` }, { id: `${id}-2` }, { id: `${id}-3` }],
   prerequisites: [] as string[],
   ...over,
 });
