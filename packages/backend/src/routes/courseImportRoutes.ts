@@ -11,7 +11,18 @@ import multer from 'multer';
 import { validateJWT, loadUser } from '../middleware/auth';
 import { loggingService } from '../services/loggingService';
 import { CurriculumWorkflow } from '../models/CurriculumWorkflow';
-import { COURSE_DOCUMENT_MAX_BYTES, importCourseDocument } from '../services/courseDocumentImport';
+import {
+  COURSE_DOCUMENT_MAX_BYTES,
+  blocksFromFile,
+  importCourseDocument,
+} from '../services/courseDocumentImport';
+import { blocksToText } from '../services/courseDocumentBlocks';
+import {
+  editedFileMessage,
+  editedFileProblem,
+  editedFileRefusal,
+} from '../services/editedStepFile';
+import { workflowService } from '../services/workflowService';
 import { applyProgrammeHours } from '../services/moduleBlueprintService';
 import { toBlueprint } from '../services/courseDocumentMapping';
 
@@ -131,6 +142,69 @@ router.post(
       loggingService.error('Error saving course document blueprint', { error });
       fail(res, 500, 'Failed to save the structure');
     }
+  }
+);
+
+/**
+ * POST /:id/step/:stepNumber/edited-file — an edited copy of the step (field "file").
+ * Returns the differences from the stored step as proposed changes; saves nothing. The author
+ * applies them through /apply-edit (services/editedStepFile).
+ */
+router.post(
+  '/:id/step/:stepNumber/edited-file',
+  validateJWT,
+  loadUser,
+  (req: Request, res: Response) => {
+    upload.single('file')(req, res, async (err: unknown) => {
+      if (err) {
+        const tooBig = (err as { code?: string }).code === 'LIMIT_FILE_SIZE';
+        return fail(res, 400, tooBig ? 'That file is over 10 MB.' : 'Upload failed');
+      }
+      try {
+        const step = Number(req.params.stepNumber);
+        const refusal = editedFileRefusal(step);
+        if (refusal) return fail(res, 400, refusal);
+        const file = (req as Request & { file?: Express.Multer.File }).file;
+        if (!file) return fail(res, 400, 'Upload the edited file.');
+
+        const workflow = await CurriculumWorkflow.findById(req.params.id)
+          .select(`step${step}.approvedAt step${step}.notRequired`)
+          .lean();
+        if (!workflow) return fail(res, 404, 'Workflow not found');
+        const stored = (
+          workflow as unknown as Record<string, { notRequired?: unknown } | undefined>
+        )[`step${step}`];
+        if (!stored || stored.notRequired) {
+          return fail(res, 400, `Step ${step} has nothing stored to compare the file with.`);
+        }
+
+        const text = blocksToText(await blocksFromFile(file.buffer, file.originalname));
+        const problem = editedFileProblem(text);
+        if (problem) return fail(res, 422, problem);
+
+        const result = await workflowService.canvasEdit({
+          workflowId: req.params.id,
+          stepNumber: step,
+          userMessage: editedFileMessage(step, file.originalname, text),
+        });
+        const updates = Array.isArray(result.proposedChanges?.updates)
+          ? result.proposedChanges.updates
+          : [];
+        res.json({
+          success: true,
+          data: {
+            message: result.message,
+            proposedChanges: updates.length ? result.proposedChanges : undefined,
+            // Counted here, not taken from the model's own account of what it changed.
+            changes: updates.length,
+            characters: text.length,
+          },
+        });
+      } catch (error) {
+        loggingService.error('Error comparing an edited step file', { error });
+        fail(res, 422, error instanceof Error ? error.message : 'Could not read that file');
+      }
+    });
   }
 );
 

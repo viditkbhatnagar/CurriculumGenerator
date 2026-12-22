@@ -33,6 +33,7 @@ import { normaliseTopic } from '../utils/topicShape';
 import { citationsVerified, unmatchedCitations } from './citationMatch';
 import { xmlSafeDeep } from '../utils/xmlSafe';
 import { moduleContextBlock } from './moduleContext';
+import { slideTitleFrom } from './deliverableValidation';
 
 /**
  * PPT Generation Service
@@ -1497,7 +1498,8 @@ Return ONLY valid JSON.`;
         : [];
 
       // Truncate title
-      const title = raw.title ? String(raw.title).substring(0, 80) : `Slide ${slideNumber}`;
+      // Never "Slide 12": a missing title is taken from the slide's own content.
+      const title = slideTitleFrom(raw, lesson.lessonTitle);
 
       // Process content — truncate bullets
       let content: string | string[] | undefined = raw.content;
@@ -1543,10 +1545,11 @@ Return ONLY valid JSON.`;
               type: raw.type || 'bullets',
               title: `${title} (continued)`,
               content: secondHalf,
-              notes: '',
+              notes: raw.notes || '',
               ...(mlos.length ? { mlos } : {}),
             },
-            speakerNotes: '',
+            // The second half of one slide: the same notes, not none.
+            speakerNotes: raw.notes || '',
           });
           continue;
         }
@@ -1614,6 +1617,12 @@ Return ONLY valid JSON.`;
     // Renumber slides
     processed.forEach((s, i) => {
       s.slideNumber = i + 1;
+      // An opening slide the model gave no notes takes the standard welcome note. On module 1 of
+      // the hospital diploma, 3 of 14 opening slides had none (22 December 2026). A teaching
+      // slide without notes is left as it is, so the check goes on reporting it.
+      if (i === 0 && s.slideType === 'title' && !String(s.speakerNotes || '').trim()) {
+        s.speakerNotes = `Welcome to Lesson ${lesson.lessonNumber}: ${lesson.lessonTitle}. This session is part of ${context.moduleCode} - ${context.moduleTitle}.`;
+      }
     });
 
     return processed;

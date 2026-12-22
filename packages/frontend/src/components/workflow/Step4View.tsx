@@ -2204,6 +2204,19 @@ export default function Step4View({ workflow, onComplete, onRefresh, onOpenCanva
             </div>
           )}
 
+          {/* The refused approval and the reason box. The state was set and the panel imported,
+              but it was never shown, so a refused Step 4 looked like a dead button (audit of
+              21 December 2026). */}
+          {overrideIssues && (
+            <ApprovalOverridePanel
+              stepNumber={4}
+              issues={overrideIssues}
+              busy={approveStep4.isPending}
+              onApprove={(reason) => handleApprove(reason)}
+              onCancel={() => setOverrideIssues(null)}
+            />
+          )}
+
           {/* Action Buttons */}
           <div className="flex items-center justify-between pt-6 border-t border-teal-200">
             <div className="flex items-center gap-3">

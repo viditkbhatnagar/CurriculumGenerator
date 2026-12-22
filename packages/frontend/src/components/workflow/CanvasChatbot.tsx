@@ -51,6 +51,20 @@ type CanvasMessage = {
   status?: 'pending' | 'applied' | 'rejected';
 };
 
+/**
+ * What the server did with a proposal, in its own count. The chat used to say "Changes applied
+ * and saved!" whatever the server answered, including when it had skipped some of them.
+ */
+export function appliedSummary(result: any): string {
+  const skipped: any[] = Array.isArray(result?.rejected) ? result.rejected : [];
+  const head = result?.message || 'Changes applied and saved.';
+  if (!skipped.length) return `✅ ${head} The page shows the latest data.`;
+  const lines = skipped.map(
+    (r) => `• Not applied (Step ${r.step ?? '?'}${r.path ? `, ${r.path}` : ''}): ${r.reason}`
+  );
+  return `⚠️ ${head}\n${lines.join('\n')}\nAsk again for the ones that were skipped, naming the exact item.`;
+}
+
 // Global chat history (not per step)
 type ChatHistory = CanvasMessage[];
 
@@ -60,7 +74,8 @@ interface CanvasChatbotProps {
   onClose: () => void;
   currentStep: number; // For context but chatbot works on ALL steps
   editTarget?: EditTarget;
-  onApplyChanges: (target: EditTarget, newContent: any) => Promise<void>;
+  /** Resolves with the server's answer: message, appliedCount and the changes it skipped. */
+  onApplyChanges: (target: EditTarget, newContent: any) => Promise<any>;
   onRefresh: () => Promise<void>;
 }
 
@@ -673,6 +688,13 @@ function MessageBubble({
         {/* Proposed Changes with Diff View */}
         {message.proposedChanges && message.status === 'pending' && (
           <div className="mt-3 pt-3 border-t border-teal-200">
+            {Array.isArray(message.proposedChanges.updates) && (
+              <p className="text-xs text-teal-700 mb-2">
+                This proposal makes {message.proposedChanges.updates.length} change
+                {message.proposedChanges.updates.length === 1 ? '' : 's'}. Check that it covers
+                everything you asked for before applying.
+              </p>
+            )}
             <button
               onClick={() => setShowDiff(!showDiff)}
               className="text-xs text-teal-600 hover:text-teal-700 mb-2 flex items-center gap-1"
@@ -946,7 +968,7 @@ export default function CanvasChatbot({
         );
 
         // Apply the changes
-        await onApplyChanges(message.editTarget, message.proposedChanges);
+        const result = await onApplyChanges(message.editTarget, message.proposedChanges);
 
         // Update message status to applied
         setChatHistory((prev) =>
@@ -960,8 +982,7 @@ export default function CanvasChatbot({
         const successMsg: CanvasMessage = {
           id: `msg-${Date.now()}-success`,
           role: 'assistant',
-          content:
-            '✅ Changes applied and saved! The page has been refreshed with the latest data.',
+          content: appliedSummary(result),
           timestamp: new Date(),
         };
         setChatHistory((prev) => [...prev, successMsg]);

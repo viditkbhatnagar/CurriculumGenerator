@@ -60,6 +60,24 @@ interface ExamContext {
   assessmentRules?: AssessmentRules;
 }
 
+/**
+ * A short-answer question the model returned without `correctAnswer` takes its own rationale as
+ * the model answer. The marking scheme already printed the rationale as that question's model
+ * answer, while the question's own field stayed empty, so the check "every question has a model
+ * answer" failed on 7 of 15 Section A questions of the hospital diploma (22 December 2026).
+ * A question with neither is left empty and stays reported.
+ */
+export function fillShortAnswerModelAnswers(
+  sectionA: { type?: string; correctAnswer?: unknown; rationale?: string }[]
+): void {
+  for (const q of sectionA || []) {
+    const empty =
+      q.correctAnswer === undefined || q.correctAnswer === null || !String(q.correctAnswer).trim();
+    if (q.type !== 'mcq' && empty && String(q.rationale || '').trim())
+      q.correctAnswer = q.rationale;
+  }
+}
+
 export class SummativeExamService {
   private readonly SECTION_TIMEOUT = 600000; // 10 minutes per section — GPT-5.2 high thinking needs more time
   // GPT-5's hidden reasoning counts against these budgets as well as the answer does. At
@@ -290,6 +308,7 @@ export class SummativeExamService {
       if (q.rationale) q.rationale = this.cleanText(q.rationale);
       if (typeof q.correctAnswer === 'string') q.correctAnswer = this.cleanText(q.correctAnswer);
     });
+    fillShortAnswerModelAnswers(sectionA);
     sectionB?.forEach((s) =>
       s.questions.forEach((q) => {
         if (q.modelAnswer) q.modelAnswer = this.cleanText(q.modelAnswer);
@@ -552,7 +571,7 @@ ${modulesList}
       "type": "mcq" | "short_answer",
       "questionText": "Full question text with scenario context",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
-      "correctAnswer": "The correct answer letter or text",
+      "correctAnswer": "mcq: the correct option. short_answer: the model answer in one or two sentences. Required for both types",
       "marks": number,
       "linkedMLOs": ["MLO IDs"],
       "linkedPLOs": ["PLO IDs"],

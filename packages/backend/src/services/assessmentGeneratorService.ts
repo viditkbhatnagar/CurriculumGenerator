@@ -64,6 +64,7 @@ import {
   writtenSummativePlan,
 } from './summativeBrief';
 import { assessmentRulesForPrompt } from './assessmentRules';
+import { assessmentIdFor } from './step7Validation';
 
 /**
  * Reconcile an MCQ's correct-answer fields so the ticked answer always matches
@@ -746,7 +747,10 @@ ${assessmentRulesForPrompt(request.assessmentRules)}
     } — do not duplicate their coverage)
 - THE LEVEL THIS ASSESSMENT MUST REACH: ${slotBloom.toUpperCase()}
 
-${scenarioDirective(scenarioProfileFor(moduleIndex), module.title)}
+${scenarioDirective(
+  scenarioProfileFor(moduleIndex, request.userPreferences?.targetMarket),
+  module.title
+)}
 
 **HOW MANY TASKS, AND OF WHAT KIND, AT ${slotBloom.toUpperCase()} LEVEL**
 Produce ${questionPlan.min}-${questionPlan.max} questions/tasks — ${questionPlan.guidance}.
@@ -986,6 +990,10 @@ ${
       if (formativeAssessments.length === 0) {
         throw new Error(`Model returned no assessment for ${module.id} (${assignedFormat})`);
       }
+      // Ids are set here, never taken from the model (step7Validation.assessmentIdFor).
+      formativeAssessments.forEach((fa: any, k: number) => {
+        if (fa && typeof fa === 'object') fa.id = assessmentIdFor(module.id, slot, k);
+      });
       // Reconcile MCQ correct-answer with its rationale (text ↔ index), then even out the
       // answer key. Left as generated, 69% of correct answers landed on option A — enough
       // for a candidate to pass the bank by always choosing A.

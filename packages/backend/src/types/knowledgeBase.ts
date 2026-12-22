@@ -12,6 +12,10 @@ export interface SourceMetadata {
   credibilityScore: number; // 0-100
   tags: string[];
   isFoundational?: boolean; // Allows sources older than 5 years
+  /** Where the document is published, so a step can cite it (scripts/ingestKnowledgeBase --manifest). */
+  sourceUrl?: string;
+  /** Year the document was published or last updated, from the same manifest. */
+  sourceYear?: number;
 }
 
 export interface IngestionResult {

@@ -1,5 +1,6 @@
 'use client';
 
+import ApprovalOverridePanel from './ApprovalOverridePanel';
 import { useState, useEffect, useRef } from 'react';
 import { useSubmitStep13, useApproveStep13 } from '@/hooks/useWorkflow';
 import { useStepStatus } from '@/hooks/useStepStatus';
@@ -52,6 +53,8 @@ export default function Step13View({ workflow, onComplete, onRefresh }: Props) {
   const examChoiceNeeded = workflow.examPlan?.specified === false;
   const step7Finals = workflow.examPlan?.finalAssessments || [];
   const [error, setError] = useState<string | null>(null);
+  // What the step's own checks found when approval was refused (ApprovalOverridePanel).
+  const [overrideIssues, setOverrideIssues] = useState<string[] | null>(null);
   // Market the exam localises to (currency, law, brands, spelling). Prefilled
   // from the Step 7 preference if set; can be entered here so localising the
   // exam doesn't require re-running Step 7.
@@ -140,12 +143,18 @@ export default function Step13View({ workflow, onComplete, onRefresh }: Props) {
     }
   };
 
-  const handleApprove = async () => {
+  const handleApprove = async (overrideReason?: string) => {
     setError(null);
     try {
-      await approveStep13.mutateAsync(workflow._id);
+      await approveStep13.mutateAsync({ id: workflow._id, overrideReason });
+      setOverrideIssues(null);
       onComplete();
     } catch (err: any) {
+      // The step failed its own checks: show them, with a way to approve with a reason.
+      if (err?.code === 'OVERRIDE_REQUIRED') {
+        setOverrideIssues(err.details || []);
+        return;
+      }
       console.error('Failed to approve Step 13:', err);
       setError(err.message || 'Failed to approve Step 13');
     }
@@ -448,7 +457,7 @@ export default function Step13View({ workflow, onComplete, onRefresh }: Props) {
                   Review the exam content below and approve to complete the curriculum.
                 </p>
                 <button
-                  onClick={handleApprove}
+                  onClick={() => handleApprove()}
                   disabled={approveStep13.isPending}
                   className="px-8 py-3 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-medium rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mx-auto"
                 >
@@ -999,11 +1008,21 @@ export default function Step13View({ workflow, onComplete, onRefresh }: Props) {
             </div>
           )}
 
+          {overrideIssues && (
+            <ApprovalOverridePanel
+              stepNumber={13}
+              issues={overrideIssues}
+              busy={approveStep13.isPending}
+              onApprove={(reason) => handleApprove(reason)}
+              onCancel={() => setOverrideIssues(null)}
+            />
+          )}
+
           {/* Action Buttons */}
           <div className="flex items-center justify-end pt-6 border-t border-teal-200">
             {!isApproved && (
               <button
-                onClick={handleApprove}
+                onClick={() => handleApprove()}
                 disabled={approveStep13.isPending}
                 className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-medium rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >

@@ -15,7 +15,7 @@ jest.mock('../knowledge/programmeLibrary', () => ({
 }));
 
 import { CurriculumWorkflow } from '../models/CurriculumWorkflow';
-import { retrieveKBContext } from '../services/kbRetrieval';
+import { formatKBContextForPrompt, retrieveKBContext } from '../services/kbRetrieval';
 
 const id = '6a619d817a037be307a8fa7c';
 
@@ -42,6 +42,22 @@ describe('recording what a step found in the knowledge base', () => {
     await retrieveKBContext(['pricing'], { workflowId: id, stage: 'step5', moduleId: 'mod-m02' });
     const [, update] = updateOne.mock.calls[0];
     expect(update.$set['kbEvidence.step5.mod-m02']).toMatchObject({ passages: 1 });
+  });
+
+  it('carries a stored document URL into the prompt, so Step 5 can cite it', async () => {
+    mockSearch.mockResolvedValue([
+      {
+        content: 'Search essentials.',
+        source: { title: 'Google Search Essentials', sourceUrl: 'https://developers.google.com/x' },
+        similarityScore: 0.7,
+      },
+      { content: 'No link.', source: { title: 'Unit outline' }, similarityScore: 0.6 },
+    ]);
+    const contexts = await retrieveKBContext(['seo'], { stage: 'step5' });
+    expect(contexts.map((c) => c.url)).toEqual(['https://developers.google.com/x', undefined]);
+    const prompt = formatKBContextForPrompt(contexts);
+    expect(prompt).toContain('URL: https://developers.google.com/x');
+    expect(prompt.match(/URL:/g)).toHaveLength(1);
   });
 
   it('records zero when the search itself fails', async () => {

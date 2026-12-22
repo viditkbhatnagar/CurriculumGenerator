@@ -9,6 +9,7 @@
  */
 
 import { progressionAudit, ProgressionChecks } from './step4Progression';
+import { modulesShortOfOutcomes } from './step4Guidance';
 import { deriveModuleLevels } from './moduleLevels';
 import { programmeFraming } from './programmeFraming';
 
@@ -133,7 +134,8 @@ export function step4ValidationReport(input: {
         )
       : null,
     noCircularDeps: modules.length ? !hasCycle(modules, prerequisitesOf) : null,
-    minMLOsPerModule: modules.length ? modules.every((m) => (m.mlos || []).length >= 2) : null,
+    // The minimum grows with the module's size (services/step4Guidance); it was a fixed two.
+    minMLOsPerModule: modules.length ? modulesShortOfOutcomes(modules).length === 0 : null,
     essentialCompetenciesTaught: (() => {
       const essential = input.essentialKscIds || [];
       if (!essential.length || !modules.length) return null;

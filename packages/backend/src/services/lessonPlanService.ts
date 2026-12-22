@@ -181,6 +181,35 @@ export function getBloomLevelOrder(level: string): number {
 export { isAiUnavailable } from './aiAvailability';
 import { isAiUnavailable } from './aiAvailability';
 
+/**
+ * Which part of its topic a lesson is, when the module's topics are spread over more lessons
+ * than there are topics. Uses the same spread as the topic assignment itself.
+ */
+export function lessonShareOfTopic(
+  lessonIndex: number,
+  totalLessons: number,
+  topicCount: number
+): { part: number; of: number } {
+  const topicOf = (i: number) =>
+    Math.min(topicCount - 1, Math.floor((i / Math.max(1, totalLessons)) * topicCount));
+  const mine = topicOf(lessonIndex);
+  let part = 0;
+  let of = 0;
+  for (let i = 0; i < totalLessons; i += 1) {
+    if (topicOf(i) !== mine) continue;
+    of += 1;
+    if (i <= lessonIndex) part += 1;
+  }
+  return { part: Math.max(1, part), of: Math.max(1, of) };
+}
+
+/** "<title> (part n)", with the first n that no earlier lesson of the module has used. */
+export function numberedTitle(title: string, used: Set<string>): string {
+  let n = 2;
+  while (used.has(`${title} (part ${n})`)) n += 1;
+  return `${title} (part ${n})`;
+}
+
 export class LessonPlanService {
   private openaiService: OpenAIService;
   private onProgressCallback?: (progress: any) => void;
@@ -1077,11 +1106,20 @@ impressive it looks.
       Math.floor((((block.lessonNumber || 1) - 1) / total) * topics.length)
     );
     const assigned = topics[index];
+    const share = lessonShareOfTopic((block.lessonNumber || 1) - 1, total, topics.length);
+    // A module with fewer topics than lessons gives several lessons the same topic. Told only
+    // "teach that topic", each of them named the topic itself as its own: module 1 of the
+    // hospital diploma (4 topics, 14 lessons) had 8 distinct lesson topics, and 5 titles fell
+    // back to a cut-off outcome sentence with a number (22 December 2026).
+    const partLine =
+      share.of > 1
+        ? `\nThis topic is taught over ${share.of} lessons, and this is lesson ${share.part} of those ${share.of}. Teach ONE part of the topic that the other ${share.of - 1} do not teach, in the order a learner needs them. Give "exactTopic" as the topic followed by this lesson's own part, in the form "${assigned}: <the part this lesson teaches>". Never give the topic's name alone.`
+        : '';
 
     return `MODULE SYLLABUS — THE AGREED SCOPE OF THIS MODULE:
 ${topics.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}
 
-THIS LESSON COVERS TOPIC ${index + 1}: "${assigned}"
+THIS LESSON COVERS TOPIC ${index + 1}: "${assigned}"${partLine}
 Teach that topic. Every other topic belongs to its own lessons, and anything not on this list is
 outside the module's agreed scope — do not introduce it. In particular, do not reach for building
 dashboards, drafting compliance registers or writing stakeholder communication plans unless the
@@ -1558,8 +1596,12 @@ Ensure activities are appropriate for ${context.deliveryMode} delivery mode and 
     priorLessons: LessonPlan[] = []
   ): string {
     const used = new Set(priorLessons.map((l) => l.lessonTitle));
+    const fromTopic = this.titleFromTopic(aiTopic);
     const candidates = [
-      this.titleFromTopic(aiTopic),
+      fromTopic,
+      // The lesson's own topic again, numbered, before any outcome-derived title: a repeated
+      // topic used to become "The structure and functions of healthcare systems with an... (9)".
+      fromTopic && numberedTitle(fromTopic, used),
       this.titleFromMLO(block, module),
       `${this.titleFromMLO(block, module)} (${block.lessonNumber})`,
     ].filter((t): t is string => Boolean(t));
@@ -2097,7 +2139,8 @@ Ensure activities are appropriate for ${context.deliveryMode} delivery mode and 
             sourceId: reading.sourceId,
             citation: reading.citation,
             estimatedMinutes: reading.estimatedMinutes || 30,
-            complexityLevel: reading.complexityLevel || 'intermediate',
+            // What Step 6 recorded, or nothing: never an assumed "intermediate".
+            complexityLevel: reading.complexityLevel || (reading as any).complexity,
           });
         }
       }
@@ -2113,7 +2156,8 @@ Ensure activities are appropriate for ${context.deliveryMode} delivery mode and 
             sourceId: reading.sourceId,
             citation: reading.citation,
             estimatedMinutes: reading.estimatedMinutes || 20,
-            complexityLevel: reading.complexityLevel || 'intermediate',
+            // What Step 6 recorded, or nothing: never an assumed "intermediate".
+            complexityLevel: reading.complexityLevel || (reading as any).complexity,
           });
         }
       }

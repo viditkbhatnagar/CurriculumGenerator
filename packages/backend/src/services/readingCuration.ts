@@ -134,6 +134,36 @@ export function tidyModuleReadings(readings: unknown, sources: any[]): any[] {
   return [...kept.values()];
 }
 
+/**
+ * A module the model left short of the 7 readings its ranges need (3 core, 4 supplementary) is
+ * topped up from the module's own Step 5 sources that no reading uses yet, those linked to an
+ * outcome first. Nothing is invented: a module with too few sources stays short and is reported
+ * as a Step 5 shortfall. On the AI programme of December 2026 two modules were one reading short
+ * with unused sources to hand.
+ */
+export function topUpReadings(readings: any[], sources: any[], minimum: number): any[] {
+  const short = minimum - readings.length;
+  if (short <= 0) return readings;
+  const used = new Set(readings.map((r) => String(r.sourceId)));
+  const spare = (sources || [])
+    .filter((s) => s?.id && !used.has(String(s.id)))
+    .sort((x, y) => (y.linkedMLOs || []).length - (x.linkedMLOs || []).length)
+    .slice(0, short);
+  const added = spare.flatMap((s) =>
+    tidyModuleReadings(
+      [{ sourceId: s.id, category: 'supplementary', linkedMLOs: s.linkedMLOs || [] }],
+      [s]
+    ).map((r) => ({
+      ...r,
+      addedBy: 'code',
+      whyThisReading:
+        'Added from the sources approved for this module to complete its reading list; the reason for reading it has not been written.',
+      readingTimeBasis: 'not estimated',
+    }))
+  );
+  return [...readings, ...added];
+}
+
 /** The module summary, counted from the readings kept. */
 export function moduleReadingSummary(moduleId: string, readings: any[], budget: ReadingBudget) {
   const minutes = (rs: any[]) => rs.reduce((n, r) => n + (r.estimatedReadingMinutes || 0), 0);

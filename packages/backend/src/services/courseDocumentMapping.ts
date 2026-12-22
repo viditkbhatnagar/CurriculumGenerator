@@ -76,7 +76,7 @@ export function toStep1Prefill(course: ExtractedCourse): Step1Prefill {
     out.jobRoles = p.jobRoles.map((r) => ({
       title: r.title,
       description: r.description,
-      tasks: [''],
+      tasks: r.tasks?.length ? r.tasks : [''],
     }));
   }
   return out;

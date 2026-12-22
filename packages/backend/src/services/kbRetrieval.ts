@@ -24,12 +24,26 @@ export interface KBContext {
   content: string;
   source: string;
   relevance: number;
+  /** Where the document is published, when the ingest recorded it. */
+  url?: string;
+  /** Its publisher and year, recorded with the URL (scripts/ingestKnowledgeBase --manifest). */
+  publisher?: string;
+  year?: number;
 }
 
 /**
  * Retrieve relevant context from the knowledge base for curriculum generation
  * Uses RAG engine for semantic search across ingested documents
  */
+/**
+ * The lowest score a passage may have, whatever a caller asks for (audit item 1.3). Measured on
+ * 2026-12-07 (audit-artifacts/kb/retrieval-log-*-after-fix.json): 0.74 removes 92% of the
+ * passages returned for unrelated control queries and keeps 97% of subject passages and every
+ * passage the real Step 5 queries used. The call sites asked for 0.5 to 0.6, which let
+ * unrelated passages through.
+ */
+export const KB_MIN_SIMILARITY = 0.74;
+
 export async function retrieveKBContext(
   queries: string[],
   options: {
@@ -61,7 +75,7 @@ export async function retrieveKBContext(
     for (const query of queries) {
       const results = await ragEngine.semanticSearch(query, {
         maxSources: Math.ceil(maxResults / queries.length),
-        minSimilarity,
+        minSimilarity: Math.max(minSimilarity, KB_MIN_SIMILARITY),
         domains,
       });
 
@@ -70,6 +84,9 @@ export async function retrieveKBContext(
           content: result.content,
           source: result.source?.title || 'Knowledge Base',
           relevance: result.similarityScore,
+          url: result.source?.sourceUrl || undefined,
+          publisher: result.source?.sourceUrl ? result.source?.author : undefined,
+          year: result.source?.sourceYear,
         });
       }
     }
@@ -193,7 +210,10 @@ export function formatKBContextForPrompt(contexts: KBContext[]): string {
 
   const formattedContexts = contexts
     .slice(0, 10) // Limit to top 10 most relevant
-    .map((ctx, idx) => `[SOURCE ${idx + 1}: ${ctx.source}]\n${ctx.content.substring(0, 800)}`)
+    .map(
+      (ctx, idx) =>
+        `[SOURCE ${idx + 1}: ${ctx.source}]\n${ctx.url ? `URL: ${ctx.url}\n` : ''}${ctx.content.substring(0, 800)}`
+    )
     .join('\n\n---\n\n');
 
   // The header used to call every passage "authoritative" and tell the model to align with it.

@@ -8,7 +8,7 @@ import { loggingService } from '../services/loggingService';
 import { workflowService } from '../services/workflowService';
 import { withUsageContext } from '../services/usageContext';
 import { CurriculumWorkflow } from '../models/CurriculumWorkflow';
-import { AssessmentUserPreferences } from '../types/assessmentGenerator';
+import { AssessmentUserPreferences, DEFAULT_FORMATIVE_TYPES } from '../types/assessmentGenerator';
 import { requirePreviousApproval } from '../middleware/approvalGate';
 
 const router = Router();
@@ -41,10 +41,7 @@ router.post('/:id/step7/stream', validateJWT, loadUser, async (req: Request, res
       academicTypes: req.body.academicTypes || ['None'],
       summativeFormat: req.body.summativeFormat || 'mixed_format',
       userDefinedSummativeDescription: req.body.userDefinedSummativeDescription,
-      formativeTypesPerUnit: req.body.formativeTypesPerUnit || [
-        'Short quizzes',
-        'MCQ knowledge checks',
-      ],
+      formativeTypesPerUnit: req.body.formativeTypesPerUnit || [...DEFAULT_FORMATIVE_TYPES],
       formativePerModule: Number(req.body.formativePerModule) || 2,
       weightages: {
         formative: req.body.weightages?.formative ? Number(req.body.weightages.formative) : 30,

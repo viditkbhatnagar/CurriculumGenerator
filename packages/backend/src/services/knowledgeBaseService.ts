@@ -69,7 +69,7 @@ export class KnowledgeBaseService {
 
         const id = await vectorSearchService.storeEmbedding({
           content: chunk.content,
-          sourceUrl: source.type === 'url' ? (source.content as string) : '',
+          sourceUrl: source.type === 'url' ? (source.content as string) : source.metadata.sourceUrl || '',
           sourceType: source.type,
           publicationDate: source.metadata.publicationDate,
           domain: source.metadata.domain,
@@ -77,6 +77,7 @@ export class KnowledgeBaseService {
           metadata: {
             title: source.metadata.title,
             author: source.metadata.author,
+            sourceYear: source.metadata.sourceYear,
             tags: source.metadata.tags,
             chunkIndex: chunk.metadata.chunkIndex,
             totalChunks: chunk.metadata.totalChunks,

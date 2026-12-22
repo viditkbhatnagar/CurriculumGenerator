@@ -8,11 +8,13 @@
 
 import {
   scenarioProfileFor,
+  isUkSetting,
   scenarioDirective,
   INTERNATIONAL_BALANCE_RULE,
   ukLawInNonUkCases,
   ukLawRepairNote,
 } from '../services/scenarioContext';
+import { scenarioExpansionPrompt } from '../services/caseStudySpec';
 
 describe('scenarioProfileFor', () => {
   it('is deterministic, so a regenerated module keeps its organisation', () => {
@@ -211,5 +213,63 @@ describe('ukLawRepairNote', () => {
     expect(note).toMatch(/names an instrument or regulator that genuinely applies/);
     expect(note).toMatch(/states the underlying principle/);
     expect(note).toMatch(/Keep everything else about the case/);
+  });
+});
+
+describe('a programme that states its target market', () => {
+  const market = 'Private hospitals in India';
+
+  it('keeps the rotation exactly as it was when no market is stated', () => {
+    expect(scenarioProfileFor(1)).toEqual(scenarioProfileFor(1, ''));
+    expect(scenarioProfileFor(1).organisation).not.toBe('');
+  });
+
+  it('sets every module in the stated market, never in the rotation sector', () => {
+    // On the hospital diploma the rotation gave modules 2, 4 and 6 an energy company in
+    // Madrid, an education-technology firm and an agri-tech company in Casablanca.
+    for (let i = 0; i < 12; i += 1) {
+      const rotation = scenarioProfileFor(i);
+      const profile = scenarioProfileFor(i, market);
+      const directive = scenarioDirective(profile, 'Quality and Patient Safety');
+      expect(profile.region).toBe(market);
+      expect(directive).toContain(market);
+      expect(directive).not.toContain(rotation.organisation);
+      expect(directive).not.toContain(rotation.city);
+    }
+  });
+
+  it('gives each case of each module a different first letter for its organisation', () => {
+    const letters = [];
+    for (let i = 0; i < 6; i += 1) {
+      letters.push(
+        scenarioProfileFor(i, market, 0).initial,
+        scenarioProfileFor(i, market, 1).initial
+      );
+    }
+    expect(new Set(letters).size).toBe(12);
+  });
+
+  it('treats a stated UK market as a UK setting for the law rule', () => {
+    expect(isUkSetting('United Kingdom')).toBe(true);
+    expect(isUkSetting('Private hospitals in the UK')).toBe(true);
+    expect(isUkSetting(market)).toBe(false);
+    expect(scenarioDirective(scenarioProfileFor(0, market))).toContain('NOT set in the UK');
+    expect(scenarioDirective(scenarioProfileFor(0, 'NHS trusts in England'))).toContain(
+      'IS set in the UK'
+    );
+  });
+});
+
+describe('scenarioExpansionPrompt', () => {
+  it('quotes the count, the range and the scenario, and asks for the scenario only', () => {
+    const prompt = scenarioExpansionPrompt('Asha Rao faced a choice.', 312, {
+      min: 700,
+      max: 1200,
+    });
+    expect(prompt).toContain('312 words');
+    expect(prompt).toContain('700 to 1200');
+    expect(prompt).toContain('about 950 words');
+    expect(prompt).toContain('Asha Rao faced a choice.');
+    expect(prompt).toContain('Return only the scenario text');
   });
 });
