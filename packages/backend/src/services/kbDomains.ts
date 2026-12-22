@@ -21,9 +21,20 @@ export const KB_DOMAINS = [
   // stored as of 2026-09-30, so a request for subject books alone finds nothing, which is
   // the honest answer rather than generic curriculum-design passages.
   'subject_knowledge',
+  // Instructional-design and LMS standards (WCAG, UNESCO, Mayer and others), added 2026-12-10
+  // on Rejin sir's request. No step reads them until the standards layer is designed and
+  // approved, so they are opt-in: see OPT_IN_DOMAINS.
+  'design_standards',
 ] as const;
 
 export type KBDomain = (typeof KB_DOMAINS)[number];
+
+/**
+ * Domains searched only when a caller names them. A search that names no domains (the Step 2
+ * competency evidence check, for one) means "the whole knowledge base as it was", so these are
+ * left out of it.
+ */
+export const OPT_IN_DOMAINS: readonly KBDomain[] = ['design_standards'];
 
 const ALIASES: Record<string, KBDomain[]> = {
   'curriculum-design': ['curriculum_design'],
@@ -34,6 +45,7 @@ const ALIASES: Record<string, KBDomain[]> = {
   typeofoutputs: ['output_templates'],
   'uk-diploma-programs': ['uk_diploma_programs'],
   'subject-books': ['subject_knowledge'],
+  'design-standards': ['design_standards'],
 };
 
 const isStoredDomain = (name: string): name is KBDomain =>

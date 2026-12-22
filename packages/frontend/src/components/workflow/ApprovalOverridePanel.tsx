@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const MIN_REASON = 10;
 
@@ -22,10 +22,17 @@ export default function ApprovalOverridePanel({
   onCancel: () => void;
 }) {
   const [reason, setReason] = useState('');
+  // Some screens have an Approve button far from this panel; bring the refusal to the reader.
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // A block body: an effect must return nothing (or a cleanup), whatever scrollIntoView returns.
+    box.current?.scrollIntoView({ block: 'center' });
+  }, []);
   const ready = reason.trim().length >= MIN_REASON;
 
   return (
     <section
+      ref={box}
       role="alert"
       aria-labelledby={`override-${stepNumber}`}
       className="rounded-xl border border-amber-300 bg-amber-50 p-5"

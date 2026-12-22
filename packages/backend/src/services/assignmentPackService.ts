@@ -79,6 +79,8 @@ interface WorkflowContext {
   deliveryMode: string;
   creditFramework: any;
   targetLearner: any;
+  /** The market the author stated at Step 7; scenarios are set in it (services/scenarioContext). */
+  targetMarket?: string;
   plos: Array<{ id: string; statement: string; bloomLevel: string }>;
   assessmentStrategy: any;
   caseStudies: any[];
@@ -362,7 +364,7 @@ ${
     // continue into the later assignment packs" — so the same per-module profile Steps 7 and 8
     // use is applied here, keyed on the module's own sequence so a pack is set in the same
     // place as the assessment it converts.
-    const packProfile = scenarioProfileFor(module.moduleIndex ?? 0);
+    const packProfile = scenarioProfileFor(module.moduleIndex ?? 0, context.targetMarket);
 
     return `Generate a COMPLETE ASSIGNMENT PACK for the following module, tailored for ${variantLabel} delivery.
 ${scenarioDirective(packProfile, module.moduleTitle)}

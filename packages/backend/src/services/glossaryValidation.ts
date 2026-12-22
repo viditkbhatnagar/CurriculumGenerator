@@ -223,3 +223,64 @@ export function usSpellings(terms: GlossaryTermLike[]): { term: string; words: s
   }
   return found;
 }
+
+/** The definition length the glossary is held to (Step 9 validation). */
+export const DEFINITION_WORDS = { min: 20, max: 40 };
+
+const wordsIn = (text: unknown): number => String(text || '').split(/\s+/).length;
+
+/** The terms whose definition is outside the range, for the one rewrite Step 9 asks for. */
+export function definitionsOutOfRange<T extends { term?: string; definition?: string }>(
+  terms: T[]
+): T[] {
+  return (terms || []).filter((t) => {
+    const n = wordsIn(t?.definition);
+    return n < DEFINITION_WORDS.min || n > DEFINITION_WORDS.max;
+  });
+}
+
+/**
+ * The request to rewrite definitions that are outside the range.
+ *
+ * Each definition is quoted with its own word count. Asked only to "rewrite at 24 to 36 words",
+ * the model returned 14 to 18 words again for 18 of 24 definitions on the hospital diploma
+ * (22 December 2026): it does not count, so it is told the count and given a shape to fill.
+ */
+export function definitionRewritePrompt(
+  wrongLength: { term?: string; definition?: string }[]
+): string {
+  return [
+    `Each glossary definition below is outside the required ${DEFINITION_WORDS.min} to ${DEFINITION_WORDS.max} words. Its word count is given in brackets.`,
+    "Rewrite each one as two sentences totalling 28 to 36 words: the first says what the term is, the second says what it is used for or why it matters to this programme's learners.",
+    'Keep the meaning and UK English. Do not use the term to define itself. Add no law, regulator, standard or figure that the definition does not already contain.',
+    '',
+    ...wrongLength.map((t) => `- ${t.term} [${wordsIn(t.definition)} words]: ${t.definition}`),
+    '',
+    'Return ONLY valid JSON: { "definitions": [ { "term": "exactly as given", "definition": "..." } ] }',
+  ].join('\n');
+}
+
+/**
+ * Put rewritten definitions in place, by term. A rewrite that is still outside the range is not
+ * taken: the original stays and the check goes on reporting it.
+ */
+export function applyRewrittenDefinitions<T extends { term?: string; definition?: string }>(
+  terms: T[],
+  rewrites: { term?: string; definition?: string }[]
+): { terms: T[]; replaced: number } {
+  const byTerm = new Map<string, string>();
+  for (const r of rewrites || []) {
+    const n = wordsIn(r?.definition);
+    if (r?.term && n >= DEFINITION_WORDS.min && n <= DEFINITION_WORDS.max) {
+      byTerm.set(String(r.term).toLowerCase(), String(r.definition));
+    }
+  }
+  let replaced = 0;
+  const out = (terms || []).map((t) => {
+    const fresh = byTerm.get(String(t?.term || '').toLowerCase());
+    if (!fresh || !definitionsOutOfRange([t]).length) return t;
+    replaced += 1;
+    return { ...t, definition: fresh };
+  });
+  return { terms: out, replaced };
+}

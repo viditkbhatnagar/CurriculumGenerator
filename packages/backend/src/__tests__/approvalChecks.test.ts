@@ -63,3 +63,13 @@ describe('Step 4 progression', () => {
     expect(failedChecks(4, { progressionProblems: [] })).toEqual([]);
   });
 });
+
+describe('Step 2 minimum', () => {
+  it('holds fewer than 10 items for a reason instead of refusing outright', () => {
+    const issues = failedChecks(2, { totalItems: 8 });
+    expect(issues).toHaveLength(1);
+    expect(approvalDecision(issues, undefined).allowed).toBe(false);
+    expect(approvalDecision(issues, 'Evidence supports only eight items here').allowed).toBe(true);
+    expect(failedChecks(2, { totalItems: 12 })).toEqual([]);
+  });
+});

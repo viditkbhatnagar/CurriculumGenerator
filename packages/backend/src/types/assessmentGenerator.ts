@@ -66,6 +66,23 @@ export type FormativeType =
   | 'Coding / technical tasks'
   | 'None';
 
+/**
+ * The formative types used when a request names none: the Step 7 form's own starting selection
+ * (every type except coding tasks, which an author opts into). The server used to fall back to
+ * the two quiz types alone, so a run started without the form graded every module by quiz, the
+ * fault Logan reported on 17 November 2026 (audit of 21 December 2026).
+ */
+export const DEFAULT_FORMATIVE_TYPES: FormativeType[] = [
+  'Short quizzes',
+  'MCQ knowledge checks',
+  'Scenario-based micro-tasks',
+  'Worksheets / problem sets',
+  'Short written reflections',
+  'Mini-case exercises',
+  'Discussion prompts',
+  'Practice simulations',
+];
+
 export type AssessmentMappingStrategy = 'hybrid'; // Currently fixed to hybrid
 
 export type HigherOrderPloPolicy = 'yes' | 'no' | 'partial';

@@ -250,6 +250,19 @@ describe('rendering', () => {
     ).toContain('Impact × Likelihood');
   });
 
+  it('gives an opening slide without notes the welcome note, and leaves a teaching slide alone', () => {
+    const [first, second] = (pptGenerationService as any).postProcessSlides(
+      [
+        { type: 'title', title: 'Healthcare Laws and Compliance', notes: '' },
+        { type: 'bullets', title: 'Key legislation', content: ['One point'], notes: '' },
+      ],
+      { lessonNumber: 12, lessonTitle: 'Healthcare Laws and Compliance' },
+      { moduleCode: 'M01', moduleTitle: 'Healthcare Systems' }
+    );
+    expect(first.speakerNotes).toContain('Welcome to Lesson 12: Healthcare Laws and Compliance');
+    expect(second.speakerNotes).toBe('');
+  });
+
   it('keeps explanatory bullets and the new fields when post-processing', () => {
     const long = 'A'.repeat(180);
     const [s] = (pptGenerationService as any).postProcessSlides(
@@ -307,10 +320,11 @@ describe('asking again for a cut-off deck', () => {
     sources: [],
   };
   const cut = Array.from({ length: 7 }, (_, i) => slide('bullets', `Point ${i}`));
+  // With notes: a deck whose slides have empty notes is now asked for once more (deckRules).
   const whole = [
     ...Array.from({ length: 11 }, (_, i) => slide('bullets', `Point ${i}`)),
     slide('bullets', 'Summary'),
-  ];
+  ].map((s) => ({ ...s, speakerNotes: 'Say this.' }));
 
   afterEach(() => jest.restoreAllMocks());
 

@@ -268,3 +268,16 @@ export function step7ValidationOf(workflow: {
 export function step7Passed(validation: Step7Validation): boolean {
   return Object.values(validation).every((v) => v === true || v === null || typeof v === 'number');
 }
+
+/**
+ * The id of an assessment, set in code from its module and its place in the module's plan. The
+ * model was shown "form-<module>-001" as an example and copied it for every assessment of a
+ * module, so two assessments shared an id and the edit screen could open only one of them; ids
+ * were repaired only when the programme was next opened (8 duplicates on the AI programme of
+ * December 2026). The same module and slot always give the same id, so regenerating a module
+ * replaces its assessments under the ids they had.
+ */
+export function assessmentIdFor(moduleId: unknown, slot: number, indexInSlot = 0): string {
+  const base = `form-${String(moduleId)}-${String(slot + 1).padStart(3, '0')}`;
+  return indexInSlot ? `${base}-${indexInSlot + 1}` : base;
+}

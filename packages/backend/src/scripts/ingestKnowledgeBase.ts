@@ -9,6 +9,11 @@
  *   npx tsx src/scripts/ingestKnowledgeBase.ts
  *   npx tsx src/scripts/ingestKnowledgeBase.ts --dry-run
  *   npx tsx src/scripts/ingestKnowledgeBase.ts --folder Accreditations
+ *   npx tsx src/scripts/ingestKnowledgeBase.ts --folder <folder> --manifest <sources.json>
+ *
+ * --manifest: JSON listing where each file was published, { "sources": [ { "savedAs": "<path
+ * under Curriculum-Generator-KB>", "url": "https://..." } ] } or the array alone. The URL is
+ * stored on every chunk of that file so a step can cite the document. Without it, no URL.
  *
  * The documents are used to enhance GPT-5's curriculum generation with domain-specific knowledge.
  */
@@ -29,6 +34,8 @@ const DOMAIN_MAPPING: Record<string, string> = {
   'Subject Books': 'subject_knowledge',
   typeOfOutputs: 'output_templates',
   'UK-Diploma-Programs': 'uk_diploma_programs',
+  'Design Standards': 'design_standards',
+  'Design Standards - Reference Only': 'design_standards',
 };
 
 // Credibility scores based on source type
@@ -40,6 +47,8 @@ const CREDIBILITY_SCORES: Record<string, number> = {
   'Subject Books': 80,
   typeOfOutputs: 75,
   'UK-Diploma-Programs': 90,
+  'Design Standards': 90,
+  'Design Standards - Reference Only': 80,
 };
 
 // Tags mapping based on folder
@@ -51,6 +60,10 @@ const TAGS_MAPPING: Record<string, string[]> = {
   'Subject Books': ['reference', 'textbook', 'domain-knowledge'],
   typeOfOutputs: ['templates', 'examples', 'output-formats'],
   'UK-Diploma-Programs': ['uk-education', 'diploma', 'qualifications', 'nvq'],
+  // Openly licensed: passages may be passed to the AI once the standards layer is approved.
+  'Design Standards': ['design-standards', 'open-licence'],
+  // Not openly licensed: for people writing the layer's rules; never passed to the AI or quoted.
+  'Design Standards - Reference Only': ['design-standards', 'reference-only'],
 };
 
 interface IngestionStats {
@@ -123,20 +136,53 @@ function extractTitleFromFilename(filename: string): string {
   return baseName.replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+export interface ManifestSource {
+  url: string;
+  publisher?: string;
+  year?: number;
+}
+
+/** The year a manifest entry gives: its page date, else the first year in its title. */
+export function manifestYear(e: { pageUpdated?: string; title?: string }): number | undefined {
+  const m = /^(\d{4})/.exec(e.pageUpdated || '') || /\b((?:19|20)\d{2})\b/.exec(e.title || '');
+  return m ? Number(m[1]) : undefined;
+}
+
+/** savedAs (forward slashes, relative to the knowledge-base folder) -> where it was published. */
+export function readManifest(file?: string): Map<string, ManifestSource> {
+  const urls = new Map<string, ManifestSource>();
+  if (!file) return urls;
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const e of Array.isArray(raw) ? raw : raw.sources || []) {
+    if (typeof e?.savedAs !== 'string' || typeof e?.url !== 'string') continue;
+    urls.set(e.savedAs, {
+      url: e.url,
+      publisher: typeof e.publisher === 'string' ? e.publisher : undefined,
+      year: manifestYear(e),
+    });
+  }
+  return urls;
+}
+
 async function ingestDocument(
   knowledgeBaseService: KnowledgeBaseService,
   filePath: string,
   rootDir: string,
-  dryRun: boolean
+  dryRun: boolean,
+  urls: Map<string, ManifestSource> = new Map()
 ): Promise<{ success: boolean; chunks?: number; error?: string }> {
   const { domain, credibility, tags } = getMetadataFromPath(filePath, rootDir);
   const ext = path.extname(filePath).toLowerCase();
   const type = ext === '.pdf' ? 'pdf' : 'docx';
 
   const title = extractTitleFromFilename(filePath);
+  const published = urls.get(path.relative(rootDir, filePath).split(path.sep).join('/'));
+  const sourceUrl = published?.url;
 
   console.log(`\n📄 Processing: ${path.relative(rootDir, filePath)}`);
-  console.log(`   Domain: ${domain}, Credibility: ${credibility}`);
+  console.log(
+    `   Domain: ${domain}, Credibility: ${credibility}${sourceUrl ? `, URL: ${sourceUrl}` : ''}`
+  );
 
   if (dryRun) {
     console.log(`   [DRY RUN] Would ingest ${type.toUpperCase()} document`);
@@ -149,12 +195,14 @@ async function ingestDocument(
 
     const metadata: SourceMetadata = {
       title,
-      author: 'Curriculum Generator Knowledge Base',
+      author: published?.publisher || 'Curriculum Generator Knowledge Base',
       publicationDate: new Date(), // Use current date since we don't have actual publication dates
       domain,
       credibilityScore: credibility,
       tags,
       isFoundational: credibility >= 90, // Mark high-credibility sources as foundational
+      sourceUrl,
+      sourceYear: published?.year,
     };
 
     const source: DocumentSource = {
@@ -184,6 +232,8 @@ async function main() {
   const dryRun = args.includes('--dry-run');
   const folderIndex = args.indexOf('--folder');
   const targetFolder = folderIndex !== -1 ? args[folderIndex + 1] : undefined;
+  const manifestIndex = args.indexOf('--manifest');
+  const urls = readManifest(manifestIndex !== -1 ? args[manifestIndex + 1] : undefined);
 
   console.log('═══════════════════════════════════════════════════════════════════');
   console.log('   CURRICULUM GENERATOR - KNOWLEDGE BASE INGESTION');
@@ -262,7 +312,7 @@ async function main() {
     const doc = documents[i];
     console.log(`\n[${i + 1}/${documents.length}]`);
 
-    const result = await ingestDocument(knowledgeBaseService, doc, kbPath, dryRun);
+    const result = await ingestDocument(knowledgeBaseService, doc, kbPath, dryRun, urls);
     stats.processed++;
 
     if (result.success) {
@@ -332,7 +382,9 @@ async function main() {
   process.exit(stats.failed > 0 ? 1 : 0);
 }
 
-main().catch((error) => {
-  console.error('Fatal error:', error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error('Fatal error:', error);
+    process.exit(1);
+  });
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import ApprovalOverridePanel from './ApprovalOverridePanel';
 import { useState, useEffect } from 'react';
 import { useSubmitStep9, useApproveStep9 } from '@/hooks/useWorkflow';
 import { api } from '@/lib/api';
@@ -678,6 +679,8 @@ export default function Step9View({ workflow, onComplete: _onComplete, onRefresh
   const submitStep9 = useSubmitStep9();
   const approveStep9 = useApproveStep9();
   const [error, setError] = useState<string | null>(null);
+  // What the step's own checks found when approval was refused (ApprovalOverridePanel).
+  const [overrideIssues, setOverrideIssues] = useState<string[] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'alphabetical' | 'modules'>('alphabetical');
@@ -751,15 +754,23 @@ export default function Step9View({ workflow, onComplete: _onComplete, onRefresh
     }
   };
 
-  const handleApprove = async () => {
+  const handleApprove = async (overrideReason?: string) => {
     setError(null);
     try {
-      await approveStep9.mutateAsync(workflow._id);
+      await approveStep9.mutateAsync({ id: workflow._id, overrideReason });
+      setOverrideIssues(null);
       await onRefresh();
       _onComplete();
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to approve Step 9';
-      console.error('Failed to approve Step 9:', err);
+    } catch (caught) {
+      const err = caught as { code?: string; details?: string[] };
+      // The step failed its own checks: show them, with a way to approve with a reason.
+      if (err?.code === 'OVERRIDE_REQUIRED') {
+        setOverrideIssues(err.details || []);
+        return;
+      }
+      const errorMessage =
+        caught instanceof Error ? caught.message : 'Failed to approve Step 9';
+      console.error('Failed to approve Step 9:', caught);
       setError(errorMessage);
     }
   };
@@ -958,6 +969,16 @@ export default function Step9View({ workflow, onComplete: _onComplete, onRefresh
             </div>
           )}
 
+          {overrideIssues && (
+            <ApprovalOverridePanel
+              stepNumber={9}
+              issues={overrideIssues}
+              busy={approveStep9.isPending}
+              onApprove={(reason) => handleApprove(reason)}
+              onCancel={() => setOverrideIssues(null)}
+            />
+          )}
+
           {/* Generate Button */}
           <button
             onClick={handleGenerate}
@@ -1008,7 +1029,7 @@ export default function Step9View({ workflow, onComplete: _onComplete, onRefresh
             </p>
             {!isApproved && (
               <button
-                onClick={handleApprove}
+                onClick={() => handleApprove()}
                 disabled={approveStep9.isPending}
                 className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-teal-800 font-medium rounded-lg transition-all disabled:opacity-50 shadow-lg shadow-emerald-500/20"
               >

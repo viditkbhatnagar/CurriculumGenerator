@@ -206,13 +206,18 @@ export function useApproveStep2() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    // A reason is needed only below 10 items (backend services/approvalChecks).
+    mutationFn: async (args: string | { id: string; overrideReason?: string }) => {
+      const { id, overrideReason } =
+        typeof args === 'string' ? { id: args, overrideReason: undefined } : args;
       const response = await fetchAPI(`${WORKFLOW_BASE}/${id}/step2/approve`, {
         method: 'POST',
+        ...(overrideReason ? { body: JSON.stringify({ overrideReason }) } : {}),
       });
       return response;
     },
-    onSuccess: (_, id) => {
+    onSuccess: (_, args) => {
+      const id = typeof args === 'string' ? args : args.id;
       queryClient.invalidateQueries({ queryKey: ['workflow', id] });
     },
   });
@@ -498,10 +503,18 @@ export function useApproveStep8() {
   return useMutation({
     // `notRequired` records that the programme needs no case studies. Without it the server
     // refuses to approve a Step 8 that holds none.
-    mutationFn: async ({ id, notRequired }: { id: string; notRequired?: boolean }) => {
+    mutationFn: async ({
+      id,
+      notRequired,
+      overrideReason,
+    }: {
+      id: string;
+      notRequired?: boolean;
+      overrideReason?: string;
+    }) => {
       const response = await fetchAPI(`${WORKFLOW_BASE}/${id}/step8/approve`, {
         method: 'POST',
-        body: JSON.stringify({ notRequired: !!notRequired }),
+        body: JSON.stringify({ notRequired: !!notRequired, overrideReason }),
       });
       return response;
     },
@@ -535,14 +548,20 @@ export function useApproveStep9() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    // A reason is needed only when the step failed its checks (backend services/approvalChecks).
+    mutationFn: async (args: string | { id: string; overrideReason?: string }) => {
+      const { id, overrideReason } =
+        typeof args === 'string' ? { id: args, overrideReason: undefined } : args;
       const response = await fetchAPI(`${WORKFLOW_BASE}/${id}/step9/approve`, {
         method: 'POST',
+        ...(overrideReason ? { body: JSON.stringify({ overrideReason }) } : {}),
       });
       return response;
     },
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: ['workflow', id] });
+    onSuccess: (_, args) => {
+      queryClient.invalidateQueries({
+        queryKey: ['workflow', typeof args === 'string' ? args : args.id],
+      });
     },
   });
 }
@@ -571,14 +590,20 @@ export function useApproveStep10() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    // A reason is needed only when the step failed its checks (backend services/approvalChecks).
+    mutationFn: async (args: string | { id: string; overrideReason?: string }) => {
+      const { id, overrideReason } =
+        typeof args === 'string' ? { id: args, overrideReason: undefined } : args;
       const response = await fetchAPI(`${WORKFLOW_BASE}/${id}/step10/approve`, {
         method: 'POST',
+        ...(overrideReason ? { body: JSON.stringify({ overrideReason }) } : {}),
       });
       return response;
     },
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: ['workflow', id] });
+    onSuccess: (_, args) => {
+      queryClient.invalidateQueries({
+        queryKey: ['workflow', typeof args === 'string' ? args : args.id],
+      });
     },
   });
 }
@@ -611,14 +636,20 @@ export function useApproveStep11() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    // A reason is needed only when the step failed its checks (backend services/approvalChecks).
+    mutationFn: async (args: string | { id: string; overrideReason?: string }) => {
+      const { id, overrideReason } =
+        typeof args === 'string' ? { id: args, overrideReason: undefined } : args;
       const response = await fetchAPI(`${WORKFLOW_BASE}/${id}/step11/approve`, {
         method: 'POST',
+        ...(overrideReason ? { body: JSON.stringify({ overrideReason }) } : {}),
       });
       return response;
     },
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: ['workflow', id] });
+    onSuccess: (_, args) => {
+      queryClient.invalidateQueries({
+        queryKey: ['workflow', typeof args === 'string' ? args : args.id],
+      });
     },
   });
 }
@@ -695,14 +726,20 @@ export function useApproveStep12() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    // A reason is needed only when the step failed its checks (backend services/approvalChecks).
+    mutationFn: async (args: string | { id: string; overrideReason?: string }) => {
+      const { id, overrideReason } =
+        typeof args === 'string' ? { id: args, overrideReason: undefined } : args;
       const response = await fetchAPI(`${WORKFLOW_BASE}/${id}/step12/approve`, {
         method: 'POST',
+        ...(overrideReason ? { body: JSON.stringify({ overrideReason }) } : {}),
       });
       return response;
     },
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: ['workflow', id] });
+    onSuccess: (_, args) => {
+      queryClient.invalidateQueries({
+        queryKey: ['workflow', typeof args === 'string' ? args : args.id],
+      });
     },
   });
 }
@@ -747,18 +784,40 @@ export function useSubmitStep13() {
   });
 }
 
+/** Record a step as not required for the programme, or bring it back. */
+export function useSetStepNotRequired() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: { id: string; stepNumber: number; notRequired: boolean }) =>
+      fetchAPI(`${WORKFLOW_BASE}/${args.id}/step/${args.stepNumber}/not-required`, {
+        method: 'POST',
+        body: JSON.stringify({ notRequired: args.notRequired }),
+      }),
+    onSuccess: (_, args) => {
+      queryClient.invalidateQueries({ queryKey: ['workflow', args.id] });
+    },
+  });
+}
+
 export function useApproveStep13() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    // A reason is needed only when the step failed its checks (backend services/approvalChecks).
+    mutationFn: async (args: string | { id: string; overrideReason?: string }) => {
+      const { id, overrideReason } =
+        typeof args === 'string' ? { id: args, overrideReason: undefined } : args;
       const response = await fetchAPI(`${WORKFLOW_BASE}/${id}/step13/approve`, {
         method: 'POST',
+        ...(overrideReason ? { body: JSON.stringify({ overrideReason }) } : {}),
       });
       return response;
     },
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: ['workflow', id] });
+    onSuccess: (_, args) => {
+      queryClient.invalidateQueries({
+        queryKey: ['workflow', typeof args === 'string' ? args : args.id],
+      });
     },
   });
 }

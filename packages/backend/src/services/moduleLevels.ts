@@ -87,8 +87,19 @@ const isLevel = (v: unknown): v is number => typeof v === 'number' && v >= 1 && 
 
 export { ukLevelFromEqf };
 
-export function levelLabelOf(framework: LevelFramework, level: number, year: number): string {
-  return `${framework} Level ${level} · Year ${year}`;
+/**
+ * A level nobody stated is not presented as a regulated one (audit item 1b.5): the label
+ * names no framework and says the level is assumed.
+ */
+export function levelLabelOf(
+  framework: LevelFramework,
+  level: number,
+  year: number,
+  assumed = false
+): string {
+  return assumed
+    ? `Level ${level} (assumed; not a regulated qualification) · Year ${year}`
+    : `${framework} Level ${level} · Year ${year}`;
 }
 
 function programmeLevels(step1: any) {
@@ -127,6 +138,7 @@ export function deriveModuleLevels(modules: ModuleLike[], step1: any): ModuleLev
   const list = modules || [];
   const { system, framework, top, framing } = programmeLevels(step1);
   const creditSystem = step1?.creditFramework?.system;
+  const assumed = levelOriginOf(step1) === 'default';
   const credits = programmeCredits(step1, list);
   const yearCredits = YEAR_CREDITS[system];
   const years = credits && yearCredits ? Math.max(1, Math.ceil(credits / yearCredits)) : 1;
@@ -166,7 +178,7 @@ export function deriveModuleLevels(modules: ModuleLike[], step1: any): ModuleLev
         year,
         level: m.level,
         levelFramework: fw,
-        levelLabel: levelLabelOf(fw, m.level, year),
+        levelLabel: levelLabelOf(fw, m.level, year, assumed && stored === 'derived'),
         levelOrigin: stored,
         position,
       };
@@ -183,7 +195,12 @@ export function deriveModuleLevels(modules: ModuleLike[], step1: any): ModuleLev
       year,
       level,
       levelFramework: framework,
-      levelLabel: levelLabelOf(framework, level, year),
+      levelLabel: levelLabelOf(
+        framework,
+        level,
+        year,
+        assumed && explicitLevel == null && !groupYear
+      ),
       levelOrigin: explicitLevel != null || groupYear ? 'blueprint' : 'derived',
       position,
     };

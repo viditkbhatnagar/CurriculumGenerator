@@ -38,6 +38,8 @@ export function exportContentOf(workflow: any) {
     knowledgeLibrary: workflow.knowledgeLibrary,
     // Steps out of date since Step 5's sources changed (services/sourcesStaleness).
     staleSteps: workflow.staleSteps,
+    // Steps recorded as not required and left out of the download (services/stepNotRequired).
+    stepsNotRequired: workflow.stepsNotRequired,
   };
 }
 

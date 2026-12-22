@@ -21,6 +21,13 @@ import { loggingService } from './loggingService';
 import { KnowledgeBaseService } from './knowledgeBaseService';
 import { getWorkflowBookGrounding, buildBookGroundingBlock } from './bookGroundingService';
 import { formatKBContextForPrompt, retrieveKBContext } from './kbRetrieval';
+import {
+  knowledgeBaseSources,
+  knowledgeBaseSourcesServingOutcomes,
+  markKnowledgeBaseSources,
+  moduleSourceQueries,
+} from './moduleSourceQueries';
+import { checkModelLinks } from './sourceLinkCheck';
 import { occupationPromptBlock } from './occupations/occupationStore';
 import { capturePrompts, CapturedPrompt } from './promptCapture';
 import { programmeContextBlock, programmeFraming } from './programmeFraming';
@@ -31,6 +38,7 @@ import {
   readingBudgetFor,
   sourceComplexity,
   tidyModuleReadings,
+  topUpReadings,
 } from './readingCuration';
 import {
   deliveryGuidance,
@@ -57,6 +65,9 @@ import {
 } from './credit/programme';
 import {
   caseLengthValid,
+  caseLengthRepairNote,
+  scenarioExpansionPrompt,
+  scenarioWords,
   caseLevelFor,
   caseSpecFor,
   caseTierGuide,
@@ -124,9 +135,13 @@ import {
   filterCrossReferences,
   mergeAcronymEntries,
   usSpellings,
+  DEFINITION_WORDS,
+  applyRewrittenDefinitions,
+  definitionRewritePrompt,
+  definitionsOutOfRange,
 } from './glossaryValidation';
 import { attachTextbookSources } from './glossaryTextbookSources';
-import { balanceCoreSupplementary } from './readingRanges';
+import { MIN_READINGS, balanceCoreSupplementary } from './readingRanges';
 import { searchConcepts } from '../knowledge/retrieval';
 import { visibleConcept } from '../knowledge/bookAccess';
 import { chaptersServingOutcomes } from '../knowledge/chapterSources';
@@ -176,7 +191,23 @@ import { normaliseTopic } from '../utils/topicShape';
 import { levelsFor, ukLevelOf, withModuleLevels } from './moduleLevels';
 import { moduleContextBlock } from './moduleContext';
 import { caseDifficultyChecks, caseSpecForModule, caseTopicsFor } from './caseDifficulty';
-import { essentialKscIdsOf, step4ValidationReport, studentHoursOf } from './step4Validation';
+import {
+  essentialKscIdsOf,
+  step4Progression,
+  step4ValidationReport,
+  studentHoursOf,
+} from './step4Validation';
+import {
+  LEVEL_RULE,
+  OUTCOME_COUNT_RULE,
+  levelSummary,
+  minOutcomesFor,
+  modulesShortOfOutcomes,
+  unlinkedEssentials,
+  unlinkedProgrammeOutcomes,
+  untaughtTopics,
+  TOPIC_RULE,
+} from './step4Guidance';
 
 // ============================================================================
 // CREDIT CALCULATION UTILITIES
@@ -257,6 +288,20 @@ const SINGLE_CALL_MODULE_LIMIT = 8;
 
 /** Appended to a module's source prompt when its first answer had no applied source. */
 const APPLIED_ONLY_INSTRUCTION = `THIS REQUEST IS FOR APPLIED SOURCES ONLY. The module's first list had no applied source, and every module needs at least one. Return 2-3 sources of type "applied": free industry_report, professional_body or government_research publications from real, named organisations that support this module's outcomes, each with its URL. Return no academic sources.`;
+
+// Step 5 used to receive knowledge-base passages and cite none of them: the source mix it asks
+// for has no place for a stored document, and the passages carried no URL (programme-expansion
+// audit, doc 11). Added only when at least one passage has a URL.
+const KB_CITATION_INSTRUCTION = `
+=== CITING THE KNOWLEDGE BASE ===
+A passage above that shows a URL comes from a document the institution has approved and stored.
+If such a document genuinely covers this module, cite it as one of the sources: its title, its
+publisher, type "applied", category "government_research" for a government or standards body and
+otherwise "industry_report" or "professional_body", accessStatus "free_access", and EXACTLY the
+URL shown. It may take the place of an industry/practitioner source or the professional-body
+source, and its URL may be used although its domain is not listed below. Never change that URL,
+and never cite a passage that does not apply to this module.
+`;
 
 // Moved to utils/bloomLevels so pure, testable modules can use them; re-exported for callers.
 export { BLOOM_LEVEL_ORDER, normaliseBloomLevel } from '../utils/bloomLevels';
@@ -1736,13 +1781,24 @@ Return all ${moduleTarget} modules.`;
     const competencyItems = (workflow.step2 as any)?.competencyItems?.length
       ? (workflow.step2 as any).competencyItems
       : (workflow.step2 as any)?.attitudeItems || [];
-    const kscText = [
+    const allKscItems: any[] = [
       ...((workflow.step2 as any)?.knowledgeItems || []),
       ...((workflow.step2 as any)?.skillItems || []),
       ...competencyItems,
-    ]
-      .map((i: any) => `${i.id}: ${i.statement}`)
+    ];
+    const kscText = allKscItems
+      // Which items are essential, so the batch can see what must be taught (22 December 2026:
+      // this path listed the items without the marker and never saw the SME's job tasks).
+      .map(
+        (i: any) => `${i.id}${i.importance === 'essential' ? ' [essential]' : ''}: ${i.statement}`
+      )
       .join('\n');
+    const jobTaskLines = jobTaskPromptLines(step1?.jobRoles, jobTaskIndex(step1?.jobRoles));
+    // Where each module sits (early, middle, late). The level check uses it and the prompt never
+    // stated it (services/step4Guidance).
+    const positionOf = new Map<string, string>(
+      withModuleLevels<any>(blueprint, step1).map((m: any) => [String(m.code), String(m.phase)])
+    );
     const framing = programmeFraming(step1);
     const aims = aimIndex(step1?.programAims);
     // The job roles' matched national occupations and their tasks (occupationStore). Batches had
@@ -1750,6 +1806,15 @@ Return all ${moduleTarget} modules.`;
     const occupationSection = await occupationPromptBlock(workflowId);
 
     const detailed: any[] = [];
+    // For each module, the request and the builder of its batch, kept for the repair below.
+    const repairers = new Map<
+      string,
+      {
+        ask: (mods: any[], effort?: 'medium', note?: string) => Promise<Map<string, any>>;
+        build: (module: any, content: any, sequenceOrder: number) => any;
+        module: any;
+      }
+    >();
 
     for (let start = 0; start < blueprint.length; start += BATCH_SIZE) {
       const batch = blueprint.slice(start, start + BATCH_SIZE);
@@ -1773,7 +1838,10 @@ Return all ${moduleTarget} modules.`;
       // gaps between them (Rejin's audit: batches could not see each other).
       const writtenSoFar = detailed.length
         ? detailed
-            .map((m: any) => `${m.code} ${m.title}: ${(m.topics || []).slice(0, 8).join('; ')}`)
+            .map(
+              (m: any) =>
+                `${m.code} ${m.title} [outcome levels: ${(m.mlos || []).map((o: any) => o.bloomLevel).join(', ')}]: ${(m.topics || []).slice(0, 8).join('; ')}`
+            )
             .join('\n')
         : '';
 
@@ -1794,29 +1862,38 @@ ${plosText}
 
 KNOWLEDGE, SKILLS AND COMPETENCIES available to link:
 ${kscText}
+Across the programme, every item marked [essential] must be linked by at least one module outcome.
+
+JOB TASKS the graduate must be able to do (supplied by the SME in Step 1). Between them, the modules' topics and outcomes must prepare the learner for every task:
+${jobTaskLines}
 
 ${smeConstraintLines(step3)}
 ${kbContextSection}${occupationSection}${library.block}
 ${progressionGuidance(framing.level)} Pitch each module to where it sits in the programme.
 
+${LEVEL_RULE}
+
+OUTCOME COUNT, checked by code: ${OUTCOME_COUNT_RULE}
+
 Use UK English in all prose. The bloomLevel field is a fixed key, not prose: use exactly remember | understand | apply | analyze | evaluate | create.`;
 
       const promptFor = (
-        mods: any[]
+        mods: any[],
+        note = ''
       ) => `Write the specification for these ${mods.length} modules (batch ${batchNumber} of ${Math.ceil(blueprint.length / BATCH_SIZE)}):
 
 ${mods
   .map(
     (m: any) =>
-      `${m.code} | ${m.title} | ${m.credits ?? '?'} credits | ${m.contactHours ?? '?'} contact h | ${m.independentHours ?? '?'} independent h | ${m.group}${m.isElective ? ' | ELECTIVE' : ''}`
+      `${m.code} | ${m.title} | ${m.credits ?? '?'} credits | ${m.contactHours ?? '?'} contact h | ${m.independentHours ?? '?'} independent h | ${m.group}${m.isElective ? ' | ELECTIVE' : ''} | position: ${positionOf.get(String(m.code)) || 'middle'} | at least ${minOutcomesFor(m.totalHours ?? (m.contactHours || 0) + (m.independentHours || 0))} outcomes`
   )
   .join('\n')}
-${outlineBlock(mods)}${writtenSoFar ? `\nMODULES ALREADY SPECIFIED (do not repeat their topics; build on them where these modules come later):\n${writtenSoFar}\n` : ''}
+${outlineBlock(mods)}${note}${writtenSoFar ? `\nMODULES ALREADY SPECIFIED (do not repeat their topics; build on them where these modules come later):\n${writtenSoFar}\n` : ''}
 For EACH module return:
 - code: exactly as given above
 - description: 2-3 sentences on the module's focus
-- topics: as many as the module's content needs (usually 4-8), each named specifically enough that sources could be searched for it
-- mlos: as many Module Learning Outcomes as the module's distinct assessable capabilities need (usually 2-5, more for a larger module), each with:
+- topics: as many as the module's content needs (usually 4-8), each named specifically enough that sources could be searched for it. Between them, the topics of the modules include every subject the programme description names, each placed in the module whose title it belongs under and named in the description's own words
+- mlos: as many Module Learning Outcomes as the module's distinct assessable capabilities need (never fewer than the number given on its line above; usually 3-5, more for a larger module). ${TOPIC_RULE} Each outcome has:
     - id: "<code>-LO1", "<code>-LO2", …
     - statement: [verb] + [task] + [context], max 30 words, narrower than the PLOs it serves
     - bloomLevel: remember | understand | apply | analyze | evaluate | create
@@ -1832,8 +1909,8 @@ For EACH module return:
 
 Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [...], "mlos": [...], "contactActivities": [...], "independentActivities": [...]${library.block ? ', "topicConcepts": [...]' : ''} } ] }`;
 
-      const ask = async (mods: any[], reasoningEffort?: 'medium') => {
-        const response = await openaiService.generateContent(promptFor(mods), systemPrompt, {
+      const ask = async (mods: any[], reasoningEffort?: 'medium', note = '') => {
+        const response = await openaiService.generateContent(promptFor(mods, note), systemPrompt, {
           maxTokens: 32000,
           timeout: 1200000, // 20 minutes
           responseFormat: 'json_object',
@@ -1873,13 +1950,10 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
         }
       }
 
-      for (const module of batch) {
-        // Fall back to an empty shell rather than dropping the module — the
-        // blueprint is the contract, so a module the model skipped still has to
-        // appear and can be regenerated or filled in by hand.
-        const content = byCode.get(module.code) || {};
-        const sequenceOrder = module.sequenceOrder ?? detailed.length + 1;
-        detailed.push({
+      // One module as Step 4 stores it, from the blueprint row and what the model wrote for it.
+      // A function, so a module asked for again after the checks is built the same way.
+      const build = (module: any, content: any, sequenceOrder: number) => {
+        return {
           id: `mod-${module.code.toLowerCase()}`,
           code: module.code,
           moduleCode: module.code,
@@ -1921,7 +1995,16 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
                   .filter((t: any) => t.topic),
               }
             : {}),
-        });
+        };
+      };
+      for (const module of batch) {
+        // Fall back to an empty shell rather than dropping the module — the
+        // blueprint is the contract, so a module the model skipped still has to
+        // appear and can be regenerated or filled in by hand.
+        detailed.push(
+          build(module, byCode.get(module.code) || {}, module.sequenceOrder ?? detailed.length + 1)
+        );
+        repairers.set(String(module.code), { ask, build, module });
       }
 
       // Persist after each batch so a long run shows progress and an
@@ -1951,6 +2034,101 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
         modulesSoFar: detailed.length,
         of: blueprint.length,
       });
+    }
+
+    // The checks code is about to run on these modules (the level rule of 2 November and the
+    // outcome count). Modules that fail are asked for once more, with the failure sentences
+    // sent back, and the second answer is kept only if fewer checks fail (22 December 2026: on
+    // the hospital diploma five attempts in five were refused, and nothing asked again).
+    const failing = (list: any[]) => {
+      const leveled = withModuleLevels<any>(list, step1);
+      const audit = step4Progression(leveled, step1);
+      const short = [
+        ...modulesShortOfOutcomes(leveled),
+        ...unlinkedEssentials(
+          leveled,
+          allKscItems.filter((i: any) => i?.importance === 'essential')
+        ),
+        ...unlinkedProgrammeOutcomes(leveled, step3.outcomes || []),
+        ...untaughtTopics(leveled),
+      ];
+      return {
+        leveled,
+        codes: new Set<string>([...audit.offenders, ...short.map((x) => x.code)]),
+        problems: [...audit.problems, ...short.map((x) => x.problem)],
+      };
+    };
+    // Four rounds at most, ending early when nothing is left or two rounds running cleared
+    // nothing. On the hospital diploma a round cleared two or three failures, two rounds left
+    // some, and a round that cleared nothing was often followed by one that did.
+    let stalled = 0;
+    for (let round = 1; round <= 4 && stalled < 2; round += 1) {
+      const before = failing(detailed);
+      if (!before.codes.size) break;
+      loggingService.warn('Step 4: modules failed the computed checks; asking for them again', {
+        workflowId,
+        modules: [...before.codes],
+        problems: before.problems,
+      });
+      const carried = before.leveled
+        .filter((m: any) => before.codes.has(String(m.code)))
+        .map((m: any) => {
+          const links = (m.mlos || []).flatMap((o: any) => [
+            ...(o.linkedPLOs || []),
+            ...(o.competencyLinks || o.linkedKSCs || []),
+          ]);
+          return `${m.code}: ${[...new Set(links)].join(', ')}`;
+        })
+        .join('\n');
+      const note = `\nYOUR EARLIER SPECIFICATION OF THESE MODULES FAILED CHECKS THAT CODE WILL RUN AGAIN:\n- ${before.problems.join('\n- ')}\nThe outcome levels of every module as they stand:\n${levelSummary(before.leveled)}\nThe links each of these modules carries now, every one of which must still be carried after the rewrite:\n${carried}\nRewrite these modules in full so the checks pass. Add an outcome where that is what a check needs: a module may have more outcomes than the minimum on its line. Keep each module's subject and topics.\n`;
+      const candidate = [...detailed];
+      let remaining = before.problems.length;
+      const asks = new Set([...before.codes].map((c) => repairers.get(c)?.ask).filter(Boolean));
+      for (const ask of asks) {
+        const mods = [...before.codes]
+          .map((c) => repairers.get(c))
+          .filter((r) => r && r.ask === ask)
+          .map((r) => r!.module);
+        try {
+          const retry = await ask!(mods, 'medium', note);
+          for (const module of mods) {
+            const at = candidate.findIndex((m) => m.code === module.code);
+            if (at >= 0 && hasContent(retry.get(module.code))) {
+              // The rewrite keeps the topics of the first answer: asked to add outcomes, the
+              // model also replaced topics, which dropped subjects the description names.
+              const rebuilt = repairers
+                .get(String(module.code))!
+                .build(module, retry.get(module.code), candidate[at].sequenceOrder);
+              if (candidate[at].topics?.length) rebuilt.topics = candidate[at].topics;
+              // Each rewritten module is kept only when it leaves fewer failures: one request
+              // rewrites several modules, and some come back worse than they went.
+              const trial = [...candidate];
+              trial[at] = rebuilt;
+              const left = failing(trial).problems.length;
+              if (left < remaining) {
+                candidate[at] = rebuilt;
+                remaining = left;
+              }
+            }
+          }
+        } catch (error) {
+          loggingService.warn('Step 4: the repair request failed; the first answer is kept', {
+            workflowId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+      const after = failing(candidate);
+      const kept = after.problems.length < before.problems.length;
+      if (kept) detailed.splice(0, detailed.length, ...candidate);
+      loggingService.info('Step 4: repair request finished', {
+        workflowId,
+        round,
+        kept,
+        problemsBefore: before.problems.length,
+        problemsAfter: after.problems.length,
+      });
+      stalled = kept ? 0 : stalled + 1;
     }
 
     return this.finaliseStep4(workflowId, detailed, origin === 'uploaded' ? blueprint : []);
@@ -2565,6 +2743,9 @@ HOURS:
 
 PROGRESSION: ${progressionGuidance(framing.level)}
 
+${LEVEL_RULE}
+A module is "late" when it falls in the last third of the sequence; the final module always is.
+
 DELIVERY MODE: ${deliveryGuidance(deliveryMode)}
 
 Use UK English spelling throughout (e.g., "programme", "analyse", "behaviour").`;
@@ -2625,7 +2806,7 @@ Create exactly ${suggestedModules} MODULES with the following structure:
 
    VERIFY: the module totalHours sum to exactly ${totalHours}, and the contactHours to exactly ${contactHours}
 
-4. **MODULE LEARNING OUTCOMES (MLOs)**: as many as the module's distinct assessable capabilities need (usually 2-5; more for a larger module)
+4. **MODULE LEARNING OUTCOMES (MLOs)**: as many as the module's distinct assessable capabilities need (usually 2-5; more for a larger module). Checked by code: ${OUTCOME_COUNT_RULE}
    Each MLO must include:
    - id: Unique identifier (e.g., "M1-LO1", "M1-LO2")
    - statement: [verb] + [specific task] + [context] (max 30 words)
@@ -5642,6 +5823,7 @@ CRITICAL:
   private buildStep12Context(workflow: ICurriculumWorkflow) {
     return {
       programTitle: workflow.step1?.programTitle || 'Program',
+      targetMarket: (workflow as any).step7?.userPreferences?.targetMarket,
       programDescription: workflow.step1?.programDescription || '',
       academicLevel: workflow.step1?.academicLevel || 'certificate',
       deliveryMode: workflow.step1?.delivery?.mode || 'online',
@@ -5939,12 +6121,37 @@ CRITICAL:
     for (const module of modules) {
       const forModule = generated.filter((s: any) => s.moduleId === module.id);
       // Typed "applied" as Step 6 counts them, whatever type the model wrote.
-      const applied = forModule
+      let applied = forModule
         .filter(isAppliedSource)
         .map((s: any) =>
           s.type === 'industry' || s.type === 'applied' ? s : { ...s, type: 'applied' }
         );
       const mloIds = (module.mlos || []).map((m: any) => m.id).filter(Boolean);
+
+      // Stored documents Step 5 added in code come with no outcome links. Score them against the
+      // outcomes, as the looked-up sources are, rather than leave them unlinked.
+      const stored = applied.filter((s: any) => s.addedFromKnowledgeBase);
+      if (stored.length) {
+        await this.linkSourcesToMLOs(
+          stored,
+          module.mlos || [],
+          semantics.get(module.id),
+          applied.filter((s: any) => !s.addedFromKnowledgeBase)
+        ).catch(() => undefined);
+        // One that serves none of the module's outcomes is dropped, as an unused textbook
+        // chapter is: on Programme B, 6 of 10 served none (audit doc 11 section 7).
+        const { kept, dropped } = knowledgeBaseSourcesServingOutcomes(applied);
+        if (dropped.length) {
+          loggingService.info(
+            'Step 5: knowledge-base documents that serve no outcome were dropped',
+            {
+              moduleId: module.id,
+              documents: dropped.map((s: any) => s.title),
+            }
+          );
+          applied = kept;
+        }
+      }
 
       // Textbook chapters from the programme's library (knowledge/), with pages read from the
       // books: the core reading, and independent of the journal lookup below.
@@ -6101,6 +6308,16 @@ CRITICAL:
 
     // Anything the model attached to no module at all.
     output.push(...generated.filter((s: any) => !s.moduleId));
+
+    // Model-written industry links that do not exist are removed, by the same rule as the
+    // journal citations above: a visible gap is recoverable, a plausible fake link is not.
+    const linkCheck = await checkModelLinks(output);
+    output.splice(0, output.length, ...linkCheck.sources);
+    if (linkCheck.removed > 0) {
+      shortfalls.push(
+        `${linkCheck.removed} industry or professional link(s) did not exist (404/410) and were removed.`
+      );
+    }
 
     // Which weekly topics each source covers, for the rule of two sources per topic. If
     // scoring fails the topics stay unlinked and the rule reads "not checked".
@@ -6307,16 +6524,14 @@ CRITICAL:
     /** Ask only for applied sources: the module's first answer had none. */
     appliedOnly?: boolean;
   }): Promise<any[]> {
-    // Retrieve KB context for this specific module
-    const kbQueries = [
-      `${moduleInfo.moduleTitle} academic sources textbooks`,
-      `${moduleInfo.industrySector} ${moduleInfo.moduleTitle} publications`,
-    ];
+    // Retrieve KB context for what this module teaches (services/moduleSourceQueries)
+    const kbQueries = moduleSourceQueries(moduleInfo);
 
     const kbContexts = await retrieveKBContext(kbQueries, {
-      maxResults: 5,
+      maxResults: 8,
       minSimilarity: 0.5,
-      domains: ['standards', 'accreditations', 'Subject Books'],
+      // Occupational standards are sources for a module too; Step 5 could not see them.
+      domains: ['standards', 'accreditations', 'Subject Books', 'competency-framework'],
       stage: 'step5',
       workflowId: moduleInfo.workflowId,
       moduleId: moduleInfo.moduleId,
@@ -6331,7 +6546,7 @@ CRITICAL:
 - Professional body publications (SHRM, PMI, CIPD, ASCM, SFIA)
 - Open access repositories (DOAJ, PubMed Central, arXiv, SSRN, Google Scholar)
 - Industry research reports and practitioner publications
-- Vocational education resource selection
+- Choosing resources that suit the level the programme is studied at
 
 YOUR PRIMARY TASK: Generate HIGH-QUALITY sources that are **FREE TO ACCESS** online.
 
@@ -6417,7 +6632,7 @@ Use UK English spelling throughout.`;
 
 ⚠️ CRITICAL: Every source URL MUST lead to FREE, full-text content. No paywalls!
 
-${kbContextSection}
+${kbContextSection}${kbContexts.some((c) => c.url) ? KB_CITATION_INSTRUCTION : ''}
 
 === PROGRAMME CONTEXT ===
 
@@ -6601,8 +6816,8 @@ Return ONLY valid JSON:
 === CRITICAL REQUIREMENTS ===
 
 ✓ ALL URLs must lead to FREE content (test by clicking - no paywall!)
-✓ Use ONLY the verified domains listed above for free sources
-✓ Include at least 2 industry/practitioner sources (McKinsey, HBR, Deloitte, etc.)
+✓ Use ONLY the verified domains listed above for free sources, or the URL shown with a knowledge-base passage
+✓ Include at least 2 industry/practitioner sources (McKinsey, HBR, Deloitte, etc.); a knowledge-base document cited as above counts as one
 ✓ Include a professional body resource ONLY if one genuinely covers this module's discipline;
   otherwise substitute a third open-access academic source
 ✓ Mark any textbooks clearly as "requires_purchase" in accessStatus
@@ -6627,11 +6842,21 @@ Return ONLY valid JSON:
       const sources = (parsed.sources || []).map((s: any) => ({
         ...s,
         moduleId: moduleInfo.moduleId,
-        // The model's own claim used to stand unless it said false.
-        agiCompliant: sourceCompliant(s, new Date().getFullYear()),
       }));
 
-      return sources;
+      // Which sources are documents the model was given, decided by URL here, not by the model;
+      // those take their details from the store.
+      const marked = markKnowledgeBaseSources(sources, kbContexts);
+      // Approved stored documents found for this module are added here, for review, whether or
+      // not the model cited them: shown them with their URLs and told it may cite them, it did
+      // not (programme-expansion audit, doc 11 section 5).
+      const stored = knowledgeBaseSources(kbContexts, marked, moduleInfo.moduleId);
+      // Checked after the store's details are in. The model's own claim used to stand unless it
+      // said false.
+      return [...marked, ...stored].map((s) => ({
+        ...s,
+        agiCompliant: sourceCompliant(s, new Date().getFullYear()),
+      }));
     } catch (error) {
       loggingService.error(`Error generating sources for module ${moduleInfo.moduleId}`, {
         error: error instanceof Error ? error.message : String(error),
@@ -6911,7 +7136,11 @@ RULES:
       const parsed = this.parseJSON(response, `step6-${moduleInfo.moduleId}`);
       // Which readings are core is set in code, inside the institution's 3-6 / 4-8 ranges.
       const readings = balanceCoreSupplementary(
-        tidyModuleReadings(parsed.readings, moduleInfo.sources)
+        topUpReadings(
+          tidyModuleReadings(parsed.readings, moduleInfo.sources),
+          moduleInfo.sources,
+          MIN_READINGS
+        )
       );
 
       return {
@@ -7793,6 +8022,10 @@ CRITICAL REQUIREMENTS:
     const programTitle = workflow.step1?.programTitle || 'Program';
     const academicLevel = workflow.step1?.academicLevel || 'Level 5';
     const targetLearner = workflow.step1?.targetLearner || {};
+    // The market the author stated at Step 7; scenarios are set in it (services/scenarioContext).
+    const targetMarket = String(
+      (workflow as any).step7?.userPreferences?.targetMarket || ''
+    ).trim();
 
     // Get readings for context
     const coreReadings = workflow.step6?.readings?.filter((r: any) => r.category === 'core') || [];
@@ -7854,69 +8087,46 @@ CRITICAL REQUIREMENTS:
         caseTypes: [caseType1, caseType2],
       });
 
+      const write = (caseNumber: number, caseType: string) =>
+        this.generateCaseStudyForModule({
+          module: mod,
+          moduleIndex: i,
+          caseNumber,
+          coreReadings: modReadings.slice(0, 3).map((r: any) => r.title),
+          caseType,
+          tierInfo,
+          programTitle,
+          academicLevel,
+          industrySector,
+          targetMarket,
+          targetLearner,
+          competencies,
+          moduleContext: moduleContextBlock(workflow, i),
+        });
+      // One retry for either case, then record it. A swallowed failure left M38 with a single
+      // case study in a programme where every other module had two, and nothing reported it.
+      // Only the second case had the retry: on the hospital diploma the model refused the
+      // first case of one module in four seconds and the module was left with one.
+      const writeWithRetry = async (caseNumber: number, caseType: string) => {
+        for (let attempt = 1; attempt <= 2; attempt += 1) {
+          try {
+            const written = await write(caseNumber, caseType);
+            if (written) return written;
+          } catch (err) {
+            loggingService.warn(`Step 8: case ${caseNumber} for module ${mod.id} failed`, {
+              attempt,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          }
+        }
+        loggingService.error(`Step 8: gave up on case ${caseNumber} for module ${mod.id}`);
+        return null;
+      };
+
       // Generate both case studies for this module in parallel
       const [case1, case2] = await Promise.all([
-        this.generateCaseStudyForModule({
-          module: mod,
-          moduleIndex: i,
-          caseNumber: 1,
-          coreReadings: modReadings.slice(0, 3).map((r: any) => r.title),
-          caseType: caseType1,
-          tierInfo,
-          programTitle,
-          academicLevel,
-          industrySector,
-          targetLearner,
-          competencies,
-          moduleContext: moduleContextBlock(workflow, i),
-        }).catch((err) => {
-          loggingService.error(`Step 8: Error generating case 1 for module ${mod.id}`, {
-            error: err.message,
-          });
-          return null;
-        }),
-        this.generateCaseStudyForModule({
-          module: mod,
-          moduleIndex: i,
-          caseNumber: 2,
-          coreReadings: modReadings.slice(0, 3).map((r: any) => r.title),
-          caseType: caseType2,
-          tierInfo,
-          programTitle,
-          academicLevel,
-          industrySector,
-          targetLearner,
-          competencies,
-          moduleContext: moduleContextBlock(workflow, i),
-        }).catch(async (err) => {
-          // One retry, then record it. A swallowed failure left M38 with a single case study
-          // in a programme where every other module had two, and nothing reported it — the
-          // reviewer found it by noticing the document jumped straight to the next company.
-          loggingService.warn(`Step 8: retrying case 2 for module ${mod.id}`, {
-            error: err.message,
-          });
-          try {
-            return await this.generateCaseStudyForModule({
-              module: mod,
-              moduleIndex: i,
-              caseNumber: 2,
-              coreReadings: modReadings.slice(0, 3).map((r: any) => r.title),
-              caseType: caseType2,
-              tierInfo,
-              programTitle,
-              academicLevel,
-              industrySector,
-              targetLearner,
-              competencies,
-              moduleContext: moduleContextBlock(workflow, i),
-            });
-          } catch (retryErr) {
-            loggingService.error(`Step 8: gave up on case 2 for module ${mod.id}`, {
-              error: retryErr instanceof Error ? retryErr.message : String(retryErr),
-            });
-            return null;
-          }
-        }),
+        writeWithRetry(1, caseType1),
+        writeWithRetry(2, caseType2),
       ]);
 
       loggingService.info(`Step 8: Module ${mod.id} case studies complete`, {
@@ -7924,7 +8134,53 @@ CRITICAL REQUIREMENTS:
         case2Type: case2?.caseType,
       });
 
-      return [case1, case2].filter(Boolean);
+      // A scenario shorter than its level's range is lengthened in a call of its own, twice at
+      // most, and the longer text kept only when it is inside the range
+      // (caseStudySpec.scenarioExpansionPrompt). One longer than the range is left and reported.
+      const resized = await Promise.all(
+        [case1, case2].map(async (cs: any, at: number) => {
+          if (!cs) return cs;
+          let current = cs;
+          for (let attempt = 1; attempt <= 2; attempt += 1) {
+            const count = scenarioWords(current.scenario);
+            if (count >= tierInfo.words.min || caseLengthValid(count, tierInfo.words)) break;
+            try {
+              const longer = String(
+                await openaiService.generateContent(
+                  scenarioExpansionPrompt(String(current.scenario), count, tierInfo.words),
+                  'You are an editor of teaching case studies. You lengthen a scenario without changing its facts.',
+                  { maxTokens: 6000 }
+                )
+              ).trim();
+              const after = scenarioWords(longer);
+              const kept = caseLengthValid(after, tierInfo.words);
+              loggingService.info('Step 8: scenario lengthened', {
+                moduleId: mod.id,
+                caseNumber: at + 1,
+                attempt,
+                wordsBefore: count,
+                wordsAfter: after,
+                kept,
+              });
+              if (!kept && after <= count) break;
+              if (after > count && after <= Math.ceil(tierInfo.words.max * 1.15)) {
+                current = { ...current, scenario: longer, wordCount: after };
+              }
+            } catch (err) {
+              // Said, not swallowed: one case came back at 276 words with nothing in the log to say why.
+              loggingService.warn('Step 8: could not lengthen a scenario', {
+                moduleId: mod.id,
+                caseNumber: at + 1,
+                attempt,
+                error: err instanceof Error ? err.message : String(err),
+              });
+            }
+          }
+          return current;
+        })
+      );
+
+      return resized.filter(Boolean);
     };
 
     const results: any[][] = [];
@@ -7990,7 +8246,11 @@ CRITICAL REQUIREMENTS:
       (modules || []).findIndex((m: any) => String(m?.id) === String(moduleId));
 
     for (let pass = 1; pass <= 2; pass += 1) {
-      const leaks = ukLawInNonUkCases(caseStudies, scenarioProfileFor, moduleIndexOf);
+      const leaks = ukLawInNonUkCases(
+        caseStudies,
+        (index) => scenarioProfileFor(index, targetMarket),
+        moduleIndexOf
+      );
       if (leaks.length === 0) break;
 
       loggingService.warn('Step 8: rewriting cases that cited UK law outside the UK', {
@@ -8011,7 +8271,7 @@ CRITICAL REQUIREMENTS:
           const idx = moduleIndexOf(leak.moduleId);
           const mod = (modules || [])[idx];
           if (!mod) return null;
-          const profile = scenarioProfileFor(idx);
+          const profile = scenarioProfileFor(idx, targetMarket);
           const tierInfo = caseSpecForModule(moduleLevels, idx);
 
           try {
@@ -8025,6 +8285,7 @@ CRITICAL REQUIREMENTS:
               programTitle,
               academicLevel,
               industrySector,
+              targetMarket,
               targetLearner,
               competencies,
               moduleContext: moduleContextBlock(workflow, idx),
@@ -8085,6 +8346,8 @@ CRITICAL REQUIREMENTS:
     programTitle: string;
     academicLevel: string;
     industrySector: string;
+    /** The programme's stated target market, when there is one (services/scenarioContext). */
+    targetMarket?: string;
     targetLearner: any;
     competencies: string[];
     /** The module's level, place and what earlier modules taught (services/moduleContext). */
@@ -8106,6 +8369,7 @@ CRITICAL REQUIREMENTS:
       programTitle,
       academicLevel,
       industrySector,
+      targetMarket,
       targetLearner,
       competencies,
       repairNote,
@@ -8265,7 +8529,7 @@ Generate ONE ${caseType.replace('_', ' ').toUpperCase()} case study for this mod
 **GENERATE THE FOLLOWING:**
 
 ${repairNote ? `\n${repairNote}\n` : ''}
-${scenarioDirective(scenarioProfileFor(moduleIndex), mod.title)}
+${scenarioDirective(scenarioProfileFor(moduleIndex, targetMarket, caseNumber - 1), mod.title)}
 
 1. **CASE IDENTIFICATION:**
    - id: "case-${mod.id}-${caseNumber}"
@@ -8306,8 +8570,8 @@ ${scenarioDirective(scenarioProfileFor(moduleIndex), mod.title)}
 
 5. **INDUSTRY CONTEXT:**
    - industryContext: Specific industry setting within ${industrySector}
-   - brandName: use EXACTLY the organisation named in the setting block above (it is
-     fictitious). Do not invent a different one — ninety-two independent calls each inventing
+   - brandName: the organisation of this case, EXACTLY as the setting block above requires
+     (it is fictitious). Do not use a different one — ninety-two independent calls each inventing
      a company produced the same name fifty-nine times.
    - isRealBrand: false (ALWAYS)
    - protagonistName: Realistic name for main character
@@ -8382,15 +8646,15 @@ ${
 **EXAMPLE: MBA/Masters Level Case**
 Title: "Meridian Healthcare: The Digital Transformation Dilemma"
 Opening: "Dr. Sarah Mitchell stared at the board presentation on her laptop, knowing that in 48 hours she would need to recommend whether Meridian Healthcare should invest £12 million in a new AI-powered diagnostic platform..."
-Word Count: 950 words
+Word Count: ${Math.round((tierInfo.words.min + tierInfo.words.max) / 2)} words
 Protagonist: Chief Medical Officer
 Exhibits: 6 (Financial projections, Competitor analysis, Staff survey results, Implementation timeline, Risk assessment, Technology comparison)
 `
     : `
-**EXAMPLE: Vocational/Certification Level Case**
+**EXAMPLE: A case for a certificate or diploma level module**
 Title: "Atlas Manufacturing: The Quality Crisis"
 Opening: "James Peterson, Quality Manager at Atlas Manufacturing, had just received the third customer complaint this week about defective components..."
-Word Count: 480 words
+Word Count: ${Math.round((tierInfo.words.min + tierInfo.words.max) / 2)} words
 Protagonist: Quality Manager
 Exhibits: 3 (Defect data table, Process flow diagram, Control chart)
 `
@@ -8849,7 +9113,8 @@ Begin output now.`;
       mloIds: r.mloIds || r.linkedMLOs || [],
       linkedMLOs: r.linkedMLOs || r.mloIds || [],
       estimatedMinutes: r.estimatedMinutes ?? r.estimatedReadingMinutes ?? 30,
-      complexityLevel: r.complexityLevel || 'intermediate',
+      // What Step 6 recorded. It was stamped "intermediate" when nothing had assessed it.
+      complexityLevel: r.complexityLevel || r.complexity,
       // What Step 6 says to read and why, which the lesson writer is given (lessonSources).
       title: r.title,
       specificChapters: r.specificChapters,
@@ -8965,7 +9230,7 @@ GENERATE 6-10 GLOSSARY ENTRIES for this module's key terminology (comprehensive 
 FOR EACH TERM INCLUDE:
 1. **id**: "term-${moduleId}-{number}" (e.g., "term-${moduleId}-001")
 2. **term**: the term or phrase
-3. **definition**: 20-40 word definition (clear, Grade 10-12 level)
+3. **definition**: 20-40 word definition (clear and plain, pitched at the level this programme is studied at)
 4. **exampleSentence**: optional authentic usage example (~20 words)
 5. **technicalNote**: optional detail for advanced learners
 6. **relatedTerms**: array of related term names (ONLY terms from this glossary; leave empty rather than name a term you are not defining)
@@ -9008,7 +9273,37 @@ Return ONLY valid JSON:
       });
 
       const parsed = this.parseJSON(response, `step9-module-${moduleId}`);
-      return parsed.terms || [];
+      const terms: any[] = parsed.terms || [];
+      // Definitions outside 20-40 words are asked for again, twice at most, each quoted with its
+      // own word count, and a rewrite is taken only when it is inside the range (glossaryValidation).
+      let current = terms;
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const wrongLength = definitionsOutOfRange(current);
+        if (!wrongLength.length) break;
+        try {
+          const again = await openaiService.generateContent(
+            definitionRewritePrompt(wrongLength),
+            systemPrompt,
+            { maxTokens: 8000, timeout: 300000, responseFormat: 'json_object' }
+          );
+          const rewrites = this.parseJSON(again, `step9-module-${moduleId}-length`).definitions;
+          const fixed = applyRewrittenDefinitions(current, rewrites || []);
+          loggingService.info('Step 9: definitions rewritten for length', {
+            moduleId,
+            attempt,
+            asked: wrongLength.length,
+            replaced: fixed.replaced,
+          });
+          current = fixed.terms;
+        } catch (lengthError) {
+          loggingService.warn('Step 9: could not rewrite definitions for length', {
+            moduleId,
+            attempt,
+            error: lengthError instanceof Error ? lengthError.message : String(lengthError),
+          });
+        }
+      }
+      return current;
     } catch (error) {
       loggingService.error(`Error generating glossary for module ${moduleId}`, {
         error: error instanceof Error ? error.message : String(error),
@@ -9764,7 +10059,7 @@ How to fix:
 === STEP 3 VALIDATION (PLOs) ===
 Requirements:
 - Count: 4-8 PLOs
-- Bloom's distribution: At least 1 lower level (understand/apply) + 1 higher level (analyze/evaluate/create)
+- Bloom's distribution: follows the programme's level. At least one outcome at a higher level (analyze/evaluate/create); lower-level outcomes only where the level calls for them
 - Coverage: At least 70% of essential KSCs must be linked
 
 How to fix:
@@ -9773,14 +10068,14 @@ How to fix:
 
 === STEP 4 VALIDATION (Modules & MLOs) ===
 Requirements:
-- Modules: 6-8 modules
+- Modules: as many as the programme's credits and hours need; there is no fixed number
 - Hours: Total module hours must equal program total hours
-- MLOs per module: 2-4 MLOs each
+- MLOs per module: ${OUTCOME_COUNT_RULE}
 - PLO coverage: Every PLO must be linked to at least 1 MLO
 
 How to fix:
 - UPDATE module hours to match program total
-- ADD MLOs to modules that have fewer than 2
+- ADD MLOs to modules that have fewer than their size needs
 - UPDATE MLO linkedPLOs to ensure all PLOs are covered
 
 === STEP 5 VALIDATION (Sources - AGI Standards) ===
@@ -9905,7 +10200,9 @@ RESPOND IN JSON:
   "suggestions": [...] // For alternatives/suggestions requests
   // OR
   "proposedChanges": {...} // For direct change requests
-}`;
+}
+
+WHEN THE REQUEST NAMES SEVERAL CHANGES: return one entry in proposedChanges.updates for each of them. In "message", list only the changes that are in updates, and say plainly which requested change you could not turn into an update and why. Code counts the updates and shows the user that count, so never describe a change as made unless it is in updates.`;
 
     try {
       loggingService.info('Calling OpenAI for canvas edit', {

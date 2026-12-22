@@ -19,6 +19,11 @@ export function failedChecks(stepNumber: number, data: any): string[] {
   // Step 4 carries `progressionProblems`, computed from the modules at approval time
   // (services/step4Progression); the other steps read what they stored about themselves.
   if (stepNumber === 4) return (data.progressionProblems || []).filter(Boolean);
+  // Step 2 used to refuse outright below 10 items, which contradicts its evidence-led ceiling
+  // and refused 2 of 10 audit runs at random (programme-expansion audit, doc 10 item 1b.3).
+  if (stepNumber === 2 && typeof data.totalItems === 'number' && data.totalItems < 10) {
+    return [`Step 2 has ${data.totalItems} competency items; at least 10 are expected`];
+  }
   if (stepNumber === 5 && data.agiCompliant === false) {
     const issues = (data.complianceIssues || []).map(asText).filter(Boolean);
     return issues.length ? issues : ['Step 5 did not pass its source checks'];
@@ -49,6 +54,19 @@ function step7FailedChecks(data: any): string[] {
   }
   if (v.sufficientSampleQuestions === false) {
     issues.push('The sample question bank is short or has no multiple-choice samples');
+  }
+  // Marks that disagree, and a graded quiz where the outcomes need written or practical work
+  // (Rejin sir, 17 October; Logan, 17 November 2026), were computed and shown but did not hold
+  // approval (audit of 21 December 2026).
+  if (v.marksConsistent === false) {
+    issues.push(
+      "A graded assessment's marking guide and rubric do not add up to its mark total, or split it differently"
+    );
+  }
+  if (v.summativeFormatsFit === false) {
+    issues.push(
+      'A graded module assessment is a multiple-choice quiz although its outcomes call for written or practical work'
+    );
   }
   const failures = Array.isArray(data.sampleFailures) ? data.sampleFailures : [];
   for (const f of failures) {

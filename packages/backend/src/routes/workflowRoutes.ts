@@ -44,6 +44,13 @@ import {
   step11DeckIds,
   peekCache,
 } from '../services/exportCacheService';
+import {
+  isNotRequired,
+  markNotRequired,
+  markRequiredAgain,
+  notRequiredProblem,
+  withoutNotRequired,
+} from '../services/stepNotRequired';
 import { analyticsStorageService } from '../services/analyticsStorageService';
 import { lessonPlanService } from '../services/lessonPlanService';
 import { syllabusService } from '../services/syllabusService';
@@ -162,7 +169,8 @@ import {
   scopeProblem,
   SUBJECT_AREAS,
 } from '../services/capabilityScope';
-import { unresolvedIssues } from '../services/unresolvedIssues';
+import { failedChecksOf, unresolvedIssues } from '../services/unresolvedIssues';
+import { DEFAULT_FORMATIVE_TYPES } from '../types/assessmentGenerator';
 import {
   condensedCoverage,
   condenseRun,
@@ -170,6 +178,65 @@ import {
 } from '../services/facultyGuide/condenseRunner';
 
 const router = Router();
+
+// A step recorded as not required is not generated, edited or approved until it is brought
+// back (services/stepNotRequired). One rule here, ahead of every route of those four steps.
+router.post(/^\/([^/]+)\/step(9|11|12|13)(\/.*)?$/, async (req: Request, res: Response, next) => {
+  try {
+    const id = req.params[0];
+    const step = Number(req.params[1]);
+    if (!isValidObjectId(id)) return next();
+    const found = await CurriculumWorkflow.findById(id).select(`step${step}.notRequired`).lean();
+    if (!isNotRequired(found, step)) return next();
+    res.status(409).json({
+      success: false,
+      code: 'STEP_NOT_REQUIRED',
+      error: `Step ${step} is recorded as not required for this programme. Bring the step back before working on it.`,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Steps 8 to 13: when the step's own computed checks failed, approval needs a written reason,
+ * as Steps 4 to 7 already do. Sends the refusal and returns true, or records the reason given
+ * and returns false. The reason, the person and the time are kept on the step.
+ */
+// `checked` is the copy the checks read, when it differs from the document being saved: Step 12's
+// packs are held outside the document (step12Store), and checked without them every pack looked
+// empty, so a sound Step 12 was refused (hospital diploma, 22 December 2026).
+function heldForReason(
+  workflow: any,
+  step: number,
+  req: Request,
+  res: Response,
+  checked: any = workflow
+): boolean {
+  const decision = approvalDecision(failedChecksOf(checked, step), req.body?.overrideReason);
+  if (!decision.allowed) {
+    res.status(409).json({
+      success: false,
+      code: 'OVERRIDE_REQUIRED',
+      error: `Step ${step} did not pass its checks. Fix them, or approve with a reason.`,
+      details: decision.issues,
+    });
+    return true;
+  }
+  if (decision.override) {
+    workflow[`step${step}`].approvalOverride = {
+      ...decision.override,
+      by: (req as any).user?.id || (req as any).user?.userId,
+      at: new Date(),
+    };
+    workflow.markModified(`step${step}`);
+    loggingService.warn(`Step ${step} approved over failed checks`, {
+      workflowId: req.params.id,
+      issues: decision.override.issues.length,
+    });
+  }
+  return false;
+}
 
 // A step's first generation waits for the previous step's approval (middleware/approvalGate).
 // Registered ahead of the step routes so it runs first and passes on with next().
@@ -1756,12 +1823,23 @@ router.post('/:id/step2/approve', validateJWT, loadUser, async (req: Request, re
       return res.status(404).json({ success: false, error: 'Workflow or Step 2 not found' });
     }
 
-    // Validate minimum requirements
-    if (workflow.step2.totalItems < 10) {
-      return res.status(400).json({
+    // Fewer than 10 items is approved only with a reason, as other failed checks are.
+    const decision = approvalDecision(failedChecks(2, workflow.step2), req.body?.overrideReason);
+    if (!decision.allowed) {
+      return res.status(409).json({
         success: false,
-        error: 'At least 10 KSC items are required',
+        code: 'OVERRIDE_REQUIRED',
+        error: 'At least 10 KSC items are expected. Regenerate, or approve with a reason.',
+        details: decision.issues,
       });
+    }
+    if (decision.override) {
+      (workflow.step2 as any).approvalOverride = {
+        ...decision.override,
+        by: userId,
+        at: new Date(),
+      };
+      workflow.markModified('step2');
     }
 
     workflow.step2.approvedAt = new Date();
@@ -4304,10 +4382,7 @@ router.post('/:id/step7', validateJWT, loadUser, async (req: Request, res: Respo
       academicTypes: req.body.academicTypes || ['None'],
       summativeFormat: req.body.summativeFormat || 'mixed_format',
       userDefinedSummativeDescription: req.body.userDefinedSummativeDescription,
-      formativeTypesPerUnit: req.body.formativeTypesPerUnit || [
-        'Short quizzes',
-        'MCQ knowledge checks',
-      ],
+      formativeTypesPerUnit: req.body.formativeTypesPerUnit || [...DEFAULT_FORMATIVE_TYPES],
       formativePerModule: Number(req.body.formativePerModule) || 2,
       weightages: {
         formative: req.body.weightages?.formative ? Number(req.body.weightages.formative) : 30,
@@ -4479,7 +4554,7 @@ router.delete('/:id/step7', validateJWT, loadUser, async (req: Request, res: Res
         certificationStyles: ['None'],
         academicTypes: ['None'],
         summativeFormat: 'mixed_format',
-        formativeTypesPerUnit: ['Short quizzes', 'MCQ knowledge checks'],
+        formativeTypesPerUnit: [...DEFAULT_FORMATIVE_TYPES],
         formativePerModule: 2,
         weightages: { formative: 30, summative: 70 },
         assessmentMappingStrategy: 'hybrid',
@@ -4999,6 +5074,7 @@ router.post('/:id/step8/approve', validateJWT, loadUser, async (req: Request, re
         at: new Date(),
       };
     }
+    if (heldForReason(workflow, 8, req, res)) return;
     workflow.step8.approvedAt = new Date();
     workflow.step8.approvedBy = userId;
     workflow.markModified('step8');
@@ -5191,6 +5267,7 @@ router.post('/:id/step9/approve', validateJWT, loadUser, async (req: Request, re
       });
     }
 
+    if (heldForReason(workflow, 9, req, res)) return;
     workflow.step9.approvedAt = new Date();
     workflow.step9.approvedBy = userId;
 
@@ -5745,6 +5822,7 @@ router.post('/:id/step10/approve', validateJWT, loadUser, async (req: Request, r
     }
 
     // Mark Step 10 as approved
+    if (heldForReason(workflow, 10, req, res)) return;
     workflow.step10.approvedAt = new Date();
 
     // Record what the lessons actually hold. This used to overwrite the flags with six
@@ -6281,6 +6359,7 @@ router.post('/:id/step11/approve', validateJWT, loadUser, async (req: Request, r
     }
 
     // Mark Step 11 as approved
+    if (heldForReason(workflow, 11, req, res)) return;
     workflow.step11.approvedAt = new Date();
 
     // Record what the decks hold. Approval used to overwrite these with four constants.
@@ -6570,6 +6649,7 @@ router.post('/:id/step12/approve', validateJWT, loadUser, async (req: Request, r
       });
     }
 
+    if (heldForReason(workflow, 12, req, res, await withPacks(workflow.toObject()))) return;
     workflow.step12.approvedAt = new Date();
 
     // Step 12 is done and Step 13 opens.
@@ -6717,6 +6797,54 @@ router.post('/:id/step13', validateJWT, loadUser, async (req: Request, res: Resp
  * POST /api/v3/workflow/:id/step13/approve
  * Approve Step 13 — workflow is now complete
  */
+/**
+ * POST /api/v3/workflow/:id/step/:stepNumber/not-required  { notRequired: boolean }
+ * Record that the programme does not need this step, or bring the step back
+ * (services/stepNotRequired). Rejin sir, 22 December 2026.
+ */
+router.post(
+  '/:id/step/:stepNumber/not-required',
+  validateJWT,
+  loadUser,
+  async (req: Request, res: Response) => {
+    try {
+      const step = Number(req.params.stepNumber);
+      if (!isValidObjectId(req.params.id)) {
+        return res.status(404).json({ success: false, error: 'Workflow not found' });
+      }
+      const workflow = await CurriculumWorkflow.findById(req.params.id);
+      if (!workflow) return res.status(404).json({ success: false, error: 'Workflow not found' });
+
+      if (req.body?.notRequired === false) {
+        markRequiredAgain(workflow, step);
+      } else {
+        const problem = notRequiredProblem(workflow, step);
+        if (problem) return res.status(400).json({ success: false, error: problem });
+        const user = (req as any).user;
+        markNotRequired(workflow, step, user?.id || user?.userId);
+      }
+      await workflow.save();
+      loggingService.info('Step not-required mark changed', {
+        workflowId: req.params.id,
+        step,
+        notRequired: isNotRequired(workflow, step),
+      });
+      res.json({
+        success: true,
+        data: {
+          step,
+          notRequired: isNotRequired(workflow, step),
+          currentStep: workflow.currentStep,
+          status: workflow.status,
+        },
+      });
+    } catch (error: any) {
+      loggingService.error('Changing the not-required mark failed', { error });
+      res.status(500).json({ success: false, error: error.message || 'Failed to update the step' });
+    }
+  }
+);
+
 router.post('/:id/step13/approve', validateJWT, loadUser, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
@@ -6735,6 +6863,7 @@ router.post('/:id/step13/approve', validateJWT, loadUser, async (req: Request, r
       });
     }
 
+    if (heldForReason(workflow, 13, req, res)) return;
     workflow.step13.approvedAt = new Date();
 
     // Approving the exam does not open Step 14 (the syllabus is optional).
@@ -7662,7 +7791,8 @@ async function loadWorkflowForExport(id: string): Promise<any | null> {
   const workflow = await CurriculumWorkflow.findById(id);
   if (!workflow) return null;
   // Step 12 packs, like the lessons, live outside the document (step12Store).
-  return withPacks(await withLessons(workflow));
+  // A step recorded as not required is left out of every download.
+  return withoutNotRequired(await withPacks(await withLessons(workflow)));
 }
 
 /**
@@ -8091,7 +8221,10 @@ router.get('/:id/export/word/step/:stepNumber', async (req: Request, res: Respon
 
     const stepKey = `step${stepNumber}` as keyof typeof workflow;
     if (!workflow[stepKey]) {
-      return res.status(400).json({ success: false, error: `Step ${stepNumber} has no data yet` });
+      return res.status(400).json({
+        success: false,
+        error: `Step ${stepNumber} has nothing to download: it has not been generated, or it is recorded as not required for this programme.`,
+      });
     }
 
     // Checked again on the loaded document, in case a module was regenerated between the two
@@ -9504,6 +9637,9 @@ router.post('/:id/apply-edit', validateJWT, loadUser, async (req: Request, res: 
         error: 'stepNumber and newContent are required',
       });
     }
+    // An uploaded edited file can change a great deal at once: the step as it was is kept in
+    // its version history first, so the upload can be undone (services/editedStepFile).
+    if (req.body.snapshotFirst === true) await snapshotStep(id, Number(stepNumber));
 
     loggingService.info('Applying canvas edit', { workflowId: id, stepNumber, itemId, fieldPath });
 
@@ -9579,6 +9715,7 @@ router.post('/:id/apply-edit', validateJWT, loadUser, async (req: Request, res: 
 
         if (!targetStepData) {
           loggingService.warn('Target step not found', { targetStep });
+          noteRejected(update, `Step ${targetStep} has not been generated yet`);
           continue;
         }
 
@@ -9960,7 +10097,12 @@ router.post('/:id/apply-edit', validateJWT, loadUser, async (req: Request, res: 
             targetStepData[update.path] = update.changes;
           }
           workflow.markModified(targetStepKey);
+          // This branch saved its change without counting it, so a request made only of such
+          // changes was answered "nothing matched" and thrown away.
+          noteApplied();
           loggingService.info('Object updated', { step: targetStep, path: update.path });
+        } else {
+          noteRejected(update, 'the change named nothing that can be edited');
         }
       }
 
@@ -10157,9 +10299,9 @@ router.post('/:id/apply-edit', validateJWT, loadUser, async (req: Request, res: 
     }
 
     // Build a user-friendly status message that reflects the partial-success case.
-    let userMessage = 'Edit applied successfully';
+    let userMessage = `Applied ${appliedCount} of ${appliedCount} change${appliedCount === 1 ? '' : 's'}.`;
     if (rejected.length > 0 && appliedCount > 0) {
-      userMessage = `Applied ${appliedCount} of ${appliedCount + rejected.length} changes. ${rejected.length} couldn't be matched and were skipped — try rephrasing those.`;
+      userMessage = `Applied ${appliedCount} of ${appliedCount + rejected.length} changes. ${rejected.length} could not be applied and were skipped.`;
     } else if (regenerationQueued > 0) {
       userMessage = `Edit applied. ${regenerationQueued} module(s) queued for lesson plan regeneration.`;
     }

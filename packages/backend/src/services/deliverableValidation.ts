@@ -33,6 +33,7 @@ export interface DeckLike {
     // null when the lesson has no case study.
     hasCaseSlide?: boolean | null;
   };
+  slides?: { title?: string; speakerNotes?: string }[];
 }
 
 export interface Step11ValidationFlags {
@@ -45,6 +46,42 @@ export interface Step11ValidationFlags {
   allDecksHaveFormativeSlide: boolean;
   /** Every deck of a lesson with a case has a case slide; null when no lesson has a case. */
   allCaseLessonsHaveCaseSlide: boolean | null;
+  /** No slide is titled "Slide N" or left without notes; null when no stored deck holds slides. */
+  allSlidesTitledWithNotes: boolean | null;
+}
+
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+const PLACEHOLDER_TITLE = /^slide\s*\d*$/i;
+
+/**
+ * A slide's title when the model gave none: taken from what the slide says, never "Slide 12"
+ * (20 such titles on the AI programme of December 2026). The lesson title is the last resort.
+ */
+export function slideTitleFrom(raw: any, lessonTitle: string): string {
+  const given = text(raw?.title);
+  if (given && !PLACEHOLDER_TITLE.test(given)) return given.substring(0, 80);
+  const first = (v: unknown) => (Array.isArray(v) ? text(v[0]?.title ?? v[0]) : text(v));
+  const from =
+    text(raw?.heading) ||
+    text(raw?.term) ||
+    first(raw?.steps) ||
+    first(raw?.content) ||
+    text(raw?.leftTitle) ||
+    text(raw?.definition) ||
+    text(lessonTitle);
+  // The opening clause, cut at a word, without the full stop a sentence would bring.
+  const clause = from.split(/[.:;?!]\s/)[0].replace(/[.:;,]+$/, '');
+  if (clause.length <= 60) return clause || 'Lesson content';
+  return clause.substring(0, 60).replace(/\s+\S*$/, '');
+}
+
+/** How many slides are untitled (or titled "Slide N") and how many have no notes. */
+export function slideFaults(slides: { title?: string; speakerNotes?: string }[] | undefined) {
+  const list = slides || [];
+  return {
+    untitled: list.filter((s) => !text(s?.title) || PLACEHOLDER_TITLE.test(text(s?.title))).length,
+    withoutNotes: list.filter((s) => !text(s?.speakerNotes)).length,
+  };
 }
 
 /**
@@ -88,6 +125,14 @@ export function step11ValidationFromDecks(
     allCitationsValid: citationsAcross(list),
     allDecksHaveFormativeSlide: every((d) => d.validation?.hasFormativeSlide === true),
     allCaseLessonsHaveCaseSlide: caseSlidesAcross(list),
+    allSlidesTitledWithNotes: !list.some((d) => Array.isArray(d.slides))
+      ? list.length
+        ? null
+        : false
+      : list.every((d) => {
+          const faults = slideFaults(d.slides);
+          return faults.untitled === 0 && faults.withoutNotes === 0;
+        }),
   };
 }
 

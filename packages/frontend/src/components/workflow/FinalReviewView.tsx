@@ -1,5 +1,6 @@
 'use client';
 
+import { stepEstimateRange } from '@/contexts/GenerationContext';
 import { TOTAL_STEPS } from '@/types/workflow';
 import { useState } from 'react';
 import { CurriculumWorkflow } from '@/types/workflow';
@@ -338,7 +339,7 @@ export default function FinalReviewView({ workflow, onChanged }: Props) {
               </div>
               <div className="text-sm opacity-90">
                 {downloadingPPT
-                  ? 'This may take 10-20 minutes for all modules'
+                  ? `Usually ${stepEstimateRange(11)}`
                   : 'All Modules (.zip)'}
               </div>
             </div>
@@ -459,8 +460,8 @@ export default function FinalReviewView({ workflow, onChanged }: Props) {
                 delivery
               </p>
               <p className="text-amber-400 text-xs mt-1">
-                ⚠️ Note: PPT generation takes 10-20 minutes for all{' '}
-                {workflow.step10?.summary?.totalLessons || 0} lessons. Please be patient.
+                Note: slides usually take {stepEstimateRange(11)}, for{' '}
+                {workflow.step10?.summary?.totalLessons || 0} lessons in all.
               </p>
             </div>
           </div>

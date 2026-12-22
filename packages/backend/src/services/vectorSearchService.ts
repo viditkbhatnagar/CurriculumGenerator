@@ -3,6 +3,7 @@ import { embeddingService } from './embeddingService';
 import { cacheService, CacheNamespace } from './cacheService';
 import crypto from 'crypto';
 import { KNOWLEDGE_BASE_VECTOR_INDEX } from './vectorIndexProbe';
+import { OPT_IN_DOMAINS } from './kbDomains';
 
 /**
  * Vector Search Service
@@ -38,14 +39,64 @@ export interface VectorSearchResult {
   id: string;
 }
 
+/**
+ * The aggregation pipeline for one search.
+ *
+ * With `preFilter`, the domain restriction is applied inside `$vectorSearch`, so the nearest
+ * neighbours are chosen among the requested domains only. Applied afterwards (the old way, and
+ * the fallback for an index without a `domain` filter field), it removed the nearest passages
+ * and often left nothing: measured 2026-12-07, Step 1 received 0 passages for "Google Ads
+ * conversion optimisation" because the nearest 20 were all subject-book chunks it may not use.
+ */
+export function vectorSearchPipeline(
+  queryVector: number[],
+  opts: { domains?: string[]; minSimilarity: number; limit: number; minCredibilityScore: number },
+  preFilter: boolean
+): any[] {
+  const { domains, minSimilarity, limit, minCredibilityScore } = opts;
+  const vectorSearch: any = {
+    index: KNOWLEDGE_BASE_VECTOR_INDEX,
+    path: 'embedding',
+    queryVector,
+    numCandidates: 100, // Number of candidates to consider
+    limit: limit * 2, // Get more results for filtering
+  };
+  // No domains named: the whole knowledge base except the opt-in domains (kbDomains).
+  const domainFilter = domains?.length
+    ? { $in: domains }
+    : { $nin: [...OPT_IN_DOMAINS] };
+  if (preFilter) vectorSearch.filter = { domain: domainFilter };
+
+  const matchStage: any = { similarityScore: { $gte: minSimilarity }, domain: domainFilter };
+  if (minCredibilityScore > 0) matchStage.credibilityScore = { $gte: minCredibilityScore };
+  // Filter by recency (within 5 years for non-foundational sources)
+  const fiveYearsAgo = new Date();
+  fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
+  matchStage.$or = [
+    { publicationDate: { $gte: fiveYearsAgo } },
+    { 'metadata.isFoundational': true },
+  ];
+
+  return [
+    { $vectorSearch: vectorSearch },
+    { $addFields: { similarityScore: { $meta: 'vectorSearchScore' } } },
+    { $match: matchStage },
+    // Sort by credibility and similarity
+    { $sort: { credibilityScore: -1, similarityScore: -1 } },
+    { $limit: limit },
+  ];
+}
+
 export class VectorSearchService {
-  private readonly vectorIndexName = KNOWLEDGE_BASE_VECTOR_INDEX;
+  /** Set false once the index rejects a `filter` (no `domain` filter field); then post-filter. */
+  private preFilterSupported = true;
 
   /**
    * Generate cache key for search queries
    */
   private generateSearchCacheKey(query: string, options: VectorSearchOptions): string {
-    const keyData = { query, options };
+    // "v2": results filtered inside $vectorSearch; older cached results were filtered afterwards.
+    const keyData = { v: 2, query, options };
     const keyString = JSON.stringify(keyData);
     return crypto.createHash('md5').update(keyString).digest('hex');
   }
@@ -78,61 +129,33 @@ export class VectorSearchService {
       // Generate query embedding
       const queryEmbedding = await embeddingService.generateQueryEmbedding(query);
 
-      // Build aggregation pipeline
-      const pipeline: any[] = [
-        {
-          $vectorSearch: {
-            index: this.vectorIndexName,
-            path: 'embedding',
-            queryVector: queryEmbedding,
-            numCandidates: 100, // Number of candidates to consider
-            limit: limit * 2, // Get more results for filtering
-          },
-        },
-        {
-          $addFields: {
-            similarityScore: { $meta: 'vectorSearchScore' },
-          },
-        },
-      ];
-
-      // Build match stage for filters
-      const matchStage: any = {
-        similarityScore: { $gte: minSimilarity },
-      };
-
-      // Filter by domain if specified
-      if (domains?.length) {
-        matchStage.domain = { $in: domains };
-      } else if (domain) {
-        matchStage.domain = domain;
-      }
-
-      // Filter by credibility score
-      if (minCredibilityScore > 0) {
-        matchStage.credibilityScore = { $gte: minCredibilityScore };
-      }
-
-      // Filter by recency (within 5 years for non-foundational sources)
-      const fiveYearsAgo = new Date();
-      fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
-      matchStage.$or = [
-        { publicationDate: { $gte: fiveYearsAgo } },
-        { 'metadata.isFoundational': true },
-      ];
-
-      pipeline.push({ $match: matchStage });
-
-      // Sort by credibility and similarity
-      pipeline.push({
-        $sort: { credibilityScore: -1, similarityScore: -1 },
-      });
-
-      // Limit results
-      pipeline.push({ $limit: limit });
+      const domainList = domains?.length ? domains : domain ? [domain] : undefined;
+      const pipelineOpts = { domains: domainList, minSimilarity, limit, minCredibilityScore };
 
       // Execute search
-      const results = await KnowledgeBase.aggregate(pipeline);
+      let results: any[];
+      try {
+        results = await KnowledgeBase.aggregate(
+          vectorSearchPipeline(queryEmbedding, pipelineOpts, this.preFilterSupported)
+        );
+      } catch (error) {
+        // A search naming no domains also filters (it leaves out the opt-in domains), but retries
+        // only when the index refused that filter, not on an unrelated failure.
+        const filterRefused = /domain|filter|index/i.test(
+          error instanceof Error ? error.message : String(error)
+        );
+        if (!(this.preFilterSupported && (domainList || filterRefused))) throw error;
+        // The index has no `domain` filter field (see MONGODB_SETUP.md). Keep working the old way.
+        this.preFilterSupported = false;
+        console.warn(
+          'Vector index rejected the domain filter; filtering after the search instead. Add ' +
+            '{ type: "filter", path: "domain" } to the index definition.',
+          error instanceof Error ? error.message : error
+        );
+        results = await KnowledgeBase.aggregate(
+          vectorSearchPipeline(queryEmbedding, pipelineOpts, false)
+        );
+      }
 
       // Transform results
       const searchResults: VectorSearchResult[] = results.map((doc) => ({
@@ -311,6 +334,7 @@ export class VectorSearchService {
       chunkIndex: number;
       totalChunks: number;
       isFoundational?: boolean;
+      sourceYear?: number;
     };
     embedding: number[];
   }): Promise<string> {

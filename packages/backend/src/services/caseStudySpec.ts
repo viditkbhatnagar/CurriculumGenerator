@@ -124,6 +124,55 @@ export function caseLengthValid(wordCount: number, words: { min: number; max: nu
   return wordCount >= Math.floor(words.min * 0.85) && wordCount <= Math.ceil(words.max * 1.15);
 }
 
+/**
+ * The request to lengthen a scenario that came back short, as a call of its own.
+ *
+ * Asking for the whole case again did not work: of nine short cases on the hospital diploma
+ * (312 to 476 words against 700 to 1,200), none came back in range (22 December 2026). The
+ * case is one field of a large answer, and the model keeps it short. Asked for the scenario
+ * alone, it has only that to write.
+ */
+export function scenarioExpansionPrompt(
+  scenario: string,
+  wordCount: number,
+  words: { min: number; max: number }
+): string {
+  return [
+    `This case study scenario is ${wordCount} words. It must be ${words.min} to ${words.max} words.`,
+    `Rewrite it at about ${Math.round((words.min + words.max) / 2)} words.`,
+    'Keep every fact, name, figure and the decision point exactly as they are, and still end at the decision point without revealing an outcome.',
+    'Add substance, not padding: the setting, the people and their positions, the figures behind the problem, the constraints, and what makes the decision hard. Add no law, regulator, standard or statistic that the scenario does not already contain.',
+    'Use UK English spelling throughout ("organisation", "emphasise", "centre", "programme").',
+    'Return only the scenario text, as plain paragraphs: no heading, no notes, no word count.',
+    '',
+    'SCENARIO:',
+    scenario,
+  ].join('\n');
+}
+
+/** Words in a scenario, counted the way the Step 8 check counts them. */
+export const scenarioWords = (scenario: unknown): number =>
+  String(scenario || '').split(/\s+/).length;
+
+/**
+ * Sent back with a case whose scenario missed its length, for the one rewrite Step 8 asks for
+ * (22 December 2026: cases of 289 to 371 words against a 500-word minimum were stored and the
+ * failed check only reported).
+ */
+export function caseLengthRepairNote(
+  wordCount: number,
+  words: { min: number; max: number }
+): string {
+  const fault = wordCount < words.min ? 'too short' : 'too long';
+  return [
+    `!! THIS CASE WAS REJECTED. Its scenario was ${wordCount} words, which is ${fault}.`,
+    `Write the scenario again at ${words.min} to ${words.max} words. Count before you answer.`,
+    wordCount < words.min
+      ? 'Add substance, not padding: the setting, the people and their positions, the figures, the constraints and what makes the decision hard.'
+      : 'Cut repetition and background the decision does not need.',
+  ].join('\n');
+}
+
 /** What each tier's case is like beyond its length, for the writer's tier guide. */
 const TIER_CHARACTER: Record<number, string> = {
   7: 'High ambiguity, several valid answers; complex strategic decisions with many stakeholders. Exhibits: financial statements, market data, organisation charts.',
