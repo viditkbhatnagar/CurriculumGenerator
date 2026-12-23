@@ -39,8 +39,8 @@ import { allDomains, refreshDomains } from './domainRegistry';
 import { KbBook, KbConcept, KbCounter, KbMeta, KbPassage } from './models';
 
 /** Extraction is reading, not reasoning: a small model at low effort keeps a book near $1. */
-export const EXTRACTION_MODEL = process.env.KB_EXTRACTION_MODEL || 'gpt-5-mini';
-/** Sections read at once. gpt-5-mini takes about a minute a section, so throughput is set by this: 20 read about 12 a minute, leaving the MAIB library four hours from done. */
+export const EXTRACTION_MODEL = process.env.KB_EXTRACTION_MODEL || 'gpt-5.6-luna';
+/** Sections read at once. gpt-5-mini took about a minute a section, so throughput is set by this: 20 read about 12 a minute, leaving the MAIB library four hours from done. */
 const EXTRACTION_CONCURRENCY = Math.max(1, Number(process.env.KB_EXTRACTION_CONCURRENCY) || 40);
 const EXTRACTABLE = new Set(['body', 'summary']);
 

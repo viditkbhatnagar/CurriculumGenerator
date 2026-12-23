@@ -226,10 +226,9 @@ export class PPTGenerationService {
     try {
       const moduleCode = moduleData.code || moduleData.moduleCode || 'N/A';
 
-      loggingService.info('Generating PPT structure via OpenAI GPT-5', {
+      loggingService.info('Generating PPT structure via OpenAI', {
         moduleCode,
         moduleTitle: moduleData.title,
-        model: 'gpt-5',
         maxTokens: 16000,
         timeout: '5 minutes',
         contextIncluded: 'Full curriculum + module data',

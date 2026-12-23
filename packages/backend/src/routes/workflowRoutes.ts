@@ -22,6 +22,8 @@ import { approvalDecision, failedChecks } from '../services/approvalChecks';
 import { step1InputProblems } from '../services/step1Rules';
 import { step3CoverageReport } from '../services/outcomeCoverage';
 import { Router, Request, Response, NextFunction } from 'express';
+import config from '../config';
+import { FALLBACK_PRICE_MODEL, MODEL_PRICES, priceKeyFor } from '../utils/modelPricing';
 import JSZip from 'jszip';
 import { validateJWT, loadUser } from '../middleware/auth';
 import { workflowService, normaliseBloomLevel } from '../services/workflowService';
@@ -1130,7 +1132,8 @@ router.post('/draft-description', validateJWT, loadUser, async (req: Request, re
     const description = await openaiService.generateContent(
       prompt,
       'Write a programme description of 120 to 180 words for a curriculum document: what the programme covers, who it is for, and what learners will be able to do. Plain British English, no headings, no bullet points. Do not invent accreditation, entry requirements, institutions, statistics or career guarantees.',
-      { model: 'gpt-4o', maxTokens: 600, timeout: 60000 }
+      // The site's main model. The budget covers its thinking as well as the 180 words.
+      { reasoningEffort: 'low', maxTokens: 4000, timeout: 60000 }
     );
     res.json({ success: true, data: { description: description.trim() } });
   } catch (error) {
@@ -9407,6 +9410,8 @@ router.get('/analytics/dashboard', async (req: Request, res: Response) => {
           ? 100
           : 0;
 
+    const chatPrice = MODEL_PRICES[priceKeyFor(config.openai.chatModel) ?? FALLBACK_PRICE_MODEL];
+
     // Get REAL API costs from analytics storage (last 30 days)
     const totalApiCost = await analyticsStorageService.getTotalCost(thirtyDaysAgo);
     const totalTokens = await analyticsStorageService.getTotalTokens(thirtyDaysAgo);
@@ -9450,8 +9455,9 @@ router.get('/analytics/dashboard', async (req: Request, res: Response) => {
           totalApiCost: totalApiCost.toFixed(4),
           totalTokens: Math.round(totalTokens),
           avgPerWorkflow: avgCostPerWorkflow.toFixed(4),
-          model: 'gpt-5',
-          costPer1kTokens: 0.005625, // GPT-5 average pricing ($5.625/1M tokens)
+          model: config.openai.chatModel,
+          // Halfway between the input and output price, per thousand tokens.
+          costPer1kTokens: (chatPrice.input + chatPrice.output) / 2 / 1000,
         },
         timestamp: new Date().toISOString(),
       },

@@ -7,6 +7,7 @@
  * cut short by a restart is finished by running it again. Before a module is saved its plan is
  * re-read and only the condensed sessions are merged in, so an edit made meanwhile survives.
  */
+import config from '../../config';
 import { openaiService } from '../openaiService';
 import { loggingService } from '../loggingService';
 import { withUsageContext } from '../usageContext';
@@ -25,7 +26,7 @@ import {
 } from './condensedGuide';
 import mongoose from 'mongoose';
 
-const MODEL = 'gpt-4o';
+const MODEL = config.openai.chatModel;
 const LESSONS_IN_FLIGHT = 4;
 
 export interface CondenseRun {
@@ -59,7 +60,8 @@ async function condenseOne(
     const raw = await openaiService.generateContent(userPrompt(session), SYSTEM_PROMPT, {
       model: MODEL,
       responseFormat: 'json_object',
-      maxTokens: 3000,
+      reasoningEffort: 'low',
+      maxTokens: 8000, // thinking included; the guide itself is under 3,000
       timeout: 120000,
     });
     const parsed = parseCondensed(raw, session);

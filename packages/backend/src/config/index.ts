@@ -145,7 +145,7 @@ const config: Config = {
     embeddingModel: azure
       ? azure.embedding
       : process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-large',
-    chatModel: azure ? azure.chat : process.env.OPENAI_CHAT_MODEL || 'gpt-4o',
+    chatModel: azure ? azure.chat : process.env.OPENAI_CHAT_MODEL || 'gpt-6.2-sol',
     azure,
     /**
      * Models by step. The premium model (e.g. gpt-6-astra) takes PREMIUM_STEPS, the programme's

@@ -13,6 +13,7 @@
  * COST IS NOT A CONCERN - Maximum tokens and detail are prioritized.
  */
 
+import config from '../config';
 import { openaiService } from './openaiService';
 import { loggingService } from './loggingService';
 
@@ -20,9 +21,8 @@ import { loggingService } from './loggingService';
 // CONFIGURATION
 // ============================================================================
 
-// Using gpt-4o for best content generation with 16K output tokens
-const MODEL = 'gpt-4o';
-const MAX_TOKENS = 16000; // Maximum output per call
+const MODEL = config.openai.chatModel;
+const MAX_TOKENS = 32000; // Per call: up to 16,000 of text, the rest for the model's thinking
 const TIMEOUT = 600000; // 10 minutes per call (split into multiple smaller calls)
 
 // ============================================================================
@@ -119,7 +119,7 @@ class StandaloneService {
           fullContent += chunk.content;
         }
       },
-      { model: MODEL, maxTokens: MAX_TOKENS, timeout: TIMEOUT }
+      { model: MODEL, maxTokens: MAX_TOKENS, timeout: TIMEOUT, reasoningEffort: 'low' }
     );
     
     return fullContent;

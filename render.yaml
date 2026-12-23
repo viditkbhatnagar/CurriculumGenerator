@@ -63,8 +63,9 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      # Chosen in the Render dashboard, so a sync never puts back a model OpenAI has retired.
       - key: OPENAI_CHAT_MODEL
-        value: gpt-5
+        sync: false
       - key: CORS_ORIGINS
         sync: false
       - key: ENCRYPTION_KEY
