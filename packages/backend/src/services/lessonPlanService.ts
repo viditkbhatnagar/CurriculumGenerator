@@ -16,6 +16,8 @@
 import { OpenAIService, openaiService } from './openaiService';
 import { loggingService } from './loggingService';
 import { plannedLessonCountFor, validationFromPlans } from './step10Completion';
+import { documentLessonBlock, restoreLesson } from './courseContentPlacement';
+import type { DocLesson } from './courseContent';
 import { assignMlosToLessons } from './mloAssignment';
 import {
   LessonPlan,
@@ -75,6 +77,8 @@ export interface ModuleData {
   mlos: MLO[];
   contactActivities?: string[];
   independentActivities?: string[];
+  /** The uploaded course document's lessons of this module: lesson n of the plan is the nth. */
+  documentLessons?: DocLesson[];
 }
 
 /** Longest lesson title we will synthesise before trimming on a word boundary. */
@@ -377,7 +381,8 @@ export class LessonPlanService {
       options.plannedLessonCount,
       // The agreed syllabus, so each lesson can be matched to the outcome it actually delivers
       // rather than handed one by position.
-      module.topics
+      module.topics,
+      module.documentLessons
     );
     loggingService.info('  ✓ Lesson blocks calculated', {
       moduleCode: module.moduleCode,
@@ -388,7 +393,10 @@ export class LessonPlanService {
     loggingService.info("  🎓 Step 2: Applying Bloom's taxonomy progression", {
       moduleCode: module.moduleCode,
     });
-    const orderedBlocks = this.applyBloomProgression(lessonBlocks);
+    // The institution's own lessons keep the order it teaches them in.
+    const orderedBlocks = module.documentLessons?.length
+      ? lessonBlocks
+      : this.applyBloomProgression(lessonBlocks);
     loggingService.info('  ✓ Bloom progression applied', {
       moduleCode: module.moduleCode,
     });
@@ -543,7 +551,8 @@ export class LessonPlanService {
     contactHours: number,
     mlos: MLO[],
     plannedLessonCount?: number,
-    moduleTopics?: string[]
+    moduleTopics?: string[],
+    given: DocLesson[] = []
   ): LessonBlock[] {
     const totalMinutes = contactHours * 60;
 
@@ -596,10 +605,11 @@ export class LessonPlanService {
       (a, b) => getBloomLevelOrder(a.bloomLevel) - getBloomLevelOrder(b.bloomLevel)
     );
     let contentAssignments: number[][] | null = null;
-    if (topics.length > 0 && orderedMLOs.length > 1) {
-      const lessonTopics = Array.from(
-        { length: numLessons },
-        (_, i) => topics[Math.min(topics.length - 1, Math.floor((i / numLessons) * topics.length))]
+    if ((topics.length > 0 || given.length > 0) && orderedMLOs.length > 1) {
+      const lessonTopics = Array.from({ length: numLessons }, (_, i) =>
+        given[i]
+          ? [given[i].title, ...given[i].objectives].join(' ')
+          : topics[Math.min(topics.length - 1, Math.floor((i / numLessons) * topics.length))] || ''
       );
       contentAssignments = assignMlosToLessons(lessonTopics, orderedMLOs);
     }
@@ -614,7 +624,7 @@ export class LessonPlanService {
 
       blocks.push({
         lessonNumber: i + 1,
-        duration: lessonDurations[i],
+        duration: given[i]?.minutes || lessonDurations[i],
         assignedMLOs,
         bloomLevel,
         totalLessonsInModule: numLessons,
@@ -978,7 +988,7 @@ export class LessonPlanService {
       formativeChecks: [],
     };
 
-    return lessonPlan;
+    return restoreLesson(lessonPlan, module.documentLessons?.[block.lessonNumber - 1]);
   }
 
   /** Union of KSC/competency ids the lesson's MLOs link to. */
@@ -1202,7 +1212,10 @@ topic above is actually about that; those belong to the modules that own them.
        * subject, and single topics swallowed whole modules. Anchoring each lesson to one
        * approved topic is what keeps a module teaching its own syllabus.
        */
-      const topicGuidance = this.buildTopicGuidance(block, module);
+      const own = module.documentLessons;
+      const topicGuidance = own?.[block.lessonNumber - 1]
+        ? documentLessonBlock(own, block.lessonNumber)
+        : documentLessonBlock(own, block.lessonNumber) + this.buildTopicGuidance(block, module);
 
       // The lesson's readings and textbook passages, to teach from (services/lessonSources).
       const mloIds = block.assignedMLOs.map((m) => m.id);

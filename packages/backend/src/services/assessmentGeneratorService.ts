@@ -65,6 +65,12 @@ import {
 } from './summativeBrief';
 import { assessmentRulesForPrompt } from './assessmentRules';
 import { assessmentIdFor } from './step7Validation';
+import {
+  assessmentFromDocument,
+  documentAssessments,
+  finalAssessmentBlock,
+  importedOf,
+} from './courseContentPlacement';
 
 /**
  * Reconcile an MCQ's correct-answer fields so the ticked answer always matches
@@ -247,6 +253,7 @@ export class AssessmentGeneratorService {
       readingLists: workflow.step6?.moduleReadingLists || [],
       userPreferences,
       assessmentRules: (workflow as any).assessmentRules,
+      imported: importedOf(workflow),
       // Each module's level and what earlier modules taught (services/moduleContext), so its
       // assessments are pitched at its level and build on what came before.
       moduleContexts: Object.fromEntries(
@@ -359,7 +366,9 @@ export class AssessmentGeneratorService {
       // Stage 1: Generate Formative Assessments (if requested)
       if (
         userPreferences.assessmentStructure === 'formative_only' ||
-        userPreferences.assessmentStructure === 'both_formative_and_summative'
+        userPreferences.assessmentStructure === 'both_formative_and_summative' ||
+        // The course document's own module assessments are kept whatever is generated.
+        request.imported?.assessments.some((a) => !a.final)
       ) {
         response.formativeAssessments = await this.generateFormativeAssessments(
           request,
@@ -546,6 +555,10 @@ export class AssessmentGeneratorService {
     formativePerModule: number,
     formativeTypes: string[]
   ): Promise<FormativeAssessment[]> {
+    // The course document's own assessments come first; the model writes the slots they leave.
+    const given = await this.assessmentsFromDocument(module, request);
+    if (request.userPreferences.assessmentStructure === 'summative_only') return given;
+
     // Decide the format for each assessment from what the module's outcomes require,
     // within what the author permitted. Left to the prompt alone, a list of permitted
     // types produced the first two entries for all 46 modules — every Level 6 consulting
@@ -566,6 +579,11 @@ export class AssessmentGeneratorService {
     for (let slot = 0; slot < plan.formats.length; slot += 1) {
       // Outside the try: a stop must end the run, not be recorded as this slot's failure.
       await request.checkpoint?.();
+      const own = given.findIndex((a: any) => a.purpose === plan.slots[slot]?.purpose);
+      if (own >= 0) {
+        produced.push(...given.splice(own, 1));
+        continue;
+      }
       try {
         const one = await this.generateOneFormative(module, moduleIndex, request, plan, slot);
         produced.push(...one);
@@ -576,6 +594,8 @@ export class AssessmentGeneratorService {
       }
       if (slot < plan.formats.length - 1) await this.delay(this.INTER_CALL_DELAY);
     }
+
+    produced.push(...given);
 
     // One usable assessment is worth keeping; none at all is a module failure.
     if (produced.length === 0) {
@@ -603,6 +623,29 @@ export class AssessmentGeneratorService {
       });
     }
     return produced;
+  }
+
+  /** The module's assessments in the uploaded course document, checked as generated ones are. */
+  private async assessmentsFromDocument(
+    module: any,
+    request: AssessmentGenerationRequest
+  ): Promise<FormativeAssessment[]> {
+    const docs = documentAssessments(request.imported || null, request.modules || [], module.id);
+    const ploIds = new Set<string>(
+      ((request.courseFramework?.programLearningOutcomes as any[]) || [])
+        .map((plo: any) => plo?.code || plo?.id)
+        .filter(Boolean)
+    );
+    return Promise.all(
+      docs.map(async (doc, i) => {
+        const id = `${assessmentIdFor(module.id, 0)}-doc-${i + 1}`;
+        const fa = await assessmentFromDocument(doc, module, id, ploIds);
+        for (const q of fa.questions) q.bloomLevel = normaliseBloom(q.bloomLevel);
+        fa.targetBloomLevels = deriveTargetBloomLevels(fa as any, module);
+        if (fa.graded) fa.markCheck = markConsistency(fa);
+        return fa as FormativeAssessment;
+      })
+    );
   }
 
   /** One assessment, in the format the plan assigned to this slot. */
@@ -1240,7 +1283,7 @@ Topics: ${(mod.topics || []).map((t: any) => t.title || t).join('; ')}
 === ASSESSMENT REQUIREMENTS ===
 
 ${assessmentRulesForPrompt(request.assessmentRules)}
-
+${finalAssessmentBlock(request.imported || null)}
 **User Preferences:**
 - Format: ${request.userPreferences.summativeFormat}
 ${request.userPreferences.summativeFormat === 'user_defined' ? `- Custom Description: ${request.userPreferences.userDefinedSummativeDescription}` : ''}

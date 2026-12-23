@@ -22,6 +22,7 @@ export const plain = (value: string): string =>
     .replace(/(^|\s)[*_]([^*_]+)[*_](?=\s|$|[.,;:])/g, '$1$2')
     .replace(/`/g, '')
     .replace(/\\([|*_#])/g, '$1')
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -94,6 +95,14 @@ export function blocksFromMarkdown(source: string): CourseBlock[] {
   return blocks;
 }
 
+/** A cell's paragraphs and list items kept apart: read as one text they ran together ("Topic ATopic B"). */
+const joinCell = (parts: string[]): string =>
+  parts.reduce((all, part, i) => {
+    if (!i) return part;
+    const short = part.length < 120 && parts[i - 1].length < 120 && !/:$/.test(all);
+    return `${all}${short ? '; ' : ' '}${part}`;
+  }, '');
+
 /** HTML (from mammoth) to blocks, in document order. */
 export function blocksFromHtml(html: string): CourseBlock[] {
   const $ = cheerio.load(`<div id="root">${html}</div>`);
@@ -116,7 +125,9 @@ export function blocksFromHtml(html: string): CourseBlock[] {
           if (onlyStrong && text.length < 100 && !/[.:]$/.test(text)) {
             blocks.push({ kind: 'heading', level: 4, text });
           } else {
-            blocks.push({ kind: 'para', text });
+            // A bullet typed as text, with or without its number: "• [1] Overview".
+            const typed = /^[•●▪◦‣]\s*(?:\[\d+\]\s*)?(.+)$/.exec(text);
+            blocks.push(typed ? { kind: 'item', text: typed[1], depth } : { kind: 'para', text });
           }
         } else if (tag === 'ul' || tag === 'ol') {
           $(child)
@@ -142,7 +153,15 @@ export function blocksFromHtml(html: string): CourseBlock[] {
               const cells = $(tr)
                 .children('th,td')
                 .toArray()
-                .map((c) => plain($(c).text()));
+                .map((c) => {
+                  const parts = $(c)
+                    .find('p,li')
+                    .toArray()
+                    .filter((el) => !$(el).find('p,li').length)
+                    .map((el) => plain($(el).text()))
+                    .filter(Boolean);
+                  return parts.length > 1 ? joinCell(parts) : plain($(c).text());
+                });
               if (cells.some(Boolean)) {
                 blocks.push({
                   kind: 'row',
@@ -161,12 +180,39 @@ export function blocksFromHtml(html: string): CourseBlock[] {
 }
 
 /**
- * Text lifted from a PDF has lost its markup. Numbered lines and short capitalised lines
- * without a full stop are the best signal left for headings.
+ * A PDF gives every printed line its own line and no blank ones, so a whole page read as one
+ * paragraph and the module headings in it were lost. A line runs on into the next only where
+ * it is about as long as the page is wide and does not end a sentence.
  */
+function unwrapPdf(source: string): string {
+  const lines = source
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.trim());
+  const lengths = lines
+    .map((l) => l.length)
+    .filter(Boolean)
+    .sort((a, b) => a - b);
+  const width = lengths[Math.floor(lengths.length * 0.95)] || 0;
+  const starts = /^([-*•–]|\d{1,3}[.)]|\(?[A-Ha-h][).])\s|^(module|unit|lesson|week|session)\s+\d/i;
+  let out = '';
+  lines.forEach((line, i) => {
+    if (!line) return;
+    const before = lines[i - 1] || '';
+    const runsOn = before.length >= width * 0.75 && !/[.!?:;]$/.test(before) && !starts.test(line);
+    // "Module 3: Pricing" on a line of its own is that module's heading; in a table of contents
+    // it carries a page number, which is dropped so the two are one module.
+    const heading = /^(module|unit)\s+\d+\b.{0,110}$/i.test(line) && !/[.!?;,]$/.test(line);
+    const text = heading ? `## ${line.replace(/[\s.·…]{3,}\d*$/, '')}` : line;
+    out += runsOn ? ` ${line}` : `\n\n${text}`;
+  });
+  return out;
+}
+
+/** Text lifted from a PDF has lost its markup; see unwrapPdf for what is left to go by. */
 export function blocksFromPdfText(source: string): CourseBlock[] {
   const out: CourseBlock[] = [];
-  for (const block of blocksFromMarkdown(source)) {
+  for (const block of blocksFromMarkdown(unwrapPdf(source))) {
     if (block.kind === 'para') {
       for (const line of block.text.split(/(?<=[.!?])\s{2,}/)) {
         if (line.trim()) out.push({ kind: 'para', text: line.trim() });

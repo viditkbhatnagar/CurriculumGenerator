@@ -347,6 +347,8 @@ export interface AssessmentGenerationRequest {
   assessmentRules?: AssessmentRules;
   /** Each module's level block, by module id (services/moduleContext). */
   moduleContexts?: Record<string, string>;
+  /** What the uploaded course document holds (services/courseContentPlacement). */
+  imported?: import('../services/courseContent').CourseContent | null;
   /** Called between model calls; throws StepStopped when the run must stop (services/stepStop). */
   checkpoint?: () => Promise<void>;
 }

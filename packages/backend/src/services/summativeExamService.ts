@@ -20,6 +20,12 @@ import {
 } from './step13Validation';
 import { loggingService } from './loggingService';
 import { buildBookGroundingBlock } from './bookGroundingService';
+import {
+  examFromDocument,
+  finalAssessmentBlock,
+  finalExam,
+  importedOf,
+} from './courseContentPlacement';
 import { examPlan } from './step7Authority';
 import { AssessmentRules, assessmentRulesForPrompt } from './assessmentRules';
 import {
@@ -176,7 +182,7 @@ export class SummativeExamService {
     onProgress?: (pct: number) => void
   ): Promise<Step13SummativeExam> {
     const context = this.buildExamContext(workflow);
-    const includeSectionB = this.shouldIncludeSectionB(context.deliveryMode);
+    let includeSectionB = this.shouldIncludeSectionB(context.deliveryMode);
     const report = (pct: number) => onProgress?.(pct);
 
     // Ground the exam in this workflow's ingested textbooks (Step 5.5), scoped to
@@ -186,6 +192,8 @@ export class SummativeExamService {
       String((workflow as any)._id),
       context.plos.map((p) => p.id)
     );
+    const imported = importedOf(workflow);
+    context.bookGrounding += finalAssessmentBlock(imported);
 
     loggingService.info('Starting summative exam generation', {
       programTitle: context.programTitle,
@@ -226,11 +234,19 @@ export class SummativeExamService {
       }
     };
 
+    // The uploaded course document's own exam questions are the exam; nothing is added to them.
+    const given = draft.given || (await examFromDocument(workflow));
+    if (given && !draft.given) await checkpoint({ given });
+    if (given) includeSectionB = given.sectionB.length > 0;
+
     // Phase 1: Generate Overview + Section A
     report(10);
     let overview: ExamOverview;
     let sectionA: SectionAQuestion[];
-    if (draft.overview && Array.isArray(draft.sectionA) && draft.sectionA.length) {
+    if (given) {
+      overview = given.overview;
+      sectionA = given.sectionA;
+    } else if (draft.overview && Array.isArray(draft.sectionA) && draft.sectionA.length) {
       loggingService.info('Phase 1: resuming overview and Section A from checkpoint');
       overview = draft.overview;
       sectionA = draft.sectionA;
@@ -251,7 +267,9 @@ export class SummativeExamService {
     report(30);
     let sectionB: SectionBScenario[] | undefined;
     if (includeSectionB) {
-      if (Array.isArray(draft.sectionB)) {
+      if (given) {
+        sectionB = given.sectionB;
+      } else if (Array.isArray(draft.sectionB)) {
         loggingService.info('Phase 2: resuming Section B from checkpoint');
         sectionB = draft.sectionB;
       } else {
@@ -267,7 +285,9 @@ export class SummativeExamService {
     // Phase 3: Generate Section C
     report(50);
     let sectionC: SectionCTask[];
-    if (Array.isArray(draft.sectionC) && draft.sectionC.length) {
+    if (given) {
+      sectionC = given.sectionC;
+    } else if (Array.isArray(draft.sectionC) && draft.sectionC.length) {
       loggingService.info('Phase 3: resuming Section C from checkpoint');
       sectionC = draft.sectionC;
     } else {
@@ -334,10 +354,10 @@ export class SummativeExamService {
     // stated total. (The Phase-1 model breakdown only timed Section A — B and C
     // came back blank — because Sections B/C don't exist yet when the overview
     // is generated.)
-    const EXAM_MINUTES = 180; // 3 hours
-    const timeSections: Array<{ key: string; marks: number }> = [
-      { key: 'A', marks: sectionAMarks },
-    ];
+    const EXAM_MINUTES = finalExam(imported)?.minutes || 180; // 3 hours unless the document says
+    const timeSections: Array<{ key: string; marks: number }> = sectionA.length
+      ? [{ key: 'A', marks: sectionAMarks }]
+      : [];
     if (includeSectionB && sectionB && sectionB.length)
       timeSections.push({ key: 'B', marks: sectionBMarks });
     if (sectionC && sectionC.length) timeSections.push({ key: 'C', marks: sectionCMarks });
@@ -363,7 +383,7 @@ export class SummativeExamService {
         timeAllocation: timeFor('A'),
         plosAssessed: uniq(sectionA.flatMap((q) => q.linkedPLOs || [])),
       },
-    ];
+    ].filter((row) => row.questionCount > 0);
     if (includeSectionB && sectionB && sectionB.length) {
       sectionBreakdown.push({
         section: 'Section B: Scenario-Based Analysis',
@@ -402,7 +422,7 @@ export class SummativeExamService {
       overview: {
         ...overview,
         totalMarks,
-        totalDuration: '3 hours',
+        totalDuration: EXAM_MINUTES === 180 ? '3 hours' : `${EXAM_MINUTES} minutes`,
         sectionBreakdown,
       } as any,
       sectionA,

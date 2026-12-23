@@ -215,7 +215,8 @@ describe('model fallback', () => {
     const result = await importCourseDocument({
       text: 'This course teaches bread and pastry baking in prose only.',
     });
-    expect(generate).toHaveBeenCalledTimes(1);
+    // One call for the structure and one for the rest of the content (courseContent.test.ts).
+    expect(generate).toHaveBeenCalledTimes(2);
     expect(result.course.method).toBe('model');
     expect(result.course.flags[0]).toMatch(/read by the model/);
     expect(result.blueprint.map((m) => m.title)).toEqual(['Bread', 'Pastry']);
@@ -302,7 +303,9 @@ describe('model fallback', () => {
       })
     );
     const { course, blueprint } = await importCourseDocument({ text });
-    expect(String(generate.mock.calls[0][0])).toMatch(/ALREADY FOUND[^]*Bread[^]*Pastry/);
+    // The structure and the rest of the content are read side by side, in no fixed order.
+    const prompts = generate.mock.calls.map((call: unknown[]) => String(call[0]));
+    expect(prompts.some((p) => /ALREADY FOUND[^]*Bread[^]*Pastry/.test(p))).toBe(true);
     expect(blueprint.map((m) => [m.code, m.title])).toEqual([
       ['M01', 'Bread'],
       ['M02', 'Sourdough Cultures'],

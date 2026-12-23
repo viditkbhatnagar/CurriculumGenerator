@@ -213,6 +213,8 @@ export function step13Validation(exam: ExamLike, outcomes: OutcomeLike[]): Step1
     { letter: 'C', marks: marksOf(c), count: c.length },
   ].filter((s) => s.count > 0);
   const total = sections.reduce((n, s) => n + s.marks, 0);
+  const given =
+    (exam.overview as { fromDocument?: boolean })?.fromDocument === true && sections.length > 0;
   const breakdown = exam.overview?.sectionBreakdown || [];
   const statedFor = (letter: string) =>
     breakdown.filter((entry) =>
@@ -248,18 +250,20 @@ export function step13Validation(exam: ExamLike, outcomes: OutcomeLike[]): Step1
       Number(exam.overview?.totalMarks) === total &&
       b.every((s) => Number(s?.totalMarks) === marksOf(s?.questions || [])) &&
       breakdownAgrees,
-    allSectionsPresent:
-      a.length > 0 && c.length > 0 && (exam.sectionBIncluded === false || b.length > 0),
+    // The institution's own exam has the sections it has.
+    allSectionsPresent: given
+      ? sections.length > 0
+      : a.length > 0 && c.length > 0 && (exam.sectionBIncluded === false || b.length > 0),
     allPLOsCovered: plos.length
       ? plos.every((o) => covered.has(o.id || '') || covered.has(o.code || ''))
       : null,
     markingSchemeComplete:
-      a.length > 0 &&
+      (given || a.length > 0) &&
       a.every((q) => filled(schemeA.get(q?.questionId)?.modelAnswer)) &&
       b.every((s) => schemeB.has(s?.scenarioId)) &&
       c.every((t) => schemeC.has(t?.taskId)),
     modelAnswersComplete:
-      a.length > 0 &&
+      (given || a.length > 0) &&
       a.every(
         (q) =>
           q?.correctAnswer !== undefined &&

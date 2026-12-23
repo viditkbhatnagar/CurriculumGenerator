@@ -59,6 +59,8 @@ interface WorkflowData {
   occupationEvidence?: any;
   kbEvidence?: any;
   knowledgeLibrary?: any;
+  /** What an uploaded course document holds that belongs to no step (services/courseContent). */
+  documentNotes?: Array<{ heading: string; text: string }>;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -108,6 +110,7 @@ const SECTION_HEADINGS: Record<number, string> = {
   14: '14. Programme Syllabus',
 };
 const UNRESOLVED_HEADING = 'Unresolved Issues';
+const DOCUMENT_NOTES_HEADING = 'Other Content from the Course Document';
 
 /** A Word bookmark name for a heading: a letter first, no spaces, at most 40 characters. */
 export const headingBookmark = (text: string): string =>
@@ -3902,6 +3905,16 @@ export class WordExportService {
             this.createTableCell(examCountLabel(countExamItems(step13))),
           ],
         }),
+        ...(step13.overview.fromDocument
+          ? [
+              new TableRow({
+                children: [
+                  this.createTableCell('Instructions'),
+                  this.createTableCell(step13.overview.examPurpose || ''),
+                ],
+              }),
+            ]
+          : []),
         new TableRow({
           children: [
             this.createTableCell('Permitted Materials'),
@@ -4660,6 +4673,7 @@ export class WordExportService {
       children: this.createContentsPage([
         UNRESOLVED_HEADING,
         ...sectionBuilders.map(({ step }) => SECTION_HEADINGS[step]),
+        ...(workflow.documentNotes?.length ? [DOCUMENT_NOTES_HEADING] : []),
       ]),
     });
 
@@ -4681,6 +4695,13 @@ export class WordExportService {
     );
     for (const children of sectionResults) {
       for (const child of children) contentChildren.push(child);
+    }
+    if (workflow.documentNotes?.length) {
+      contentChildren.push(this.createH1(DOCUMENT_NOTES_HEADING));
+      for (const { heading, text } of workflow.documentNotes) {
+        if (heading) contentChildren.push(this.createH3(heading));
+        contentChildren.push(...this.createFormattedParagraphs(text.split('\n')));
+      }
     }
 
     // =========================================================================

@@ -7,12 +7,10 @@
  * the limit, so every save failed — the module never marked complete and
  * generation looped (and Step 12 saves failed too).
  *
- * The actual .pptx download regenerates from the Step 10 lesson plans, so the
- * stored slide content is never read back for output. We therefore keep only
- * lightweight slide STUBS (slideNumber + slideType, for the UI preview) plus the
- * deck metadata in Mongo, and archive the full deck content to S3 (one object
- * per module). `hydrateModuleDecks` restores the full content from S3 if a
- * future reader needs it.
+ * We therefore keep only lightweight slide STUBS (slideNumber + slideType, for the UI
+ * preview) plus the deck metadata in Mongo, and archive the full deck content to S3 (one
+ * object per module). Every reader of slide text restores it: `hydrateModuleDecks` for one
+ * module, `withSlides` for a whole workflow (the LMS import).
  */
 import { PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getS3Client, isS3Configured } from './s3Service';
@@ -127,4 +125,29 @@ export async function hydrateModuleDecks(mod: any): Promise<any> {
     });
     return mod;
   }
+}
+
+/**
+ * A plain workflow with every module's slides restored, for a reader that needs the whole
+ * course at once. Courses reached the LMS with empty slides from 17 June 2026, when slides
+ * moved to S3, until 23 December: the import reads GET /workflow/:id, which sent the stubs.
+ *
+ * A module whose slides could not be restored is named in `step11.modulesWithoutSlides`, so
+ * the reader can tell "not available just now" from "this course has empty slides".
+ */
+export async function withSlides(plain: any): Promise<any> {
+  const entries: any[] = plain?.step11?.modulePPTDecks || [];
+  if (!entries.length) return plain;
+  const modulePPTDecks = await Promise.all(entries.map(hydrateModuleDecks));
+  const isStub = (s: any) => !!s && !s.title && !isHeavySlide(s);
+  const modulesWithoutSlides = modulePPTDecks
+    .filter((m) => (m?.pptDecks || []).some((d: any) => (d?.slides || []).some(isStub)))
+    .map((m) => m.moduleCode || m.moduleId);
+  if (modulesWithoutSlides.length) {
+    loggingService.error('Slides missing from a full course response', {
+      workflowId: String(plain._id),
+      modulesWithoutSlides,
+    });
+  }
+  return { ...plain, step11: { ...plain.step11, modulePPTDecks, modulesWithoutSlides } };
 }

@@ -15,9 +15,12 @@ import {
 } from './courseDocumentBlocks';
 import {
   parseCourseBlocks,
+  parseTitleLine,
   type ExtractedCourse,
   type ExtractedModule,
+  missingModuleFlags,
 } from './courseDocumentParser';
+import { leftOver, readCourseContent, type CourseContent } from './courseContent';
 import { extractWithModel, leftOutFlags, mergeCourses, titleKey } from './courseDocumentModel';
 import { loggingService } from './loggingService';
 import {
@@ -36,6 +39,8 @@ export interface CourseImportResult {
   course: ExtractedCourse;
   step1Prefill: Step1Prefill;
   blueprint: BlueprintModuleWithOutline[];
+  /** Everything else in the document: assessments, readings, glossary and the rest. */
+  content: CourseContent;
   filename: string;
 }
 
@@ -119,6 +124,9 @@ export async function importCourseDocument(input: {
   if (!blocks.length) throw new Error('No readable text was found in that document.');
 
   let course = parseCourseBlocks(blocks);
+  // Both readings go through the whole document; with the modules known they run side by side.
+  const byRule = course.modules;
+  const early = byRule.length ? readCourseContent(blocks, byRule, input.workflowId) : null;
   if (!course.modules.length) {
     const viaModel = await extractWithModel(blocksToText(blocks), input.workflowId);
     // Keep anything the rules did read about the programme if the model left it blank.
@@ -164,10 +172,53 @@ export async function importCourseDocument(input: {
       );
     }
   }
+  const { content, otherModules, flags, lines, answers } = await (early ??
+    readCourseContent(blocks, course.modules, input.workflowId));
+  if (early) {
+    // A module the model added in between moves the codes that only count the modules.
+    const now = new Map(course.modules.map((m) => [titleKey(m.title), m.code]));
+    const code = new Map(byRule.map((m) => [m.code, now.get(titleKey(m.title)) || '']));
+    for (const list of ['readings', 'assessments', 'cases', 'terms', 'lessons'] as const)
+      for (const item of content[list]) item.module = code.get(item.module) || '';
+  }
+  if (otherModules.length) {
+    const blank = {
+      sequenceOrder: 0,
+      code: '',
+      credits: null,
+      contactHours: null,
+      independentHours: null,
+      totalHours: null,
+      topics: [],
+      outcomes: [],
+      group: '',
+      isElective: false,
+    };
+    const { modules, added } = withModelsOwn(
+      course.modules,
+      otherModules.map((title) => ({ ...blank, title: parseTitleLine(title).title })),
+      blocksToText(blocks)
+    );
+    // Codes stay as they were: the content read above is tied to its modules by them.
+    const codes = new Map(course.modules.map((m) => [titleKey(m.title), m.code]));
+    let last = course.modules.length;
+    course.modules = modules.map((m) => ({
+      ...m,
+      code: codes.get(titleKey(m.title)) || numbered(last++),
+    }));
+    if (added.length) {
+      flags.push(
+        `${added.length} more module(s) are named in the document: ${added.join('; ')}. Remove any that is not a module of this programme.`
+      );
+    }
+  }
+  content.notes = leftOver(lines, answers, course, content);
+  course.flags.unshift(...flags, ...missingModuleFlags(blocks, course.modules));
   return {
     course,
     step1Prefill: toStep1Prefill(course),
     blueprint: toBlueprint(course.modules),
+    content,
     filename,
   };
 }
