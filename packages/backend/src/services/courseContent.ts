@@ -177,6 +177,8 @@ export interface DocLine {
   /** A table row's cells. */
   cells?: string[];
   header?: boolean;
+  /** Taken for a heading or a table header by its look: a bold "Open book", "Mode | Open book". */
+  guessed?: boolean;
   depth?: number;
 }
 
@@ -188,16 +190,17 @@ const splitOptions = (text: string): string[] =>
 
 export function linesOf(blocks: CourseBlock[]): DocLine[] {
   return blocks.flatMap((b, i): DocLine[] => {
-    if (b.kind === 'heading') return [{ text: b.text, heading: b.level }];
+    if (b.kind === 'heading') return [{ text: b.text, heading: b.level, guessed: !!b.bold }];
     if (b.kind === 'row') {
       // Word tables rarely mark their header: the first row, short labels and no figures.
-      const header =
-        b.isHeader ||
-        (blocks[i - 1]?.kind !== 'row' &&
-          blocks[i + 1]?.kind === 'row' &&
-          b.cells.length > 1 &&
-          b.cells.every((c) => c.length <= 40 && !/\d/.test(c)));
-      return [{ text: b.cells.filter(Boolean).join(' | '), cells: b.cells, header }];
+      const guessed =
+        !b.isHeader &&
+        blocks[i - 1]?.kind !== 'row' &&
+        blocks[i + 1]?.kind === 'row' &&
+        b.cells.length > 1 &&
+        b.cells.every((c) => c.length <= 40 && !/\d/.test(c));
+      const header = b.isHeader || guessed;
+      return [{ text: b.cells.filter(Boolean).join(' | '), cells: b.cells, header, guessed }];
     }
     return splitOptions(b.text).map((text) =>
       b.kind === 'item' ? { text, depth: b.depth } : { text }
@@ -328,8 +331,10 @@ const withoutLetter = (t: string): string => t.replace(/^\(?[A-Ha-h][).]\s+/, ''
 
 /** Reads the model's pointers back into the document's own text. */
 export class LineReader {
-  /** Lines that only state an answer: the answer is kept with its question, not as text. */
+  /** Lines whose answer is kept with its question, so their letters are accounted for. */
   readonly answers = new Set<number>();
+  /** Lines the model pointed at. */
+  readonly pointed = new Set<number>();
   private readonly all: string;
   constructor(private readonly lines: DocLine[]) {
     this.all = ` ${lines.map((l) => plain(l.text)).join(' ')} `;
@@ -350,12 +355,13 @@ export class LineReader {
     const cells = first.split(' | ').filter((c) => /\p{L}{3}/u.test(c));
     return tidyTitle(cells[cells.length === 2 && cells[0].length < 25 ? 1 : 0] || first);
   }
-  /** What the line says of an answer; the line is then accounted for. */
-  answerLine(v: unknown): string {
+  /** The numbers of the lines pointed at. */
+  numbers(v: unknown): number[] {
     const ref = REF.exec(str(v));
-    if (ref)
-      for (let i = Number(ref[1]); i <= Number(ref[3] || ref[1]); i += 1) this.answers.add(i);
-    return this.text(v);
+    if (!ref) return [];
+    const from = Number(ref[1]);
+    const to = Math.min(Number(ref[3] || from), this.lines.length - 1);
+    return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
   }
   /** A list: one entry per line pointed at, or per copied piece. */
   each(v: unknown): string[] {
@@ -363,17 +369,12 @@ export class LineReader {
       const s = str(one);
       const ref = REF.exec(s);
       if (!ref) return s && this.has(s) ? [s] : [];
-      const from = Number(ref[1]);
-      const to = Math.min(Number(ref[3] || from), this.lines.length - 1);
-      const out: string[] = [];
-      for (let i = from; i <= to; i += 1) {
+      return this.numbers(s).flatMap((i) => {
+        this.pointed.add(i);
         const line = this.lines[i];
-        if (!line) continue;
         const cell = ref[2] && !ref[3] ? line.cells?.[Number(ref[2]) - 1] : undefined;
-        const value = cell ?? line.text;
-        if (value) out.push(value);
-      }
-      return out;
+        return (cell ?? line.text) || [];
+      });
     });
   }
   /**
@@ -429,15 +430,25 @@ const GRADED = /assign|exam|test\b|project|summative|report|portfolio|dissertati
 /** The stated answer: only where the line it is said to be on really states it. */
 function statedAnswer(q: Record<string, unknown>, options: string[], read: LineReader): string {
   const said = str(q.answer);
-  const at = read.answerLine(q.answerAt);
+  const at = read.text(q.answerAt);
   if (!at) return '';
   const letter = LETTER.exec(said)?.[1]?.toUpperCase();
+  let answer = unlabelled(at);
   if (letter && options.length) {
     const on = new RegExp(`(^|[^A-Za-z])${letter}([^A-Za-z]|$)`, 'i').test(at);
-    return on ? options[letter.charCodeAt(0) - 65] || '' : '';
-  }
-  if (said && !REF.test(said)) return plain(at).includes(plain(withoutLetter(said))) ? said : '';
-  return unlabelled(at);
+    answer = on ? options[letter.charCodeAt(0) - 65] || '' : '';
+  } else if (said && !REF.test(said))
+    answer = plain(at).includes(plain(withoutLetter(said))) ? said : '';
+  if (answer) read.numbers(q.answerAt).forEach((i) => read.answers.add(i));
+  return answer;
+}
+
+interface AnswerKey {
+  module: string;
+  title: string;
+  answers: string[];
+  /** Called once its answers are with their questions; a key no quiz takes stays in the notes. */
+  placed?: () => void;
 }
 
 /** One part's JSON as content, with every text taken from, or checked against, the document. */
@@ -447,7 +458,7 @@ export function readSorted(
   codes: Set<string>
 ): {
   content: CourseContent;
-  answerKeys: { module: string; title: string; answers: string[] }[];
+  answerKeys: AnswerKey[];
   otherModules: string[];
 } {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -588,14 +599,12 @@ export function readSorted(
     );
   return {
     content,
-    answerKeys: objects(r.answerKeys).map((k) => {
-      const at = read.answerLine(k.at);
-      return {
-        module: code(k),
-        title: str(k.title),
-        answers: at ? list(k.answers).map(str) : [],
-      };
-    }),
+    answerKeys: objects(r.answerKeys).map((k) => ({
+      module: code(k),
+      title: str(k.title),
+      answers: read.text(k.at) ? list(k.answers).map(str) : [],
+      placed: () => read.numbers(k.at).forEach((i) => read.answers.add(i)),
+    })),
     otherModules: read.each(r.otherModules),
   };
 }
@@ -619,10 +628,7 @@ function byKey<T>(items: T[], key: (x: T) => string, join: (a: T, b: T) => T): T
   return out;
 }
 
-export function mergeContent(
-  parts: CourseContent[],
-  answerKeys: { module: string; title: string; answers: string[] }[] = []
-): CourseContent {
+export function mergeContent(parts: CourseContent[], answerKeys: AnswerKey[] = []): CourseContent {
   const all = <K extends keyof CourseContent>(k: K) =>
     parts.flatMap((p) => p[k] as unknown[]) as CourseContent[K];
   const once = (texts: string[]) => byKey(texts, plain, (a) => a);
@@ -684,6 +690,7 @@ export function mergeContent(
       const letter = LETTER.exec(said)?.[1]?.toUpperCase();
       q.answer = letter ? q.options[letter.charCodeAt(0) - 65] || '' : said;
     });
+    if (home && key.answers.every((_, i) => home.questions[i]?.answer)) key.placed?.();
   }
 
   const CALENDAR = /^(week|day|session|class)\s*\d+$/i;
@@ -780,59 +787,102 @@ export function mergeContent(
 
 // --- What nothing accounts for ----------------------------------------------------------------
 
-/** "Credits: 10", "Duration: 40 hours": figures and labels the structure reading records. */
-const RECORDED_LABEL =
-  /^((total|contact|independent|self[- ]study|learning|notional|module|programme|program|course)\s+)*(credits?|ects|hours?|duration|level|code|title|name|type|award|qualification)\s*[:：]/i;
+/** Words a line loses when it is kept as a field: "Lesson 1:", "Objective:", "(90 minutes)". */
+const FIELD_WORDS =
+  /(?:^ ?(?:lesson|session|week|day|class|module|unit|question|case study) \d+)|\b(?:m(?:od)?\d+|(?:plo|mlo|clo|lo) ?\d*|(?:lesson|session|week|day|class|module|unit|question)s?|case|study|objectives?|outcomes?|learning|knowledge|skills?|competenc(?:y|e|ies)|behaviours?|answers?|correct|model|sample|explanation|rationale|marks?|points?|minutes?|mins?|hours?|hrs?|weight|duration|credits?|ects|total|contact|independent|programme|program|course|level|code|title|name)\b/g;
 const BARE_LABEL = /^[^.!?]{1,60}[:：]$/;
+const ANSWER_LINE = /^(?:(?:correct|model|sample)\s+)?answers?\b/i;
+const OPTION_LINE = /^\(?[A-Ha-h][).]\s/;
+/** "Pass mark: 40%", an answer option or a percentage: more than the name of a section. */
+const SAYS_SOMETHING = /^[^:：]{2,40}[:：]\s*\S|^\(?[A-Ha-h][).]\s|\d\s*%/;
+/** The second column's name in a two-column table: such a first row is a header after all. */
+const COLUMN_NAME =
+  /^(?:values?|details?|status|results?|statements?|definitions?|meanings?|descriptions?|marks?|points?|scores?|weight(?:ing|age)?|notes?|titles?|topics?|hours?|credits?|answers?|outcomes?|information)$/i;
+const PAGE_NUMBER = /^(?:page\s*)?\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?$/i;
+/** Up to this length the same words elsewhere are no sign that this line was kept. */
+const SHORT = 20;
 
 const strings = (v: unknown): string[] =>
-  typeof v === 'string'
-    ? [v]
-    : Array.isArray(v)
-      ? v.flatMap(strings)
-      : v && typeof v === 'object'
-        ? Object.values(v).flatMap(strings)
-        : [];
+  typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+const numbersIn = (v: unknown): number[] =>
+  typeof v === 'number'
+    ? [v, v / 60]
+    : v && typeof v === 'object'
+      ? Object.values(v).flatMap(numbersIn)
+      : [];
 
-/** The lines that neither the structure (`course`) nor the content holds, each once. */
+/** The lines that neither the structure (`course`) nor the content holds. */
 function unheld(
   lines: DocLine[],
-  answers: Set<number>,
+  { answers, pointed }: LineReader,
   course: unknown,
   content: CourseContent
 ): { at: number; text: string }[] {
-  const kept = [...strings(course), ...strings(content)].map(plain).filter(Boolean);
+  const kept = strings([course, content]).flatMap((s) => [s, ...s.split('\n')].map(plain));
   // Longest first: a glossary term taken out of a sentence would hide the whole sentence.
-  const pieces = new Set([...kept].sort((a, b) => b.length - a.length));
-  const all = ` ${kept.join(' | ')} `;
-  const held = (text: string): boolean => {
+  const pieces = new Set([...kept].filter(Boolean).sort((a, b) => b.length - a.length));
+  const all = ` ${[...pieces].join(' | ')} `;
+  // ponytail: a figure counts as kept if it is any figure of the course; per item if that hides one.
+  const figures = new Set(numbersIn([course, content]).map(String));
+  const times = new Map<string, number>();
+  for (const l of lines) times.set(plain(l.text), (times.get(plain(l.text)) || 0) + 1);
+  const held = (text: string, isAnswer = false, at?: number): boolean => {
     const p = plain(text);
-    if (!p || pieces.has(p) || all.includes(` ${p} `)) return true;
+    if (!p || (p.length > SHORT && all.includes(` ${p} `))) return true;
+    // "Open book" kept for one quiz does not show that the next quiz's "Open book" was kept.
+    if (pieces.has(p))
+      return p.length > SHORT || at === undefined || times.get(p) === 1 || pointed.has(at);
+    // An option is kept without its letter.
+    if (OPTION_LINE.test(text) && pieces.has(plain(withoutLetter(text)))) return true;
     // A line taken in pieces (a question with its options) is held when little of it is left.
     let rest = ` ${p} `;
     for (const piece of pieces)
       if (piece.length >= 4 && rest.includes(` ${piece} `)) rest = rest.replace(` ${piece} `, ' ');
-    // "Lesson 1: ... (90 minutes)": the number, label and time are kept as fields of their own.
-    rest = rest.replace(
-      /\b(lessons?|sessions?|weeks?|objectives?|minutes?|mins|hours?|\d+)\b/g,
-      ''
+    const taken = rest !== ` ${p} `;
+    if (/^\d{1,2}[.)]\s/.test(text)) rest = rest.replace(/^\s*\d{1,2} /, ' ');
+    rest = rest
+      .replace(FIELD_WORDS, ' ')
+      .replace(/\d+/g, (d) => (isAnswer || figures.has(d) ? ' ' : d));
+    if (isAnswer) rest = rest.replace(/\b[a-h]\b/g, ' ');
+    rest = plain(rest);
+    // A figure left over is news: "Hazard Report, due week 6".
+    return (
+      !rest || (taken && !/\d/.test(rest) && p.length > SHORT && rest.length <= p.length * 0.2)
     );
-    return plain(rest).length <= Math.max(12, p.length * 0.2);
   };
-  const out: { at: number; text: string }[] = [];
-  const noted = new Set<string>();
-  lines.forEach((line, i) => {
-    if (line.heading || line.header || answers.has(i)) return;
-    const left = line.cells
-      ? line.cells.filter((c) => /\p{L}{3}/u.test(c) && !held(c)).join(' | ')
-      : RECORDED_LABEL.test(line.text) || BARE_LABEL.test(line.text) || held(line.text)
-        ? ''
-        : line.text;
-    if (!left || !/\p{L}{2}/u.test(left) || noted.has(plain(left))) return;
-    noted.add(plain(left));
-    out.push({ at: i, text: left });
+  const left = lines.map((line, i): string => {
+    const [, second = '', third] = line.cells || [];
+    if (line.header && (!line.guessed || third !== undefined || COLUMN_NAME.test(second)))
+      return '';
+    if (line.heading) {
+      // A heading names what is under it, unless it says something itself: "Fee: 500 AED".
+      const alone = !lines[i + 1] || (lines[i + 1].heading ?? 99) <= line.heading;
+      const says = line.guessed
+        ? alone || SAYS_SOMETHING.test(line.text)
+        : /[:：].*\d/.test(line.text);
+      if (!says) return '';
+    }
+    if (PAGE_NUMBER.test(line.text) || held(line.text, answers.has(i), i)) return '';
+    if (!line.cells) return line.text;
+    const cells = line.cells.filter((c) => !held(c, answers.has(i)));
+    if (!cells.length) return '';
+    // "Pass mark | 40%": a value without its label says nothing.
+    return line.text.length <= 120 ? line.text : cells.join(' | ');
   });
-  return out;
+  const noted = new Set<string>();
+  return left.flatMap((text, i) => {
+    const again = text.length > SHORT && noted.has(plain(text));
+    if (!text || again || BARE_LABEL.test(text)) return [];
+    noted.add(plain(text));
+    // "Answer: B" goes with its question, and "Bring:" with what it introduces.
+    let before = i - 1;
+    const isAnswer = ANSWER_LINE.test(text);
+    if (isAnswer) while (OPTION_LINE.test(lines[before]?.text)) before -= 1;
+    const label = lines[before];
+    const wanted = isAnswer ? !left[before] : BARE_LABEL.test(label?.text || '');
+    const of = label && !label.heading && !label.cells && wanted ? label.text : '';
+    return [{ at: i, text: of ? `${of} ${text}` : text }];
+  });
 }
 
 /**
@@ -842,13 +892,13 @@ function unheld(
  */
 export function leftOver(
   lines: DocLine[],
-  answers: Set<number>,
+  read: LineReader,
   course: unknown,
   content: CourseContent
 ): { heading: string; text: string }[] {
   const notes: { heading: string; text: string }[] = [];
   const lessons = new Map(content.lessons.map((l) => [plain(l.title), l]));
-  for (const { at, text } of unheld(lines, answers, course, content)) {
+  for (const { at, text } of unheld(lines, read, course, content)) {
     const path = headingsAt(lines, at);
     const lesson = path.map((h) => lessons.get(plain(tidyTitle(h)))).find(Boolean);
     if (lesson) {
@@ -870,7 +920,7 @@ export interface ContentReading {
   otherModules: string[];
   flags: string[];
   lines: DocLine[];
-  answers: Set<number>;
+  read: LineReader;
 }
 
 export async function readCourseContent(
@@ -938,8 +988,9 @@ export async function readCourseContent(
   // One lesson, case or exam section in a long document is easily passed over, so the lines the
   // first reading left are read once more, under their headings. Only whole items count here:
   // loose lines would come back as aims and outcomes they are not.
-  const missed = unheld(lines, read.answers, modules, content);
-  if (good.length && missed.reduce((n, m) => n + m.text.length, 0) >= SECOND_LOOK_CHARS) {
+  const missed = unheld(lines, read, modules, content);
+  const passedOver = missed.reduce((n, m) => n + (m.text.length > SHORT ? m.text.length : 0), 0);
+  if (good.length && passedOver >= SECOND_LOOK_CHARS) {
     const numbers = [
       ...new Set(missed.flatMap((m) => [...headingLinesAt(lines, m.at), m.at])),
     ].sort((a, b) => a - b);
@@ -971,12 +1022,19 @@ export async function readCourseContent(
               ...a,
               questions: a.questions.filter((q) => q.answer || q.marks || q.options.length),
             }))
-            .filter((a) => a.questions.length || a.marks || a.weight),
+            // "Weighting: 100%" is a line about an assignment that is already there.
+            .filter((a) => a.questions.length || a.marks || (a.weight && a.weight < 100)),
           cases: cases.filter((c) => c.title && c.text),
           terms: terms.filter((t) => t.definition),
           readings,
           // A lesson passed over whole has its heading here; without one it is a line of another.
-          lessons: lessons.filter((l) => l.activities.length && headings.has(plain(l.title))),
+          // A module's own heading is not one.
+          lessons: lessons.filter(
+            (l) =>
+              l.activities.length &&
+              headings.has(plain(l.title)) &&
+              !modules.some((m) => plain(l.title).endsWith(plain(m.title)))
+          ),
         },
       ],
       [...answerKeys, ...second.flatMap((r) => r.answerKeys)]
@@ -997,5 +1055,5 @@ export async function readCourseContent(
     titleKey,
     (a) => a
   );
-  return { content, otherModules, flags, lines, answers: read.answers };
+  return { content, otherModules, flags, lines, read };
 }

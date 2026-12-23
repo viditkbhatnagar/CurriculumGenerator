@@ -172,7 +172,7 @@ export async function importCourseDocument(input: {
       );
     }
   }
-  const { content, otherModules, flags, lines, answers } = await (early ??
+  const { content, otherModules, flags, lines, read } = await (early ??
     readCourseContent(blocks, course.modules, input.workflowId));
   if (early) {
     // A module the model added in between moves the codes that only count the modules.
@@ -212,7 +212,7 @@ export async function importCourseDocument(input: {
       );
     }
   }
-  content.notes = leftOver(lines, answers, course, content);
+  content.notes = leftOver(lines, read, { ...course, flags: [] }, content);
   course.flags.unshift(...flags, ...missingModuleFlags(blocks, course.modules));
   return {
     course,
