@@ -1,7 +1,9 @@
 /**
  * Writes chosen Step 11 decks again, in the background: the decks with problems (cut off,
  * outlines, or naming CIPD), or every deck of chosen modules, optionally only those written
- * before a given time (chosenForRewrite), which makes a run restartable.
+ * before a given time (chosenForRewrite), which makes a run restartable. A lesson of those modules
+ * with no deck gets one, and a deck whose lesson is no longer in Step 10 goes when its module is
+ * written.
  *
  * Each module's archive in S3 is copied to a dated backup before it is replaced, and the module's
  * entry in the workflow is replaced with a positional update, so nothing else in Step 11 is
@@ -17,6 +19,7 @@ import { hydrateModuleDecks, offloadModuleDecks } from './pptDeckStore';
 import { getS3Client, isS3Configured } from './s3Service';
 import { chosenForRewrite, deckProblems, replacesDeck } from './pptLessonContent';
 import { deckSourcesFromWorkflow } from './deckRequiredSlides';
+import { deckSummary } from './deliverableValidation';
 import { withUsageContext } from './usageContext';
 
 export type DeckSelection = 'problems' | 'all';
@@ -35,6 +38,8 @@ export interface DeckRun {
   /** Written again but not better than the stored deck, so not replaced. */
   decksKept: number;
   decksFailed: number;
+  /** Their lesson is no longer in Step 10. */
+  decksRemoved: number;
   errors: string[];
 }
 
@@ -81,6 +86,7 @@ export async function startDeckRegeneration(
     decksWritten: 0,
     decksKept: 0,
     decksFailed: 0,
+    decksRemoved: 0,
     errors: [],
   };
   runs.set(workflowId, run);
@@ -118,10 +124,17 @@ export async function startDeckRegeneration(
         }
         const plan: any = plans.find((p: any) => p.moduleId === entry.moduleId);
         const lessons = new Map((plan?.lessons || []).map((l: any) => [l.lessonId, l]));
-        const decks: any[] = [...(full.pptDecks || [])];
+        if (!lessons.size) continue;
+        // One per lesson, in lesson order; a lesson with no deck starts with an empty one.
+        const decks: any[] = plan.lessons.map(
+          (l: any) =>
+            (full.pptDecks || []).find((d: any) => d.lessonId === l.lessonId) || {
+              lessonId: l.lessonId,
+              lessonNumber: l.lessonNumber,
+            }
+        );
         const targets = decks
           .map((d, i) => ({ d, i }))
-          .filter(({ d }) => lessons.has(d.lessonId))
           .filter(({ d }) => chosenForRewrite(d, selection, before));
         run.decksPlanned += targets.length;
         if (!targets.length) continue;
@@ -152,7 +165,7 @@ export async function startDeckRegeneration(
                 } else {
                   run.decksKept++;
                   run.errors.push(
-                    `${entry.moduleCode} L${d.lessonNumber}: kept the stored deck (new one: ${
+                    `${entry.moduleCode} L${d.lessonNumber}: ${d.deckId ? 'kept the stored deck' : 'still has no deck'} (new one: ${
                       deckProblems(fresh).join(', ') || 'no better'
                     })`
                   );
@@ -169,7 +182,12 @@ export async function startDeckRegeneration(
 
         if (run.decksWritten === written) continue;
         await backup(full.slidesS3Key);
-        const stored = await offloadModuleDecks(workflowId, { ...full, pptDecks: decks });
+        const kept = decks.filter((d) => d.deckId);
+        const stored = await offloadModuleDecks(workflowId, {
+          ...full,
+          totalLessons: lessons.size,
+          pptDecks: kept,
+        });
         await CurriculumWorkflow.collection.updateOne(
           {
             _id: new mongoose.Types.ObjectId(workflowId),
@@ -177,11 +195,21 @@ export async function startDeckRegeneration(
           },
           { $set: { 'step11.modulePPTDecks.$': stored } }
         );
+        run.decksRemoved += (full.pptDecks || []).filter(
+          (d: any) => !lessons.has(d.lessonId)
+        ).length;
       } catch (error) {
         run.errors.push(
           `${entry.moduleCode}: ${error instanceof Error ? error.message : String(error)}`
         );
       }
     }
+    if (!run.decksWritten) return;
+    const now: any = await CurriculumWorkflow.findById(workflowId).select('step11').lean();
+    const all = now.step11.modulePPTDecks.flatMap((m: any) => m.pptDecks || []);
+    await CurriculumWorkflow.updateOne(
+      { _id: workflowId },
+      { $set: { 'step11.summary': deckSummary(all) } }
+    );
   }
 }

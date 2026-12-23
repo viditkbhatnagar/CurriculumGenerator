@@ -158,6 +158,40 @@ export function programmeLessonsHeld(
   return (plans as LessonPlanLike[]).reduce((n, plan) => n + lessonsHeld(plan), 0);
 }
 
+/**
+ * What the slides are checked against: the lesson ids when the lesson bodies are loaded, else how
+ * many lessons there are. By count alone, 80 decks of lessons since replaced stood in for the 80
+ * lessons that had none.
+ */
+export function lessonsToCover(
+  step10: { moduleLessonPlans?: unknown } | null | undefined
+): number | string[] {
+  const held = programmeLessonsHeld(step10);
+  const plans = Array.isArray(step10?.moduleLessonPlans) ? step10.moduleLessonPlans : [];
+  const ids = plans.flatMap((p: any) => (p?.lessons || []).map((l: any) => l?.lessonId));
+  return held > 0 && ids.length === held && ids.every(Boolean) ? ids : held;
+}
+
+/**
+ * A lesson check in the shape every reader expects. Edited lessons hold some as a plain sentence,
+ * or as { checkTitle, method, criteria, timing }: the LMS refused the whole course over seven of
+ * them, and the faculty guide left them out. The author's words are moved, never changed.
+ */
+export function typedCheck(check: any, lesson: any, index: number): any {
+  if (check?.type) return check;
+  const c = check && typeof check === 'object' ? check : { question: String(check ?? '') };
+  const [from, to] = (String(c.timing ?? '').match(/\d+/g) || []).map(Number);
+  return {
+    ...c,
+    checkId: c.checkId || `${lesson?.lessonId}-check-${index + 1}`,
+    type: c.options?.length ? 'mcq' : 'discussion_question',
+    question: c.question || [c.checkTitle, c.method].filter(Boolean).join(': '),
+    ...(Array.isArray(c.criteria) && !c.explanation ? { explanation: c.criteria.join('; ') } : {}),
+    linkedMLO: c.linkedMLO || lesson?.linkedMLOs?.[0] || '',
+    duration: c.duration || (to > from ? to - from : 8),
+  };
+}
+
 /** Whether the whole-programme document lists Step 10's lessons rather than writing them out. */
 export function outlinesStep10(
   step10: { moduleLessonPlans?: unknown } | null | undefined

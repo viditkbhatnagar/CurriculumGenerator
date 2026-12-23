@@ -8,6 +8,11 @@
  * regeneration, an edit, an added source or a restored version all count, whichever route made
  * them. A step stops being out of date when it is generated again or approved again after review.
  *
+ * Step 11's slides go out of date the same way when the lessons they were made from change
+ * (step10Store.writeRow). On two fashion diplomas the lesson plans were replaced in July 2026 and
+ * the June slides stayed, under the new lesson titles, until the LMS import showed it (Sumith,
+ * 24 December 2026). Step 11 keeps its approval: a reworded objective needs a look, not new slides.
+ *
  * Pure, so it can be tested.
  */
 import { createHash } from 'crypto';
@@ -16,9 +21,10 @@ import { hasBeenGenerated } from './stepGating';
 export const FIRST_DEPENDENT_STEP = 6;
 export const LAST_STEP = 14;
 export const SOURCES_CHANGED = 'Out of date: sources changed';
+export const LESSONS_CHANGED = 'Out of date: lesson plans changed';
 
 export interface StaleMark {
-  reason: 'sources';
+  reason: 'sources' | 'lessons';
   message: string;
   at: string;
 }
@@ -65,6 +71,16 @@ export function markStaleAfterSources(workflow: any, at: Date = new Date()): num
   return marked;
 }
 
+/** What slides are written from: which lessons there are, what each is about and its objectives. */
+export function lessonsSignature(lessons: any[] | undefined): string {
+  return (lessons || [])
+    .map((l) =>
+      JSON.stringify([l?.lessonId, l?.lessonTitle, l?.topicCoverage?.exactTopic, l?.objectives])
+    )
+    .sort()
+    .join('\n');
+}
+
 /** A step generated or approved again is current. */
 export function clearStale(workflow: any, step: number): void {
   if (!workflow?.staleSteps?.[step]) return;
@@ -80,6 +96,8 @@ export function staleIssues(staleSteps: Record<string, StaleMark> | undefined): 
     .sort(([a], [b]) => Number(a) - Number(b))
     .map(
       ([step, mark]) =>
-        `Step ${step} is out of date: Step 5's sources changed on ${String(mark.at).slice(0, 10)} after it was generated. Regenerate it, or review and approve it again.`
+        `Step ${step} is out of date: ${
+          mark.reason === 'lessons' ? "Step 10's lesson plans" : "Step 5's sources"
+        } changed on ${String(mark.at).slice(0, 10)} after it was generated. Regenerate it, or review and approve it again.`
     );
 }

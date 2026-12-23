@@ -86,6 +86,7 @@ import {
   expectedLessonCount,
   summariseFromStubs,
   validationFromStubs,
+  lessonsToCover,
 } from './step10Completion';
 import { saveModulePlan, loadModulePlan, withLessons, loadLessonIndex } from './step10Store';
 import { reachStep, recordStepGenerated, refuseEmpty } from './stepGating';
@@ -125,6 +126,7 @@ import { isFastMovingModule, moduleRecencyProblems, withRecencyNotes } from './s
 import { step5ProgressAt } from './step5Progress';
 import { moduleVerdict } from './moduleCompliance';
 import {
+  deckSummary,
   step11ValidationFromDecks,
   step12SummaryFromPacks,
   step12ValidationFromPacks,
@@ -5235,26 +5237,20 @@ CRITICAL:
 
     // Update summary
     const allPPTDecks = freshWorkflow.step11.modulePPTDecks.flatMap((m) => m.pptDecks);
-    const totalSlides = allPPTDecks.reduce((sum, deck) => sum + (deck.slideCount || 0), 0);
-
-    freshWorkflow.step11.summary = {
-      totalPPTDecks: allPPTDecks.length,
-      totalSlides,
-      averageSlidesPerLesson:
-        allPPTDecks.length > 0 ? Math.round(totalSlides / allPPTDecks.length) : 0,
-    };
+    freshWorkflow.step11.summary = deckSummary(allPPTDecks);
 
     // Update validation — use unique moduleId count
     const newCompletedModuleIds = new Set(
       freshWorkflow.step11.modulePPTDecks.map((m) => m.moduleId)
     );
     const newModulesCount = newCompletedModuleIds.size;
-    const allLessonsCount = lessonPlans.reduce((sum, m) => sum + m.lessons.length, 0);
-    const pptDecksCount = allPPTDecks.length;
 
     // From each deck's own recorded checks. MLO coverage and citations used to be constant
     // `true` ("Simplified validation"). See deliverableValidation.
-    freshWorkflow.step11.validation = step11ValidationFromDecks(allPPTDecks, allLessonsCount);
+    freshWorkflow.step11.validation = step11ValidationFromDecks(
+      allPPTDecks,
+      lessonsToCover({ moduleLessonPlans: lessonPlans })
+    );
 
     // Update workflow status if all modules are complete
     if (newModulesCount >= totalModules) {

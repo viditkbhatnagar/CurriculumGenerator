@@ -133,7 +133,8 @@ export async function hydrateModuleDecks(mod: any): Promise<any> {
  * moved to S3, until 23 December: the import reads GET /workflow/:id, which sent the stubs.
  *
  * A module whose slides could not be restored is named in `step11.modulesWithoutSlides`, so
- * the reader can tell "not available just now" from "this course has empty slides".
+ * the reader can tell "not available just now" from "this course has empty slides". A lesson that
+ * has no deck at all is named in `step11.lessonsWithoutSlides`.
  */
 export async function withSlides(plain: any): Promise<any> {
   const entries: any[] = plain?.step11?.modulePPTDecks || [];
@@ -149,5 +150,18 @@ export async function withSlides(plain: any): Promise<any> {
       modulesWithoutSlides,
     });
   }
-  return { ...plain, step11: { ...plain.step11, modulePPTDecks, modulesWithoutSlides } };
+  const withDeck = new Set(modulePPTDecks.flatMap((m) => m?.pptDecks || []).map((d) => d.lessonId));
+  const lessonsWithoutSlides = (plain.step10?.moduleLessonPlans || []).flatMap((m: any) =>
+    (m?.lessons || [])
+      .filter((l: any) => !withDeck.has(l.lessonId))
+      .map((l: any) => ({
+        moduleCode: m.moduleCode,
+        lessonId: l.lessonId,
+        lessonTitle: l.lessonTitle,
+      }))
+  );
+  return {
+    ...plain,
+    step11: { ...plain.step11, modulePPTDecks, modulesWithoutSlides, lessonsWithoutSlides },
+  };
 }
