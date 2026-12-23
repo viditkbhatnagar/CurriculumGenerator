@@ -12,7 +12,12 @@ jest.mock('../models/ImportedCourse', () => ({ ImportedCourse: { findOne: jest.f
 
 import { openaiService } from '../services/openaiService';
 import { importCourseDocument } from '../services/courseDocumentImport';
-import { cleanContent, readCourseContent, type CourseContent } from '../services/courseContent';
+import {
+  cleanContent,
+  leftOver,
+  readCourseContent,
+  type CourseContent,
+} from '../services/courseContent';
 import * as place from '../services/courseContentPlacement';
 import { applyAssessmentWeightings } from '../utils/assessmentWeighting';
 import { LessonPlanService } from '../services/lessonPlanService';
@@ -175,6 +180,78 @@ describe('reading the whole document', () => {
     expect(second).toHaveLength(1);
     expect(second[0]).toContain('[4] ## Lesson 2: Proving');
     expect(second[0]).not.toContain('Pairs weigh');
+  });
+
+  describe('short lines (Sumith, 23 December 2026)', () => {
+    const para = (text: string): any => ({ kind: 'para', text });
+    const row = (...cells: string[]): any => ({ kind: 'row', cells, isHeader: false });
+    const blocks: any[] = [
+      { kind: 'heading', level: 1, text: 'Module 1: Bread' }, // 0
+      para('Fee: 500 AED'),
+      { kind: 'heading', level: 2, text: 'Quiz 1' }, // 2
+      para('Open book'),
+      { kind: 'heading', level: 4, text: 'Pass mark: 40%', bold: true },
+      para('What makes dough rise?'), // 5
+      para('A) Salt'),
+      para('B) Yeast'),
+      para('Answer: B'),
+      { kind: 'heading', level: 2, text: 'Quiz 2' }, // 9
+      para('Open book'),
+      para('What browns a crust?'), // 11
+      para('A) Heat'),
+      para('B) Steam'),
+      para('Answer: A'),
+      { kind: 'heading', level: 2, text: 'Answer key' }, // 15
+      para('1. B 2. A 3. D'),
+      { kind: 'heading', level: 2, text: 'Exam' }, // 17
+      row('Mode', 'Closed book'),
+      row('Resits', '2'),
+      para('Quiz 1: What makes dough rise? Hand in by week 6'), // 20
+      para('Module: M01: Bread'),
+    ];
+    const modules = [{ code: 'M01', title: 'Bread' }];
+    const notes = async (reply: unknown) => {
+      model.mockImplementation(async () => {
+        if (!reply) throw new Error('timeout');
+        return JSON.stringify(reply);
+      });
+      const { content: c, lines, read } = await readCourseContent(blocks, modules);
+      return leftOver(lines, read, modules, c).flatMap((n) => n.text.split('\n'));
+    };
+    const quiz = (title: string, brief: string[], at: number, answer: Record<string, string>) => ({
+      module: 'M01',
+      title,
+      brief,
+      questions: [{ text: `@${at}`, options: [`@${at + 1}-${at + 2}`], ...answer }],
+    });
+
+    it('lists every one of them when the model fails', async () => {
+      const texts = blocks.filter((b, i) => b.kind !== 'heading' || i === 4);
+      expect(await notes(null)).toEqual(
+        texts.slice(0, -1).map((b) => (b.kind === 'row' ? b.cells.join(' | ') : b.text))
+      );
+    });
+
+    it('lists the ones the model did not place, and not the ones it did', async () => {
+      const left = await notes({
+        assessments: [
+          quiz('Quiz 1', ['@3'], 5, { answer: 'B', answerAt: '@8' }),
+          quiz('Quiz 2', [], 11, {}),
+        ],
+        // A key for three questions belongs to neither quiz.
+        answerKeys: [{ module: 'M01', title: 'Final', answers: ['B', 'A', 'D'], at: '@16' }],
+      });
+      expect(left).toEqual([
+        'Fee: 500 AED',
+        'Pass mark: 40%',
+        'Open book',
+        'What browns a crust? Answer: A',
+        '1. B 2. A 3. D',
+        'Mode | Closed book',
+        'Resits | 2',
+        'Quiz 1: What makes dough rise? Hand in by week 6',
+      ]);
+    });
   });
 
   it('accepts from the browser only the fields it knows', () => {

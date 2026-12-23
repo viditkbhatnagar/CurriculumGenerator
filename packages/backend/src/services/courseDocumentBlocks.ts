@@ -10,7 +10,8 @@
 import * as cheerio from 'cheerio';
 
 export type CourseBlock =
-  | { kind: 'heading'; level: number; text: string }
+  /** `bold`: a paragraph all in bold, taken for a heading. */
+  | { kind: 'heading'; level: number; text: string; bold?: boolean }
   | { kind: 'para'; text: string }
   | { kind: 'item'; text: string; depth: number }
   | { kind: 'row'; cells: string[]; isHeader: boolean };
@@ -123,7 +124,7 @@ export function blocksFromHtml(html: string): CourseBlock[] {
             $(child).children('strong').length > 0 &&
             plain($(child).children('strong').text()) === text;
           if (onlyStrong && text.length < 100 && !/[.:]$/.test(text)) {
-            blocks.push({ kind: 'heading', level: 4, text });
+            blocks.push({ kind: 'heading', level: 4, text, bold: true });
           } else {
             // A bullet typed as text, with or without its number: "• [1] Overview".
             const typed = /^[•●▪◦‣]\s*(?:\[\d+\]\s*)?(.+)$/.exec(text);
