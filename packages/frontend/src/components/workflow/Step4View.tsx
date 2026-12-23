@@ -1281,6 +1281,8 @@ function CurriculumReimportButton({
     mlosAdded: number;
     mlosUpdated: number;
     mlosDeleted: number;
+    modulesUnchanged?: number;
+    mlosUnchanged?: number;
     warnings?: string[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1338,18 +1340,20 @@ function CurriculumReimportButton({
         }}
       />
 
-      {/* Confirm dialog — explain that this rewrites step4. */}
+      {/* Confirm dialog: only what the file words differently is saved. */}
       {pendingFile && !busy && !result && (
         <div className="fixed inset-0 bg-teal-900/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl border border-teal-200 w-full max-w-lg p-6 space-y-4">
             <h3 className="text-lg font-semibold text-teal-800">Apply edited curriculum?</h3>
             <p className="text-sm text-teal-700">
-              <span className="font-medium">{pendingFile.name}</span> will replace every module,
-              MLO, topic and activity in Step 4. Items missing from the file will be deleted.
+              <span className="font-medium">{pendingFile.name}</span> will be compared with the
+              stored Step 4. Only what you edited is saved: modules, MLOs, topics and activities you
+              did not edit are left as they are. Modules and MLOs missing from the file will be
+              deleted.
             </p>
             <p className="text-xs text-teal-600 bg-teal-50 border border-teal-200 rounded p-3">
-              The current Step 4 is saved to <strong>Version history</strong> first, so this can be
-              undone from the clock icon at the top of the step.
+              If anything changes, the current Step 4 is saved to <strong>Version history</strong>{' '}
+              first, so this can be undone from the clock icon at the top of the step.
             </p>
             {error && (
               <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2">
@@ -1391,15 +1395,31 @@ function CurriculumReimportButton({
       {result && (
         <div className="fixed inset-0 bg-teal-900/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl border border-teal-200 w-full max-w-lg p-6 space-y-4">
-            <h3 className="text-lg font-semibold text-teal-800">Curriculum updated</h3>
+            <h3 className="text-lg font-semibold text-teal-800">
+              {result.modulesAdded +
+                result.modulesUpdated +
+                result.modulesDeleted +
+                result.mlosAdded +
+                result.mlosUpdated +
+                result.mlosDeleted >
+              0
+                ? 'Curriculum updated'
+                : 'No changes saved'}
+            </h3>
             <ul className="text-sm text-teal-700 space-y-1">
               <li>
                 <strong>Modules</strong>: {result.modulesAdded} added, {result.modulesUpdated}{' '}
                 updated, {result.modulesDeleted} deleted
+                {typeof result.modulesUnchanged === 'number'
+                  ? `, ${result.modulesUnchanged} unchanged`
+                  : ''}
               </li>
               <li>
                 <strong>MLOs</strong>: {result.mlosAdded} added, {result.mlosUpdated} updated,{' '}
                 {result.mlosDeleted} deleted
+                {typeof result.mlosUnchanged === 'number'
+                  ? `, ${result.mlosUnchanged} unchanged`
+                  : ''}
               </li>
             </ul>
             {result.warnings && result.warnings.length > 0 && (
