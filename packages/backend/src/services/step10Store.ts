@@ -35,11 +35,51 @@ import {
   moduleStub,
   lessonsHeld,
   summariseFromStubs,
+  typedCheck,
   validationFromStubs,
 } from './step10Completion';
+import { LESSONS_CHANGED, lessonsSignature } from './sourcesStaleness';
 
 const toObjectId = (workflowId: string | mongoose.Types.ObjectId) =>
   typeof workflowId === 'string' ? new mongoose.Types.ObjectId(workflowId) : workflowId;
+
+/**
+ * Write a module's row. When its lessons are no longer the ones its slides were made from, Step 11
+ * is marked out of date: every way of changing lessons comes through here.
+ */
+async function writeRow(workflowId: string, plan: LessonPlanLike): Promise<void> {
+  const held = lessonsHeld(plan);
+  const before: any = await ModuleLessonPlan.findOneAndUpdate(
+    { workflowId: toObjectId(workflowId), moduleId: plan.moduleId },
+    {
+      $set: {
+        moduleCode: plan.moduleCode || '',
+        moduleTitle: plan.moduleTitle || '',
+        moduleDescription: plan.moduleDescription || '',
+        totalContactHours: plan.totalContactHours || 0,
+        totalLessons: held,
+        plannedLessonCount: plan.plannedLessonCount || held,
+        lessons: plan.lessons || [],
+        pptDecks: plan.pptDecks || [],
+      },
+    },
+    { upsert: true, projection: { lessons: 1 } }
+  ).lean();
+  if (lessonsSignature(before?.lessons) === lessonsSignature(plan.lessons)) return;
+
+  await CurriculumWorkflow.updateOne(
+    { _id: workflowId, 'step11.modulePPTDecks.moduleId': plan.moduleId },
+    {
+      $set: {
+        'staleSteps.11': {
+          reason: 'lessons',
+          message: LESSONS_CHANGED,
+          at: new Date().toISOString(),
+        },
+      },
+    }
+  );
+}
 
 /**
  * Persist one module's lesson plans.
@@ -62,22 +102,7 @@ export async function saveModulePlan(
   // structurally true. Editing one lesson would have turned a module's warnings green.
   const step4Module = module || (await findStep4Module(workflowId, plan.moduleId));
 
-  await ModuleLessonPlan.updateOne(
-    { workflowId: toObjectId(workflowId), moduleId: plan.moduleId },
-    {
-      $set: {
-        moduleCode: plan.moduleCode || '',
-        moduleTitle: plan.moduleTitle || '',
-        moduleDescription: plan.moduleDescription || '',
-        totalContactHours: plan.totalContactHours || 0,
-        totalLessons: held,
-        plannedLessonCount: plan.plannedLessonCount || held,
-        lessons: plan.lessons || [],
-        pptDecks: plan.pptDecks || [],
-      },
-    },
-    { upsert: true }
-  );
+  await writeRow(workflowId, plan);
 
   await writeStub(workflowId, moduleStub({ ...plan, totalLessons: held }, step4Module));
 
@@ -164,7 +189,14 @@ function rowToPlan(row: any): LessonPlanLike {
     totalContactHours: row.totalContactHours,
     totalLessons: row.totalLessons,
     plannedLessonCount: row.plannedLessonCount,
-    lessons: row.lessons || [],
+    lessons: (row.lessons || []).map((l: any) =>
+      Array.isArray(l?.formativeChecks)
+        ? {
+            ...l,
+            formativeChecks: l.formativeChecks.map((c: any, i: number) => typedCheck(c, l, i)),
+          }
+        : l
+    ),
     pptDecks: row.pptDecks || [],
   };
 }
@@ -335,23 +367,7 @@ export async function restoreStep10Snapshot(workflowId: string, snapshot: any): 
   });
 
   for (const plan of plans) {
-    if (!plan?.moduleId) continue;
-    await ModuleLessonPlan.updateOne(
-      { workflowId: toObjectId(workflowId), moduleId: plan.moduleId },
-      {
-        $set: {
-          moduleCode: plan.moduleCode || '',
-          moduleTitle: plan.moduleTitle || '',
-          moduleDescription: plan.moduleDescription || '',
-          totalContactHours: plan.totalContactHours || 0,
-          totalLessons: lessonsHeld(plan),
-          plannedLessonCount: plan.plannedLessonCount || lessonsHeld(plan),
-          lessons: plan.lessons || [],
-          pptDecks: plan.pptDecks || [],
-        },
-      },
-      { upsert: true }
-    );
+    if (plan?.moduleId) await writeRow(workflowId, plan);
   }
 
   const workflow = await CurriculumWorkflow.findById(workflowId).select('step4.modules').lean();

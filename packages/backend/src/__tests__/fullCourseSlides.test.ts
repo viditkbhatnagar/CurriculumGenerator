@@ -83,6 +83,7 @@ describe('withSlides', () => {
     expect((await withSlides(inline)).step11).toEqual({
       modulePPTDecks: [moduleOf('M01')],
       modulesWithoutSlides: [],
+      lessonsWithoutSlides: [],
     });
   });
 });

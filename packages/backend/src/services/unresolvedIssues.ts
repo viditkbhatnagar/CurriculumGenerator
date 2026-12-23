@@ -22,7 +22,7 @@ import { step5ValidationReport } from './step5Validation';
 import { step6ReportOf } from './step6Validation';
 import { step7ValidationOf } from './step7Validation';
 import { step13Validation } from './step13Validation';
-import { programmeLessonsHeld, validationFromStubs } from './step10Completion';
+import { lessonsToCover, validationFromStubs } from './step10Completion';
 import { step11ValidationFromDecks, step12ValidationFromPacks } from './deliverableValidation';
 import { kbEvidenceGaps } from './kbEvidence';
 import { contentAuditIssues } from './contentAuditIssues';
@@ -365,7 +365,7 @@ export function unresolvedIssues(workflow: Workflowish, currentYear: number): Un
     issues.push(
       ...fromReport(
         11,
-        step11ValidationFromDecks(decks, programmeLessonsHeld(w.step10)) as unknown as Record<
+        step11ValidationFromDecks(decks, lessonsToCover(w.step10)) as unknown as Record<
           string,
           unknown
         >

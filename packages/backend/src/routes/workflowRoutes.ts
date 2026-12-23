@@ -72,6 +72,7 @@ import {
   completedModuleIds as step10CompletedModuleIds,
   summariseFromStubs,
   lessonsHeld,
+  lessonsToCover,
   validationFromStubs,
 } from '../services/step10Completion';
 import {
@@ -5934,13 +5935,14 @@ router.post('/:id/step11/approve', validateJWT, loadUser, async (req: Request, r
     }
 
     // Mark Step 11 as approved
-    if (heldForReason(workflow, 11, req, res)) return;
+    const checked = await withLessons(workflow);
+    if (heldForReason(workflow, 11, req, res, checked)) return;
     workflow.step11.approvedAt = new Date();
 
     // Record what the decks hold. Approval used to overwrite these with four constants.
     workflow.step11.validation = step11ValidationFromDecks(
       workflow.step11.modulePPTDecks.flatMap((m: any) => m.pptDecks || []),
-      summariseFromStubs((workflow.step10 as any)?.moduleLessonPlans || []).totalLessons
+      lessonsToCover(checked.step10)
     );
 
     // Step 11 is done and Step 12 opens, unless Step 12 is already generated or approved:
@@ -7062,7 +7064,7 @@ router.post('/:id/content-audit', validateJWT, loadUser, async (req: Request, re
  *   { selection: 'problems' | 'all', modules?: string[], before?: ISO time }
  * Write chosen decks again in the background: those cut off, built as outlines, or naming CIPD
  * ('problems'), or every deck ('all') of the given modules, or of every module written before
- * `before`. Administrators only: it spends.
+ * `before`. Lessons with no deck always get one. Administrators only: it spends.
  */
 router.post(
   '/:id/step11/regenerate-decks',

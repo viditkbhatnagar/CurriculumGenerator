@@ -106,17 +106,30 @@ function caseSlidesAcross(list: DeckLike[]): boolean | null {
   return results.some((r) => r === true) ? true : null;
 }
 
+/** Step 11's totals. */
+export function deckSummary(decks: DeckLike[]) {
+  const totalSlides = decks.reduce((sum, d) => sum + (d.slideCount || 0), 0);
+  return {
+    totalPPTDecks: decks.length,
+    totalSlides,
+    averageSlidesPerLesson: decks.length ? Math.round(totalSlides / decks.length) : 0,
+  };
+}
+
+/** `lessons`: the ids of the lessons that need a deck, or only how many (step10Completion). */
 export function step11ValidationFromDecks(
   decks: DeckLike[],
-  lessonCount: number
+  lessons: number | string[]
 ): Step11ValidationFlags {
   const list = decks || [];
   const every = (test: (d: DeckLike) => boolean) => list.length > 0 && list.every(test);
   // Distinct lessons, not deck records: a lesson regenerated twice holds two decks, and
   // counting records let that duplicate stand in for a lesson with no deck at all.
-  const lessonsWithDecks = new Set(list.map((d, i) => d?.lessonId || `deck-${i}`)).size;
+  const withDecks = new Set(list.map((d, i) => d?.lessonId || `deck-${i}`));
   return {
-    allLessonsHavePPTs: lessonCount > 0 && lessonsWithDecks >= lessonCount,
+    allLessonsHavePPTs: Array.isArray(lessons)
+      ? lessons.length > 0 && lessons.every((id) => withDecks.has(id))
+      : lessons > 0 && withDecks.size >= lessons,
     allSlideCountsValid: every(
       (d) =>
         (d.slideCount || 0) >= MIN_SLIDES_PER_DECK && (d.slideCount || 0) <= MAX_SLIDES_PER_DECK
