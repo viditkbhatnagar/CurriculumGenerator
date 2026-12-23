@@ -93,13 +93,11 @@ const setting = (name: string) =>
     .replace(/^(['"])(.*)\1$/, '$2')
     .trim();
 /**
- * AI generation is switched off (22 December 2026): the AI key was withdrawn from this project
- * and is still in use elsewhere, but the Render environment that holds it could not be edited.
- * The key variables are wiped from the process before anything reads them, so this server never
- * sends the key anywhere, whatever the environment holds. To switch AI back on, set this to
- * false and give the service a key of its own.
+ * Emergency off switch for AI generation. When true, the key variables are wiped from the process
+ * before anything reads them, so this server sends no key anywhere, whatever Render holds. It was
+ * on from 22 to 23 December 2026, while the withdrawn key was replaced with one for this project.
  */
-const AI_SWITCHED_OFF = true;
+const AI_SWITCHED_OFF: boolean = false;
 if (AI_SWITCHED_OFF) {
   for (const name of ['OPENAI_API_KEY', 'AZURE_OPENAI_API_KEY', 'AZURE_OPENAI_ENDPOINT']) {
     delete process.env[name];
