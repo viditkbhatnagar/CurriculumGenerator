@@ -150,7 +150,8 @@ const config: Config = {
     /**
      * Models by step. The premium model (e.g. gpt-6-astra) takes PREMIUM_STEPS, the programme's
      * design (default 1,2,3,4,13); the fast model (e.g. gpt-5.6-luna) takes FAST_STEPS, bulk and
-     * reformatting work (default 6,9,11 and "knowledge-library", reading textbooks). Other steps
+     * reformatting work (default 6,9,11, "knowledge-library", reading textbooks, and
+     * "import-content", sorting an uploaded course document). Other steps
      * use the main model. A tier without a model changes nothing.
      */
     stepTiers: [
@@ -164,7 +165,7 @@ const config: Config = {
       {
         model:
           setting('AZURE_OPENAI_FAST_DEPLOYMENT') || process.env.OPENAI_FAST_MODEL || undefined,
-        steps: listOf(process.env.FAST_STEPS || '6,9,11,knowledge-library'),
+        steps: listOf(process.env.FAST_STEPS || '6,9,11,knowledge-library,import-content'),
       },
     ],
     reasoningEffort:

@@ -4,7 +4,8 @@
  * Athira Hari at India Learns asked on 19 November 2026 to develop courses already drafted in
  * ChatGPT here. Mounted at /api/v3/workflow. `parse` reads a document and returns what was
  * found for the author to review; nothing is saved. `apply` saves the confirmed modules as the
- * Step 4 blueprint. The Step 1 values are applied by the form itself, which the author submits.
+ * Step 4 blueprint and the rest of the document's content (services/courseContent) for the steps
+ * to use as they are generated. The Step 1 values are applied by the form itself, which the author submits.
  */
 import express, { Request, Response } from 'express';
 import multer from 'multer';
@@ -25,6 +26,8 @@ import {
 } from '../services/editedStepFile';
 import { applyProgrammeHours } from '../services/moduleBlueprintService';
 import { toBlueprint } from '../services/courseDocumentMapping';
+import { cleanContent, hasContent, type CourseContent } from '../services/courseContent';
+import { ImportedCourse } from '../models/ImportedCourse';
 
 const router = express.Router();
 
@@ -65,20 +68,46 @@ router.post('/:id/import-course/parse', validateJWT, loadUser, (req: Request, re
   });
 });
 
-/** POST /:id/import-course/apply — save the reviewed modules as the Step 4 blueprint. */
+const countsOf = (content: CourseContent): Record<string, number> =>
+  Object.fromEntries(Object.entries(content).map(([kind, list]) => [kind, list.length]));
+
+/** GET /:id/import-course — which course document the steps draw on, and how much of each kind. */
+router.get('/:id/import-course', validateJWT, loadUser, async (req: Request, res: Response) => {
+  try {
+    const found = await ImportedCourse.findOne({ workflowId: req.params.id }).lean();
+    res.json({
+      success: true,
+      data: found
+        ? {
+            filename: found.filename,
+            savedAt: found.updatedAt,
+            counts: countsOf(found.content),
+            notes: found.content.notes,
+          }
+        : null,
+    });
+  } catch (error) {
+    loggingService.error('Error reading the imported course', { error });
+    fail(res, 500, 'Could not read the imported course');
+  }
+});
+
+/** POST /:id/import-course/apply — save the reviewed modules and content. */
 router.post(
   '/:id/import-course/apply',
   validateJWT,
   loadUser,
   async (req: Request, res: Response) => {
     try {
-      const { modules, filename, credits, totalHours } = req.body as {
+      const { modules, filename, credits, totalHours, content } = req.body as {
         modules?: Array<Record<string, unknown>>;
+        content?: unknown;
         filename?: string;
         credits?: number;
         totalHours?: number;
       };
-      if (!Array.isArray(modules) || modules.length === 0) {
+      const kept = content === undefined ? null : cleanContent(content);
+      if (!Array.isArray(modules) || (modules.length === 0 && !(kept && hasContent(kept)))) {
         return fail(res, 400, 'Provide at least one module');
       }
       const workflow = await CurriculumWorkflow.findById(req.params.id);
@@ -116,6 +145,28 @@ router.post(
         totalHours: asNumber(totalHours) ?? undefined,
       });
 
+      // Content of a module the author took off the list goes with it.
+      if (kept) {
+        const codes = new Set(cleaned.map((m) => m.code));
+        const stays = (item: { module: string }) => !item.module || codes.has(item.module);
+        if (cleaned.length) {
+          kept.readings = kept.readings.filter(stays);
+          kept.assessments = kept.assessments.filter(stays);
+          kept.cases = kept.cases.filter(stays);
+          kept.terms = kept.terms.filter(stays);
+          kept.lessons = kept.lessons.filter(stays);
+        }
+        await ImportedCourse.updateOne(
+          { workflowId: workflow._id },
+          { $set: { filename: String(filename || 'imported course document'), content: kept } },
+          { upsert: true }
+        );
+      }
+      const counts = kept ? countsOf(kept) : null;
+      if (!cleaned.length) {
+        return res.json({ success: true, data: { moduleBlueprint: [], counts } });
+      }
+
       (workflow as any).step4 = {
         ...((workflow as any).step4 || {}),
         moduleBlueprint: withHours,
@@ -135,7 +186,7 @@ router.post(
       });
       res.json({
         success: true,
-        data: { moduleBlueprint: withHours },
+        data: { moduleBlueprint: withHours, counts },
         message: `Structure saved — Step 4 will generate ${withHours.length} modules from it.`,
       });
     } catch (error) {

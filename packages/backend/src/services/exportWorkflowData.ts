@@ -40,6 +40,8 @@ export function exportContentOf(workflow: any) {
     staleSteps: workflow.staleSteps,
     // Steps recorded as not required and left out of the download (services/stepNotRequired).
     stepsNotRequired: workflow.stepsNotRequired,
+    // What an uploaded course document holds that belongs to no step (services/courseContent).
+    documentNotes: workflow.documentNotes,
   };
 }
 

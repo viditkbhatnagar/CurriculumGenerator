@@ -1,0 +1,329 @@
+{
+  "structure": {
+    "title": "Certificate in Café Operations",
+    "description": "This certificate prepares supervisors to run a small café: the counter, the kitchen pass, the stock room and the team.",
+    "purpose": "To prepare learners to run a café shift safely and profitably\nTo build confidence in leading a small service team",
+    "level": "Level 4 Certificate",
+    "credentialType": "Certificate",
+    "credits": 20,
+    "totalHours": 200,
+    "targetLearners": "Baristas and counter staff with one year of experience.",
+    "jobRoles": [
+      {
+        "title": "Café Supervisor",
+        "description": "leads a shift and closes the till",
+        "tasks": []
+      },
+      {
+        "title": "Assistant Café Manager",
+        "description": "orders stock and plans the rota",
+        "tasks": []
+      }
+    ],
+    "modules": [
+      {
+        "title": "Coffee and Counter Service",
+        "credits": 10,
+        "contactHours": null,
+        "independentHours": null,
+        "totalHours": 100,
+        "topics": [
+          "Espresso extraction and grinder calibration",
+          "Milk texturing",
+          "Handling complaints at the counter"
+        ],
+        "outcomes": [
+          "Prepare espresso drinks to a written standard",
+          "Resolve a customer complaint at the counter"
+        ]
+      },
+      {
+        "title": "Food Safety and Stock",
+        "credits": 5,
+        "contactHours": null,
+        "independentHours": null,
+        "totalHours": 50,
+        "topics": [
+          "Hazard analysis for a small kitchen",
+          "Stock rotation and par levels"
+        ],
+        "outcomes": [
+          "Complete a hazard analysis for one menu item",
+          "Set par levels for ten stock lines"
+        ]
+      },
+      {
+        "title": "Leading a Shift",
+        "credits": 5,
+        "contactHours": null,
+        "independentHours": null,
+        "totalHours": null,
+        "topics": [
+          "Building a rota to a labour budget",
+          "Running a pre-shift briefing"
+        ],
+        "outcomes": [
+          "Build a weekly rota within a labour budget"
+        ]
+      }
+    ]
+  },
+  "content": {
+    "aims": [
+      "@7-8"
+    ],
+    "entryRequirements": [
+      "@12"
+    ],
+    "careers": [
+      "@17-18"
+    ],
+    "programmeOutcomes": [
+      "@20-22"
+    ],
+    "competencies": [
+      {
+        "kind": "knowledge",
+        "text": "the food safety hazards of a small kitchen"
+      },
+      {
+        "kind": "skill",
+        "text": "calibrate an espresso grinder"
+      },
+      {
+        "kind": "competency",
+        "text": "stay calm and courteous with an unhappy customer"
+      }
+    ],
+    "readings": [
+      {
+        "module": "M01",
+        "text": "@104",
+        "title": "The Professional Barista's Handbook",
+        "authors": [
+          "Scott Rao"
+        ],
+        "year": 2008,
+        "url": "",
+        "essential": null
+      },
+      {
+        "module": "M02",
+        "text": "@105",
+        "title": "Safer Food, Better Business for Caterers",
+        "authors": [
+          "Food Standards Agency"
+        ],
+        "year": 2020,
+        "url": "",
+        "essential": null
+      }
+    ],
+    "assessments": [
+      {
+        "module": "M01",
+        "final": false,
+        "title": "@48",
+        "type": "Quiz",
+        "graded": true,
+        "marks": null,
+        "weight": 10,
+        "minutes": null,
+        "brief": [],
+        "criteria": [],
+        "answerGuide": [],
+        "questions": [
+          {
+            "text": "@49",
+            "scenario": [],
+            "options": [
+              "@50-53"
+            ],
+            "answer": "B",
+            "answerAt": "@101",
+            "explanation": null,
+            "marks": null
+          },
+          {
+            "text": "@54",
+            "scenario": [],
+            "options": [
+              "@55-58"
+            ],
+            "answer": "A",
+            "answerAt": "@101",
+            "explanation": null,
+            "marks": null
+          },
+          {
+            "text": "@59",
+            "scenario": [],
+            "options": [],
+            "answer": "A cooked smell and large bubbles",
+            "answerAt": "@101",
+            "explanation": null,
+            "marks": null
+          }
+        ]
+      },
+      {
+        "module": "M02",
+        "final": false,
+        "title": "@67",
+        "type": "Assignment",
+        "graded": true,
+        "marks": 40,
+        "weight": 40,
+        "minutes": null,
+        "brief": [
+          "@68"
+        ],
+        "criteria": [
+          "@70-72"
+        ],
+        "answerGuide": [],
+        "questions": []
+      },
+      {
+        "module": "",
+        "final": true,
+        "title": "@89",
+        "type": "Final Exam",
+        "graded": true,
+        "marks": 30,
+        "weight": 50,
+        "minutes": 90,
+        "brief": [
+          "@90"
+        ],
+        "criteria": [],
+        "answerGuide": [],
+        "questions": [
+          {
+            "text": "@91",
+            "scenario": [],
+            "options": [
+              "@92-95"
+            ],
+            "answer": "B",
+            "answerAt": "@96",
+            "explanation": null,
+            "marks": 2
+          },
+          {
+            "text": "@97",
+            "scenario": [],
+            "options": [],
+            "answer": null,
+            "answerAt": null,
+            "explanation": null,
+            "marks": 8
+          },
+          {
+            "text": "@98",
+            "scenario": [],
+            "options": [],
+            "answer": null,
+            "answerAt": null,
+            "explanation": "@99",
+            "marks": 20
+          }
+        ]
+      }
+    ],
+    "answerKeys": [
+      {
+        "module": "M01",
+        "title": "Quiz 1: Espresso Basics",
+        "answers": [
+          "B",
+          "A",
+          "A cooked smell and large bubbles"
+        ],
+        "at": "@101"
+      }
+    ],
+    "cases": [
+      {
+        "module": "M02",
+        "title": "@73",
+        "text": [
+          "@74"
+        ],
+        "questions": [
+          "@75-76"
+        ]
+      }
+    ],
+    "terms": [
+      {
+        "module": "",
+        "term": "Par level",
+        "definition": "the lowest quantity of a stock line you keep before reordering"
+      },
+      {
+        "module": "",
+        "term": "Extraction",
+        "definition": "the time water spends passing through the coffee"
+      },
+      {
+        "module": "",
+        "term": "Critical control point",
+        "definition": "a step where a hazard can be prevented or removed"
+      }
+    ],
+    "lessons": [
+      {
+        "module": "M01",
+        "title": "Lesson 1: Dialling in the grinder",
+        "minutes": 90,
+        "objectives": [
+          "@41"
+        ],
+        "activities": [
+          {
+            "title": "Demonstration",
+            "text": [
+              "@42"
+            ],
+            "minutes": 20
+          },
+          {
+            "title": "Practice",
+            "text": [
+              "@43"
+            ],
+            "minutes": 50
+          },
+          {
+            "title": "Debrief",
+            "text": [
+              "@44"
+            ],
+            "minutes": 20
+          }
+        ],
+        "notes": []
+      },
+      {
+        "module": "M01",
+        "title": "Lesson 2: Milk texturing and latte art",
+        "minutes": 60,
+        "objectives": [
+          "@46"
+        ],
+        "activities": [
+          {
+            "title": "Practice",
+            "text": [
+              "@47"
+            ],
+            "minutes": null
+          }
+        ],
+        "notes": []
+      }
+    ],
+    "otherModules": []
+  }
+}

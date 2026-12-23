@@ -194,6 +194,23 @@ import { levelsFor, ukLevelOf, withModuleLevels } from './moduleLevels';
 import { moduleContextBlock } from './moduleContext';
 import { caseDifficultyChecks, caseSpecForModule, caseTopicsFor } from './caseDifficulty';
 import {
+  caseFromDocument,
+  documentCases,
+  documentLessonCount,
+  documentLessons,
+  fixedOutcomesBlock,
+  importedOf,
+  loadImported,
+  placeCompetencies,
+  placeFoundation,
+  placeReadings,
+  placeSources,
+  placeTerms,
+  openExamFromDocument,
+  restoreOutcomes,
+  restoreOutline,
+} from './courseContentPlacement';
+import {
   essentialKscIdsOf,
   step4Progression,
   step4ValidationReport,
@@ -473,6 +490,8 @@ class WorkflowService {
         };
       }
     }
+    // What the uploaded course document states goes in as it is written there.
+    generatedContent = placeFoundation(generatedContent, await loadImported(workflow));
     const step1Complete = completenessScore >= 70 && !generationError;
 
     // The credit-system panel's choices (services/credit), read before Step 1 is rewritten.
@@ -514,8 +533,10 @@ class WorkflowService {
       executiveSummary: generatedContent.executiveSummary,
       programAims: generatedContent.programAims,
       entryRequirements: generatedContent.entryRequirements,
-      // Generated, never supplied by the institution: the export presents it as a proposal.
-      entryRequirementsOrigin: 'proposal',
+      // Generated unless the course document states them: the export presents it as a proposal.
+      entryRequirementsOrigin: generatedContent.entryRequirementsStated
+        ? 'institution'
+        : 'proposal',
       careerPathways: generatedContent.careerPathways,
       ...(generationError
         ? { generationError: { message: generationError, at: new Date().toISOString() } }
@@ -927,7 +948,11 @@ IMPORTANT:
     loggingService.info('Processing Step 2: Competency Framework (KSC)', { workflowId });
 
     // Generate KSC items using AI
-    const kscContent = await this.generateStep2Content(workflow.step1, input, workflowId);
+    const kscContent = await placeCompetencies(
+      await this.generateStep2Content(workflow.step1, input, workflowId),
+      await loadImported(workflow),
+      workflow.step1
+    );
 
     // Store step data - use competencyItems for new format, but also store as attitudeItems for backward compatibility
     workflow.step2 = {
@@ -1263,13 +1288,17 @@ IMPORTANT:
 
     loggingService.info('Processing Step 3: Program Learning Outcomes', { workflowId });
 
-    // Generate PLOs using AI
+    // Generate PLOs using AI. Outcomes the course document gives are kept, so there are at
+    // least that many.
+    const own = await loadImported(workflow);
+    const targetCount = Math.max(input.targetCount, own?.programmeOutcomes.length || 0);
     const ploContent = await this.generateStep3Content(
       workflow.step1,
       workflow.step2,
-      input,
+      { ...input, targetCount, fixedOutcomes: fixedOutcomesBlock(own) },
       workflowId
     );
+    ploContent.outcomes = restoreOutcomes(ploContent.outcomes || [], own);
 
     // Never trade approved outcomes for nothing. Even with the generator now
     // throwing on failure, a response that parses to an empty list would still
@@ -1470,7 +1499,7 @@ RULES:
 Use UK English spelling in the statements. The bloomLevel field is a code: use exactly remember, understand, apply, analyze, evaluate or create.`;
 
     const userPrompt = `Write exactly ${input.targetCount} Programme Learning Outcomes (PLOs) for ${framing.phrase}.
-
+${input.fixedOutcomes || ''}
 ${programmeContextBlock(framing)}
 
 ${kbContextSection}
@@ -2133,7 +2162,11 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
       stalled = kept ? 0 : stalled + 1;
     }
 
-    return this.finaliseStep4(workflowId, detailed, origin === 'uploaded' ? blueprint : []);
+    return this.finaliseStep4(
+      workflowId,
+      restoreOutline(detailed, blueprint),
+      origin === 'uploaded' ? blueprint : []
+    );
   }
 
   /** Write the assembled modules plus the validation/summary block Step 4 exposes. */
@@ -2266,6 +2299,7 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
     const workflow = await CurriculumWorkflow.findById(workflowId);
     if (!workflow) throw new Error('Workflow not found');
     const wf: any = workflow;
+    const own = await loadImported(workflow);
     const modules: any[] = wf.step4?.modules || [];
     const moduleIndex = Math.max(0, Math.min(modules.length - 1, opts.moduleIndex ?? 0));
 
@@ -2313,6 +2347,7 @@ Return JSON: { "modules": [ { "code": "...", "description": "...", "topics": [..
                 priorityCompetencies: s3.priorityCompetencies || [],
                 outcomeEmphasis: s3.outcomeEmphasis || 'mixed',
                 targetCount: s3.targetCount || s3.outcomes?.length || 6,
+                fixedOutcomes: fixedOutcomesBlock(own),
                 contextConstraints: s3.contextConstraints,
                 preferredVerbs: s3.preferredVerbs,
                 avoidVerbs: s3.avoidVerbs,
@@ -3188,9 +3223,10 @@ CRITICAL:
     // sources (professional bodies, industry reports, government research) stay
     // as generated: those are named organisations with real, checkable pages.
     onProgress?.(step5ProgressAt('matching'));
-    const sources = await this.replaceAcademicSourcesWithVerified(
-      workflow,
-      sourcesContent.sources || []
+    const sources = placeSources(
+      await this.replaceAcademicSourcesWithVerified(workflow, sourcesContent.sources || []),
+      workflow.step4.modules || [],
+      await loadImported(workflow)
     );
     onProgress?.(step5ProgressAt('saving'));
     workflow.step5 = this.buildStep5Summary(sources, workflow.step4.modules || [], {
@@ -3474,7 +3510,12 @@ CRITICAL:
     });
 
     // Process readings
-    const readings = readingContent.readings || [];
+    const readings = placeReadings(
+      readingContent.readings || [],
+      modules,
+      sources,
+      await loadImported(workflow)
+    );
     // An empty result is a failure, not a finished step: saved, it showed as complete with an
     // empty reading list (the 21 September review, 5.6 and criterion 11).
     refuseEmpty(readings.length, 6, 'reading list');
@@ -3615,6 +3656,7 @@ CRITICAL:
     if (!preferences) {
       throw new Error('Step 7 has no stored assessment preferences to regenerate against');
     }
+    await loadImported(workflow);
 
     const { assessmentGeneratorService } = await import('./assessmentGeneratorService');
 
@@ -3730,6 +3772,7 @@ CRITICAL:
       structure: userPreferences.assessmentStructure,
       formativePerModule: userPreferences.formativePerModule,
     });
+    await loadImported(workflow);
 
     // Import and use the assessment generator service
     const { assessmentGeneratorService } = await import('./assessmentGeneratorService');
@@ -3877,6 +3920,7 @@ CRITICAL:
       bloomReport,
       generatedAt: new Date(),
     };
+    openExamFromDocument(workflow);
 
     recordStepGenerated(workflow, 7);
 
@@ -3909,6 +3953,7 @@ CRITICAL:
     }
 
     loggingService.info('[Step 7 Stream] Starting streaming generation', { workflowId });
+    await loadImported(workflow);
 
     // Initialize step7 with empty arrays
     workflow.step7 = {
@@ -4102,6 +4147,8 @@ CRITICAL:
     // The streamProgressCallback already added all data incrementally
     // Just add LMS packages which aren't streamed incrementally
     workflow.step7!.lmsPackages = assessmentResponse.lmsPackages;
+    openExamFromDocument(workflow);
+    workflow.markModified('step7');
 
     loggingService.info('[Step 7 Stream] Using incremental saves (not overwriting)', {
       formatives: workflow.step7!.formativeAssessments.length,
@@ -4253,6 +4300,7 @@ CRITICAL:
 
     loggingService.info('Processing Step 8: Case Studies', { workflowId });
 
+    await loadImported(workflow);
     const caseStudyContent = await this.generateStep8Content(workflow, onProgress);
 
     // Process case studies
@@ -4318,8 +4366,10 @@ CRITICAL:
       allMappedToMLO: caseStudies.every((cs: any) => cs.linkedMLOs?.length > 0),
       // Each case against the length set for its level (caseStudySpec); cases written before the
       // level was recorded are held to the old 400-800 words.
-      wordCountValid: caseStudies.every((cs: any) =>
-        caseLengthValid(cs.wordCount, cs.targetWords || { min: 400, max: 800 })
+      wordCountValid: caseStudies.every(
+        (cs: any) =>
+          // The length rule is for cases written here, not for the institution's own.
+          cs.fromDocument || caseLengthValid(cs.wordCount, cs.targetWords || { min: 400, max: 800 })
       ),
       ethicsCompliant: caseStudies.every(
         (cs: any) => cs.ethicsCompliant !== false && cs.noPII !== false
@@ -4438,7 +4488,11 @@ CRITICAL:
     const glossaryContent = await this.generateStep9Content(workflow);
 
     // Process terms
-    const terms = glossaryContent.terms || [];
+    const terms = await placeTerms(
+      glossaryContent.terms || [],
+      workflow.step4?.modules || [],
+      await loadImported(workflow)
+    );
     refuseEmpty(terms.length, 9, 'glossary terms');
     const modules = workflow.step4?.modules || [];
 
@@ -4456,7 +4510,10 @@ CRITICAL:
       // The generator marks its own terms as assessment terms, so there is no independent
       // list to check them against: null (not checked), never a pass.
       allAssessmentTermsIncluded: null,
-      definitionLengthValid: terms.every((t: any) => t.wordCount >= 20 && t.wordCount <= 40),
+      definitionLengthValid: terms.every(
+        // The length rule is for definitions written here, not for the institution's own.
+        (t: any) => (t.fromDocument && !t.completedByAi) || (t.wordCount >= 20 && t.wordCount <= 40)
+      ),
       noCircularDefinitions: circular.length === 0,
       allCrossReferencesValid: terms.every(
         (t: any) =>
@@ -4762,6 +4819,13 @@ CRITICAL:
       );
     }
 
+    // The course document's own lessons of this module lead the plan (courseContentPlacement).
+    module.documentLessons = documentLessons(
+      await loadImported(workflow),
+      (workflow.step4 as any)?.modules || [],
+      module.id
+    );
+
     loggingService.info('Generating lesson plans for next module', {
       workflowId,
       moduleIndex: nextModuleIndex,
@@ -4783,10 +4847,21 @@ CRITICAL:
     // and it turns a module truncated by a failed write into its own target: a module holding
     // five lessons of thirty would be "regenerated" to five lessons, for ever.
     const storedPlan = await loadModulePlan(workflowId, module.id);
-    const plannedLessonCount =
+    let plannedLessonCount =
       (workflow.step10 as any)?.plannedLessonCounts?.[module.id] ||
       storedPlan?.plannedLessonCount ||
       undefined;
+    if (!plannedLessonCount && module.documentLessons.length) {
+      plannedLessonCount = documentLessonCount(
+        module.documentLessons.length,
+        expectedLessonCount(moduleForStats as any)
+      );
+      // Recorded before the first lesson, so "how many mean done" agrees with it.
+      await CurriculumWorkflow.updateOne(
+        { _id: workflowId },
+        { $set: { [`step10.plannedLessonCounts.${module.id}`]: plannedLessonCount } }
+      );
+    }
 
     // Carry on from whatever is already stored for this module rather than starting again.
     const existingLessons = (storedPlan?.lessons || []) as any[];
@@ -5734,8 +5809,9 @@ CRITICAL:
     loggingService.info('Processing Step 13: Summative Exam', { workflowId });
 
     const { summativeExamService } = await import('./summativeExamService');
+    await loadImported(workflow);
     const examResult = await summativeExamService.generateSummativeExam(workflow, onProgress);
-    refuseEmpty((examResult as any)?.sectionA?.length || 0, 13, 'exam questions');
+    refuseEmpty((examResult as any)?.summary?.totalMarks || 0, 13, 'exam questions');
 
     workflow.step13 = examResult;
     // The exam is complete — drop the generation checkpoint so it can't shadow a
@@ -7981,10 +8057,17 @@ CRITICAL REQUIREMENTS:
         return null;
       };
 
+      // The course document's own cases first; the model writes the rest, up to two.
+      const own = await Promise.all(
+        documentCases(importedOf(workflow), modules, mod.id).map((doc, k) =>
+          caseFromDocument(doc, mod, k + 1, tierInfo)
+        )
+      );
+
       // Generate both case studies for this module in parallel
       const [case1, case2] = await Promise.all([
-        writeWithRetry(1, caseType1),
-        writeWithRetry(2, caseType2),
+        own.length > 0 ? null : writeWithRetry(1, caseType1),
+        own.length > 1 ? null : writeWithRetry(2, caseType2),
       ]);
 
       loggingService.info(`Step 8: Module ${mod.id} case studies complete`, {
@@ -8038,7 +8121,7 @@ CRITICAL REQUIREMENTS:
         })
       );
 
-      return resized.filter(Boolean);
+      return [...own, ...resized.filter(Boolean)];
     };
 
     const results: any[][] = [];
@@ -8105,7 +8188,8 @@ CRITICAL REQUIREMENTS:
 
     for (let pass = 1; pass <= 2; pass += 1) {
       const leaks = ukLawInNonUkCases(
-        caseStudies,
+        // A case from the course document is never rewritten.
+        caseStudies.filter((c: any) => !c.fromDocument),
         (index) => scenarioProfileFor(index, targetMarket),
         moduleIndexOf
       );

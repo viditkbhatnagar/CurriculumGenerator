@@ -36,6 +36,7 @@ import { snapshotStep, loadSnapshot } from '../services/stepVersionService';
 import { docxBufferToPdf } from '../services/pdfService';
 import { wordExportService } from '../services/wordExportService';
 import { exportContentOf, exportRenderDataOf } from '../services/exportWorkflowData';
+import { ImportedCourse } from '../models/ImportedCourse';
 import {
   serveCachedExport,
   getCachedExport,
@@ -149,6 +150,7 @@ import {
   syncStep2CompetencyMirror,
 } from '../services/stepEditEffects';
 import { withPacks, restoreStep12Snapshot } from '../services/step12Store';
+import { withSlides } from '../services/pptDeckStore';
 import { BLOCKING_KINDS, publicationProblem } from '../services/publication';
 import { cleanAssessmentRules, missingAssessmentRules } from '../services/assessmentRules';
 import { criteriaRun, startUnitCriteria } from '../services/othm/unitCriteriaRunner';
@@ -1128,10 +1130,13 @@ router.get('/:id', validateJWT, loadUser, async (req: Request, res: Response) =>
     // added to the response, not the document: a field outside the schema is dropped when a
     // document is serialised, so set on the document it never reached the screen.
     const plain = typeof body?.toJSON === 'function' ? body.toJSON() : body;
+    // Step 11 slides live in S3 and the LMS import reads them here, so they are restored for
+    // every caller except this application's own screens, which show slide numbers only.
+    const full = req.query.lessons === 'stubs' ? plain : await withSlides(plain);
 
     res.json({
       success: true,
-      data: { ...plain, examPlan: examPlan(workflow) },
+      data: { ...full, examPlan: examPlan(workflow) },
     });
   } catch (error) {
     loggingService.error('Error fetching workflow', { error, workflowId: req.params.id });
@@ -7581,7 +7586,11 @@ async function loadWorkflowForExport(id: string): Promise<any | null> {
   if (!workflow) return null;
   // Step 12 packs, like the lessons, live outside the document (step12Store).
   // A step recorded as not required is left out of every download.
-  return withoutNotRequired(await withPacks(await withLessons(workflow)));
+  const full: any = withoutNotRequired(await withPacks(await withLessons(workflow)));
+  // Parts of an uploaded course document that belong to no step are printed at the end.
+  const imported = await ImportedCourse.findOne({ workflowId: id }).lean();
+  if (imported?.content?.notes?.length) full.documentNotes = imported.content.notes;
+  return full;
 }
 
 /**

@@ -17,6 +17,8 @@ export interface WeightableAssessment {
   moduleId?: string;
   maxMarks?: number;
   weighting?: number;
+  /** The weight an uploaded course document states for it. */
+  documentWeight?: number;
   /** False for formative activity, which carries no marks and no weighting. */
   graded?: boolean;
   purpose?: string;
@@ -61,7 +63,10 @@ const round = (n: number): number => Number(n.toFixed(DECIMALS));
 function distribute(assessments: WeightableAssessment[], pool: number): void {
   if (assessments.length === 0 || pool <= 0) return;
 
-  const totalMarks = assessments.reduce((sum, a) => sum + (a.maxMarks || 0), 0);
+  // Weights stated in an uploaded course document decide the split when every assessment has one.
+  const stated = assessments.every((a) => a.documentWeight);
+  const sizeOf = (a: WeightableAssessment) => (stated ? a.documentWeight : a.maxMarks) || 0;
+  const totalMarks = assessments.reduce((sum, a) => sum + sizeOf(a), 0);
   let assigned = 0;
 
   assessments.forEach((assessment, index) => {
@@ -70,7 +75,7 @@ function distribute(assessments: WeightableAssessment[], pool: number): void {
       assessment.weighting = round(pool - assigned);
       return;
     }
-    const share = totalMarks > 0 ? (assessment.maxMarks || 0) / totalMarks : 1 / assessments.length;
+    const share = totalMarks > 0 ? sizeOf(assessment) / totalMarks : 1 / assessments.length;
     const weighting = round(pool * share);
     assessment.weighting = weighting;
     assigned = round(assigned + weighting);
