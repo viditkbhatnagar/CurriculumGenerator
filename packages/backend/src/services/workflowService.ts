@@ -75,7 +75,7 @@ import {
 } from './caseStudySpec';
 import { applyAssessmentWeightings, weightingsAreComplete } from '../utils/assessmentWeighting';
 import { step7Passed, step7Validation } from './step7Validation';
-import { step6Checks, step6Issues, step6Passed } from './step6Validation';
+import { buildStep6Summary, groupCases, groupTerms } from './stepCopies';
 import { inheritOutcomeLinks, unlinkedReadings } from './readingCoverage';
 import { checkCompetencyEvidence } from './competencyEvidenceRunner';
 import { approvedSummativeFor, step7SpecifiesExam } from './step7Authority';
@@ -90,6 +90,9 @@ import {
 import { saveModulePlan, loadModulePlan, withLessons, loadLessonIndex } from './step10Store';
 import { reachStep, recordStepGenerated, refuseEmpty } from './stepGating';
 import { step12Index } from '../utils/step12Edit';
+import { editableContent } from '../utils/stepEdit';
+import { chatContent, itemsNamed, modulesNamed, namesOnly, storedContent } from './canvasContext';
+import { CHANGE_FORMAT, editGuide } from './canvasGuide';
 import {
   loadModulePack,
   loadPackRows,
@@ -187,7 +190,6 @@ import {
   DeliveryMode,
   BloomLevel,
 } from '../types/newWorkflow';
-import { normaliseTopic } from '../utils/topicShape';
 import { levelsFor, ukLevelOf, withModuleLevels } from './moduleLevels';
 import { moduleContextBlock } from './moduleContext';
 import { caseDifficultyChecks, caseSpecForModule, caseTopicsFor } from './caseDifficulty';
@@ -3293,73 +3295,6 @@ CRITICAL:
   }
 
   /**
-   * Recompute every Step 6 aggregate from a list of readings.
-   *
-   * Extracted from processStep6 for the same reason as its Step 5 counterpart: repairing a
-   * single module must produce the same totals, summaries and validation verdict a full
-   * generation would, with no LLM call. Without it, filling one gap would leave the counts
-   * and compliance report describing the reading list as it was before.
-   */
-  buildStep6Summary(
-    generated: any[],
-    modules: any[],
-    extras: { failedModules?: any[]; sources?: any[] } = {}
-  ): any {
-    // A reading the model left unlinked takes the outcomes of the source it cites; without a
-    // linked outcome it reaches no lesson (see readingCoverage.inheritOutcomeLinks).
-    const readings = inheritOutcomeLinks(generated, extras.sources || [], modules);
-    const moduleReadings: Record<string, any[]> = {};
-    for (const reading of readings) {
-      const modId = reading.moduleId || 'unassigned';
-      if (!moduleReadings[modId]) moduleReadings[modId] = [];
-      moduleReadings[modId].push(reading);
-    }
-
-    // Module summaries and the validation report, computed from the Step 5 source each
-    // reading cites: see step6Validation.
-    const { moduleSummaries, validationReport } = step6Checks({
-      readings,
-      modules,
-      sources: extras.sources || [],
-      currentYear: new Date().getFullYear(),
-    });
-
-    // Overall counts
-    const coreCount = readings.filter((r: any) => r.category === 'core').length;
-    const supplementaryCount = readings.filter((r: any) => r.category === 'supplementary').length;
-    const totalCoreMinutes = readings
-      .filter((r: any) => r.category === 'core')
-      .reduce((sum: number, r: any) => sum + (r.estimatedReadingMinutes || 0), 0);
-    const totalSuppMinutes = readings
-      .filter((r: any) => r.category === 'supplementary')
-      .reduce((sum: number, r: any) => sum + (r.estimatedReadingMinutes || 0), 0);
-
-    const validationIssues = step6Issues(validationReport);
-
-    const isValid = step6Passed(validationReport);
-
-    return {
-      readings,
-      moduleReadings,
-      moduleSummaries,
-      totalReadings: readings.length,
-      coreCount,
-      supplementaryCount,
-      totalCoreMinutes,
-      totalSupplementaryMinutes: totalSuppMinutes,
-      totalReadingMinutes: totalCoreMinutes + totalSuppMinutes,
-      validationReport,
-      isValid,
-      validationIssues,
-      // Modules whose reading list could not be generated even after a retry. Recorded so
-      // a missing module is something the author is told about rather than something they
-      // discover by noticing it absent from an exported document.
-      failedModules: extras.failedModules || [],
-      validatedAt: new Date(),
-    };
-  }
-
-  /**
    * Generate reading lists for modules that have none, and nothing else.
    *
    * A module whose generation failed used to be lost silently, and the only remedy was to
@@ -3461,7 +3396,7 @@ CRITICAL:
     const previous = (workflow.step6 || {}) as any;
     workflow.step6 = {
       ...previous,
-      ...this.buildStep6Summary(readings, (workflow.step4 as any)?.modules || [], {
+      ...buildStep6Summary(readings, (workflow.step4 as any)?.modules || [], {
         failedModules,
         sources: (workflow.step5 as any)?.sources || [],
       }),
@@ -3546,7 +3481,7 @@ CRITICAL:
     // modules already declared above
 
     // Organize readings by module
-    workflow.step6 = this.buildStep6Summary(readings, modules, {
+    workflow.step6 = buildStep6Summary(readings, modules, {
       failedModules: readingContent.failedModules || [],
       sources,
     });
@@ -4338,35 +4273,10 @@ CRITICAL:
     refuseEmpty(caseStudies.length, 8, 'case studies');
     const modules = workflow.step4?.modules || [];
 
-    // Calculate word counts
-    for (const cs of caseStudies) {
-      cs.wordCount = (cs.scenario || '').split(/\s+/).length;
-    }
-
-    // Organize by module
-    const moduleCoverage: Record<string, any[]> = {};
-    for (const cs of caseStudies) {
-      const modId = cs.moduleId || 'unassigned';
-      if (!moduleCoverage[modId]) moduleCoverage[modId] = [];
-      moduleCoverage[modId].push(cs);
-    }
-
-    // Organize by type
-    const casesByType: Record<string, any[]> = {
-      practice: [],
-      discussion: [],
-      assessment_ready: [],
-    };
-    for (const cs of caseStudies) {
-      const type = cs.caseType || 'assessment_ready';
-      if (!casesByType[type]) casesByType[type] = [];
-      casesByType[type].push(cs);
-    }
-
-    // Counts
-    const practiceCount = casesByType.practice?.length || 0;
-    const discussionCount = casesByType.discussion?.length || 0;
-    const assessmentReadyCount = casesByType.assessment_ready?.length || 0;
+    // Word counts, and the cases by module and by type
+    const groups = groupCases(caseStudies);
+    const { moduleCoverage, casesByType, practiceCount, discussionCount, assessmentReadyCount } =
+      groups;
 
     // Validation report per workflow v2.2
     // Cases citing UK law while set elsewhere. The prompt forbids this by name and the model
@@ -4483,12 +4393,7 @@ CRITICAL:
       proposals: [],
       selectedProposals: [],
       caseStudies,
-      moduleCoverage,
-      casesByType,
-      totalCases: caseStudies.length,
-      practiceCount,
-      discussionCount,
-      assessmentReadyCount,
+      ...groups,
       modulesWithoutCases,
       modulesWithOneCase,
       ukLawLeaks,
@@ -4537,48 +4442,8 @@ CRITICAL:
     refuseEmpty(terms.length, 9, 'glossary terms');
     const modules = workflow.step4?.modules || [];
 
-    // Calculate word counts for definitions
-    for (const term of terms) {
-      term.wordCount = (term.definition || '').split(/\s+/).length;
-    }
-
-    // Organize by category
-    const categories = [...new Set(terms.map((t: any) => t.category).filter(Boolean))];
-    const termsByCategory: Record<string, any[]> = {};
-    for (const term of terms) {
-      const cat = term.category || 'General';
-      if (!termsByCategory[cat]) termsByCategory[cat] = [];
-      termsByCategory[cat].push(term);
-    }
-
-    // Build module term lists
-    const moduleTermLists = modules.map((mod: any) => {
-      const moduleTerms = terms.filter(
-        (t: any) => t.sourceModules?.includes(mod.id) || t.sourceModules?.includes(mod.moduleCode)
-      );
-      return {
-        moduleId: mod.id,
-        moduleTitle: mod.title,
-        terms: moduleTerms,
-        termCount: moduleTerms.length,
-      };
-    });
-
-    // Count acronyms
-    const acronyms = terms.filter((t: any) => t.isAcronym);
-
-    // Count assessment terms
-    const assessmentTerms = terms.filter(
-      (t: any) => t.usedInAssessment || t.priority === 'must_include'
-    );
-
-    // Calculate average definition length
-    const avgDefLength =
-      terms.length > 0
-        ? Math.round(
-            terms.reduce((sum: number, t: any) => sum + (t.wordCount || 0), 0) / terms.length
-          )
-        : 0;
+    // Word counts, and the terms by category and by module
+    const groups = groupTerms(terms, modules);
 
     // Validation report per workflow v2.2. Three of these were constants ("Assumed") shown as
     // passed for every glossary; two are now measured, and the one with nothing independent
@@ -4636,17 +4501,10 @@ CRITICAL:
 
     workflow.step9 = {
       terms,
-      totalTerms: terms.length,
-      categories,
-      termsByCategory,
-      moduleTermLists,
-      acronyms,
-      acronymCount: acronyms.length,
-      assessmentTermsCount: assessmentTerms.length,
+      ...groups,
       essentialCompetencyTermsCount: terms.filter((t: any) =>
         t.sources?.includes('competency_framework')
       ).length,
-      averageDefinitionLength: avgDefLength,
       crossReferencesDropped: glossaryContent.crossReferencesDropped || 0,
       textbookLibraryOn: !!glossaryContent.textbookLibraryOn,
       termsWithTextbookSource: glossaryContent.termsWithTextbookSource || 0,
@@ -9434,132 +9292,41 @@ Return ONLY valid JSON:
     }
 
     // =====================================================
-    // BUILD COMPLETE WORKFLOW CONTEXT - AI CAN SEE EVERYTHING
+    // WHAT THE ASSISTANT IS SHOWN (services/canvasContext)
     // =====================================================
 
+    const steps = workflow as any;
+    const modules: any[] = steps.step4?.modules || [];
     const fullWorkflowData: any = {};
-
-    // Step 1 - Program Foundation
-    if ((workflow as any).step1) {
-      const s1 = (workflow as any).step1;
-      fullWorkflowData.step1 = {
-        programTitle: s1.programTitle,
-        programDescription: s1.programDescription,
-        academicLevel: s1.academicLevel,
-        creditFramework: s1.creditFramework,
-        targetAudience: s1.targetAudience,
-        prerequisites: s1.prerequisites,
-        programObjectives: s1.programObjectives,
-      };
+    const named: any[] = [];
+    // The step the author is on, and Steps 1 to 4, which every other step is written from, are
+    // shown in full where they fit; the rest by id and name, so a change can still find an item.
+    for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14]) {
+      if (step === 14 && Number(stepNumber) !== 14) continue;
+      const content = await storedContent(steps, step);
+      if (!content) continue;
+      const whole = step <= 4 || step === Number(stepNumber);
+      const shown = whole
+        ? chatContent(step, content, modules, userMessage)
+        : namesOnly(step, content);
+      fullWorkflowData[`step${step}`] = shown;
+      if (shown !== content) named.push(...itemsNamed(step, content, userMessage));
     }
 
-    // Step 2 - KSC Framework
-    if ((workflow as any).step2) {
-      const s2 = (workflow as any).step2;
-      fullWorkflowData.step2 = {
-        knowledgeItems: s2.knowledgeItems?.map((k: any) => ({
-          id: k.id,
-          statement: k.statement,
-          description: k.description,
-          importance: k.importance,
-          source: k.source,
-        })),
-        skillItems: s2.skillItems?.map((s: any) => ({
-          id: s.id,
-          statement: s.statement,
-          description: s.description,
-          importance: s.importance,
-          source: s.source,
-        })),
-        competencyItems: s2.competencyItems?.map((c: any) => ({
-          id: c.id,
-          statement: c.statement,
-          description: c.description,
-          importance: c.importance,
-          source: c.source,
-        })),
-      };
-    }
-
-    // Step 3 - PLOs
-    if ((workflow as any).step3) {
-      const s3 = (workflow as any).step3;
-      fullWorkflowData.step3 = {
-        outcomes: s3.outcomes?.map((o: any) => ({
-          id: o.id,
-          code: o.code,
-          statement: o.statement, // Main PLO text
-          bloomLevel: o.bloomLevel,
-          verb: o.verb,
-          linkedKSCs: o.linkedKSCs,
-          jobTaskMapping: o.jobTaskMapping,
-        })),
-      };
-    }
-
-    // Step 4 - Modules & MLOs (FULL DATA)
-    if ((workflow as any).step4) {
-      const s4 = (workflow as any).step4;
-      fullWorkflowData.step4 = {
-        modules: s4.modules?.map((m: any) => ({
-          id: m.id,
-          code: m.code,
-          title: m.title,
-          description: m.description,
-          sequence: m.sequence,
-          phase: m.phase,
-          totalHours: m.totalHours,
-          contactHours: m.contactHours,
-          selfStudyHours: m.selfStudyHours,
-          credits: m.credits,
-          linkedPLOs: m.linkedPLOs,
-          prerequisites: m.prerequisites,
-          // MLOs - can be in "mlos" or "learningOutcomes" depending on data version
-          mlos: (m.mlos || m.learningOutcomes)?.map((lo: any) => ({
-            id: lo.id,
-            code: lo.code,
-            statement: lo.statement, // Main MLO text
-            bloomLevel: lo.bloomLevel,
-            verb: lo.verb,
-            linkedPLOs: lo.linkedPLOs,
-            linkedKSCs: lo.linkedKSCs,
-          })),
-          topics: m.topics?.map((t: any, i: number) => normaliseTopic(t, i)),
-          contactActivities: m.contactActivities,
-          independentActivities: m.independentActivities,
-        })),
-      };
-    }
-
-    // Step 5 - Sources (FULL validation context)
-    if ((workflow as any).step5) {
-      const s5 = (workflow as any).step5;
+    // Step 5 - what its checks found, and which outcomes still need a source
+    if (steps.step5) {
+      const s5 = steps.step5;
       const sources = s5.sources || [];
-
-      // Get ALL MLO codes from Step 4
-      const allMLOs: string[] = [];
-      const step4Modules = (workflow as any).step4?.modules || [];
-      step4Modules.forEach((m: any) => {
-        (m.mlos || m.learningOutcomes || []).forEach((lo: any) => {
-          if (lo.code) allMLOs.push(lo.code);
-          else if (lo.id) allMLOs.push(lo.id);
-        });
-      });
-
-      // Calculate which MLOs are covered
-      const coveredMLOs = new Set<string>();
-      sources.forEach((src: any) => {
-        (src.linkedMLOs || []).forEach((mlo: string) => coveredMLOs.add(mlo));
-      });
-
-      // Calculate category breakdown
+      const allMLOs: string[] = modules.flatMap((m: any) =>
+        (m.mlos || m.learningOutcomes || []).map((lo: any) => lo.code || lo.id).filter(Boolean)
+      );
+      const coveredMLOs = new Set<string>(sources.flatMap((src: any) => src.linkedMLOs || []));
       const peerReviewedCount = sources.filter(
         (s: any) => s.category === 'peer_reviewed_journal'
       ).length;
       const academicCount = sources.filter((s: any) => s.type === 'academic').length;
       const appliedCount = sources.filter((s: any) => s.type === 'applied').length;
-
-      fullWorkflowData.step5 = {
+      Object.assign(fullWorkflowData.step5, {
         totalSources: sources.length,
         peerReviewedCount,
         peerReviewedPercent:
@@ -9567,75 +9334,14 @@ Return ONLY valid JSON:
         academicCount,
         appliedCount,
         hasBalance: academicCount > 0 && appliedCount > 0,
-        // Show sample of existing sources
-        existingSources: sources.slice(0, 5).map((src: any) => ({
-          id: src.id,
-          title: src.title,
-          category: src.category,
-          type: src.type,
-          linkedMLOs: src.linkedMLOs,
-          moduleId: src.moduleId,
-        })),
-        // CRITICAL: Show validation issues
         validationIssues: s5.complianceIssues || [],
         validationReport: s5.validationReport || {},
         agiCompliant: s5.agiCompliant,
-        // CRITICAL: Show which MLOs need sources
         allMLOCodes: allMLOs,
         coveredMLOs: [...coveredMLOs],
         uncoveredMLOs: allMLOs.filter((mlo) => !coveredMLOs.has(mlo)),
-        // Module IDs for reference
-        moduleIds: step4Modules.map((m: any) => m.id),
-      };
-    }
-
-    // Step 6 - Readings (summary)
-    if ((workflow as any).step6) {
-      const s6 = (workflow as any).step6;
-      fullWorkflowData.step6 = {
-        totalReadings: s6.readings?.length || 0,
-        readings: s6.readings?.slice(0, 5)?.map((r: any) => ({
-          id: r.id,
-          title: r.title,
-          chapter: r.chapter,
-          moduleId: r.moduleId,
-        })),
-      };
-    }
-
-    // Step 7 - Assessments (summary)
-    if ((workflow as any).step7) {
-      const s7 = (workflow as any).step7;
-      fullWorkflowData.step7 = {
-        totalQuestions: s7.questionBank?.length || 0,
-        quizCount: s7.quizzes?.length || 0,
-      };
-    }
-
-    // Step 8 - Case Studies (summary)
-    if ((workflow as any).step8) {
-      const s8 = (workflow as any).step8;
-      fullWorkflowData.step8 = {
-        totalCaseStudies: s8.caseStudies?.length || 0,
-        caseStudies: s8.caseStudies?.slice(0, 3)?.map((cs: any) => ({
-          id: cs.id,
-          title: cs.title,
-          type: cs.type,
-        })),
-      };
-    }
-
-    // Step 9 - Glossary (summary)
-    if ((workflow as any).step9) {
-      const s9 = (workflow as any).step9;
-      fullWorkflowData.step9 = {
-        totalTerms: s9.terms?.length || 0,
-        terms: s9.terms?.slice(0, 10)?.map((t: any) => ({
-          id: t.id,
-          term: t.term,
-          definition: t.definition?.substring(0, 100),
-        })),
-      };
+        moduleIds: modules.map((m: any) => m.id),
+      });
     }
 
     // Step 10 - Lesson Plans (TITLES ONLY — full bodies would blow the
@@ -9681,6 +9387,31 @@ Return ONLY valid JSON:
         }
       });
 
+      // The lessons the request names, in full: by title or id, by number within a module it
+      // names, or by number across the programme.
+      const inModules = modulesNamed(modules, userMessage).map((m: any) => m.code || m.moduleCode);
+      const numbers = [...userMessage.matchAll(/\blesson\s+(\d+)/gi)].map((m) => Number(m[1]));
+      const wanted = new Set([
+        ...itemsNamed(10, flatLessons, userMessage).map((found) => found.item),
+        ...flatLessons.filter((l) =>
+          inModules.length
+            ? inModules.includes(l.moduleCode) && numbers.includes(l.lessonNumber)
+            : numbers.includes(l.globalLessonNumber)
+        ),
+      ]);
+      const plansNamed = (s10.moduleLessonPlans || []).filter((mp: any) =>
+        [...wanted].some((l) => l.moduleCode === mp.moduleCode)
+      );
+      for (const mp of plansNamed.slice(0, 3)) {
+        const plan = await loadModulePlan(workflowId, mp.moduleId);
+        const lessons = plan?.lessons?.filter((l: any) =>
+          [...wanted].some((w) => w.lessonId === l.lessonId)
+        );
+        for (const item of editableContent(10, { moduleLessonPlans: [{ ...plan, lessons }] })
+          .moduleLessonPlans?.[0]?.lessons || [])
+          named.push({ step: 10, path: 'moduleLessonPlans.lessons', item });
+      }
+
       fullWorkflowData.step10 = {
         totalModules: s10.moduleLessonPlans?.length || 0,
         totalLessons: flatLessons.length,
@@ -9712,50 +9443,18 @@ Return ONLY valid JSON:
         approved: !!(workflow as any).step11.approvedAt,
       };
     }
-    if ((workflow as any).step12) {
+    if (steps.step12) {
+      const packs = hydratePackEntries(
+        steps.step12.moduleAssignmentPacks || [],
+        await loadPackRows(String(workflowId))
+      );
+      const shown =
+        Number(stepNumber) === 12 &&
+        chatContent(12, await storedContent(steps, 12), modules, userMessage);
       fullWorkflowData.step12 = {
-        // The index reads titles, types and rubric names: content held in step12Store.
-        moduleAssignmentPacks: step12Index(
-          hydratePackEntries(
-            (workflow as any).step12.moduleAssignmentPacks || [],
-            await loadPackRows(String(workflowId))
-          )
-        ),
-        approved: !!(workflow as any).step12.approvedAt,
-      };
-    }
-
-    // Step 13 - Summative Exam. A LIGHTWEIGHT question index so the chat editor
-    // can LOCATE a question to edit — deliberately without the heavy per-question
-    // rationale / model answers (that ~40k-char payload rode along on EVERY
-    // canvas-edit call, inflating a mature workflow's context by ~10k tokens and
-    // pushing the LLM call past the UI's wait window). The apply-edit handler
-    // shallow-merges changes, so omitted fields stay intact in the DB.
-    if ((workflow as any).step13) {
-      const s13 = (workflow as any).step13;
-      fullWorkflowData.step13 = {
-        examTitle: s13.overview?.examTitle,
-        totalMarks: s13.overview?.totalMarks,
-        totalDuration: s13.overview?.totalDuration,
-        integrityAndSecurity: s13.integrityAndSecurity || '',
-        accessibilityProvisions: s13.accessibilityProvisions || '',
-        sectionA: (s13.sectionA || []).map((q: any) => ({
-          questionId: q.questionId,
-          questionText: q.questionText,
-          options: q.options,
-        })),
-        sectionB: (s13.sectionB || []).map((b: any) => ({
-          scenarioId: b.scenarioId,
-          scenarioText: String(b.scenarioText || '').slice(0, 300),
-          questions: (b.questions || []).map((q: any) => ({
-            questionId: q.questionId,
-            questionText: q.questionText,
-          })),
-        })),
-        sectionC: (s13.sectionC || []).map((t: any) => ({
-          taskId: t.taskId,
-          taskDescription: String(t.taskDescription || '').slice(0, 300),
-        })),
+        // On another step, or when the packs do not fit: titles, types and rubric names.
+        ...(shown || { moduleAssignmentPacks: step12Index(packs) }),
+        approved: !!steps.step12.approvedAt,
       };
     }
 
@@ -9770,9 +9469,11 @@ ACADEMIC LEVEL: ${fullWorkflowData.step1?.academicLevel || 'Unknown'}
 
 === COMPLETE WORKFLOW DATA (YOU CAN EDIT ANYTHING) ===
 
-${JSON.stringify(fullWorkflowData, null, 2)}
+${JSON.stringify(fullWorkflowData)}
+${named.length ? `\nTHE ITEMS THIS REQUEST NAMES, IN FULL (use these where the data above is cut or gives only names):\n${JSON.stringify(named)}\n` : ''}
 
 === END OF WORKFLOW DATA ===
+A step with "onlyModules", or with a count ending in "NotShown", is shown in part. If what the user asks about is not there, say so and ask for its wording.
 
 You have full read/write access to ALL workflow content. When the user asks to change something:
 1. FIND the exact item they're referring to (search by text content, title, statement, term, etc.)
@@ -9795,195 +9496,21 @@ RESPONSE FORMAT - Use "updates" array:
   }
 }
 
-SUPPORTED ACTIONS:
-- "update": Modify existing item (use "match" to find it, "changes" for new values)
-- "add": Add new item to an array
-- "delete": Remove an item (use "match" to identify it)
-- "set": Set a scalar value directly (for non-array fields)
-- "regenerate": (Step 10 only) Trigger background regeneration of one module's lesson plans (use "match": { "moduleId": "..." })
+${CHANGE_FORMAT}
+- "regenerate": (Step 10 only) write one module's lesson plans again in the background.
 
 === EXACT FIELD NAMES FOR EACH STEP ===
 
-STEP 1 - Program Foundation:
-- programTitle, programDescription, academicLevel
-- programPurpose, executiveSummary, entryRequirements
-- programAims (array of strings), careerPathways (array)
-- targetLearner: { ageRange, educationalBackground, industrySector, experienceLevel }
-- jobRoles: [{ title, description, tasks[] }]
-- creditFramework: { isCreditAwarding, creditSystem, credits, totalHours, contactPercent, contactHours, independentHours }
-- delivery: { mode, description }
-Example: { "step": 1, "path": "programTitle", "action": "set", "value": "New Program Name" }
-Example: { "step": 1, "path": "programAims", "action": "update", "index": 0, "value": "New aim text" }
-
-STEP 2 - KSC (Knowledge, Skills, Competencies):
-CRITICAL FIELD NAMES:
-- "statement" = the main text of the KSC item (NOT "title" or "item")
-- "description" = detailed description
-- "importance" = "essential" or "desirable"
-- "source" = where this came from (e.g., "SHRM BoCK", "PMI Talent Triangle")
-- "id" = unique identifier (e.g., "K1", "S1", "C1")
-- "type" = "knowledge", "skill", or "competency"
-Arrays: knowledgeItems, skillItems, competencyItems
-Example: { "step": 2, "path": "competencyItems", "action": "update", "match": { "id": "C4" }, "changes": { "statement": "Champion exclusivity in language technologies", "description": "New description here" } }
-
-STEP 3 - PLOs (Program Learning Outcomes):
-CRITICAL FIELD NAMES:
-- "statement" = the main PLO text (NOT "outcome")
-- "code" = e.g., "PLO1", "PLO2"
-- "bloomLevel" = "remember", "understand", "apply", "analyze", "evaluate", "create"
-- "verb" = the Bloom's verb used
-- "linkedKSCs" = array of KSC IDs
-- "jobTaskMapping" = array of job task strings
-Array: outcomes
-Example: { "step": 3, "path": "outcomes", "action": "update", "match": { "code": "PLO1" }, "changes": { "statement": "New PLO text here" } }
-
-STEP 4 - Modules & MLOs:
-Module fields:
-- "title" = module title
-- "description" = module description
-- "code" = e.g., "M1", "M2"
-- "sequence" = order number
-- "phase" = "early", "middle", "late"
-- "totalHours", "contactHours", "selfStudyHours", "credits"
-- "linkedPLOs" = array of PLO IDs
-- "prerequisites" = array of module IDs
-MLO fields (inside mlos array):
-- "statement" = the MLO text
-- "code" = e.g., "M1-LO1"
-- "bloomLevel", "verb"
-- "linkedPLOs" = which PLOs this MLO supports
-Topic fields (inside topics array):
-- "title", "description", "hours", "sequence"
-Array: modules (containing mlos[] and topics[])
-Example module title: { "step": 4, "path": "modules", "action": "update", "match": { "id": "mod1" }, "changes": { "title": "New Module Title" } }
-Example MLO: { "step": 4, "path": "modules.mlos", "action": "update", "match": { "moduleId": "mod1", "code": "M1-LO1" }, "changes": { "statement": "New MLO text" } }
-
-STEP 5 - Sources:
-- "title" = source title
-- "authors" = array of author names
-- "year" = publication year
-- "publisher", "edition", "doi", "url"
-- "citation" = full APA citation
-- "category" = "peer_reviewed_journal", "academic_textbook", "professional_body", "open_access"
-- "type" = "academic", "applied", "industry"
-- "linkedMLOs" = array of MLO codes this source supports
-- "moduleId" = which module this belongs to
-- "accessStatus" = "agi_library", "open_access", "verified_accessible"
-Array: sources
-Example: { "step": 5, "path": "sources", "action": "update", "match": { "id": "src-1" }, "changes": { "title": "New Title", "linkedMLOs": ["M1-LO1", "M1-LO2"] } }
-
-STEP 6 - Reading Lists:
-- "title", "authors", "year", "citation"
-- "category" = "core" or "supplementary"
-- "specificChapters" = chapter name
-- "pageRange" = e.g., "pp. 17-24"
-- "contentType" = "textbook_chapter", "journal_article", "online_article"
-- "readingType" = "academic" or "applied"
-- "linkedMLOs" = array of MLO codes
-- "moduleId" = which module
-Array: readings (or moduleReadingLists[].indicativeReadings)
-Example: { "step": 6, "path": "readings", "action": "update", "match": { "id": "read-1" }, "changes": { "specificChapters": "Chapter 5: Advanced Topics" } }
-
-STEP 7 - Assessments:
-Quiz fields:
-- "title", "moduleId", "moduleTitle"
-- "questionCount", "weight", "passMark", "timeLimit"
-- "questions" = array of MCQ questions
-MCQ Question fields:
-- "stem" = the question text
-- "options" = [{ id, text, isCorrect, explanation }]
-- "rationale" = why the correct answer is correct
-- "linkedMLO" = which MLO this assesses
-- "bloomLevel", "difficulty" = "easy", "medium", "hard"
-Arrays: quizzes, finalExam, questionBank
-Example: { "step": 7, "path": "quizzes.questions", "action": "update", "match": { "quizId": "quiz-1", "stem": "What is..." }, "changes": { "stem": "New question text" } }
-
-STEP 8 - Case Studies:
-- "title" = case title
-- "caseType" = "practice", "discussion", "assessment_ready"
-- "difficulty" = "introductory", "intermediate", "advanced" (set by the module's level)
-- "scenario" = main case text, within "targetWords" {min, max} (set by the module's level)
-- "organizationalContext", "backgroundInformation", "challengeDescription"
-- "protagonistName", "protagonistRole"
-- "industryContext", "brandName"
-- "linkedModules", "linkedMLOs", "linkedTopics"
-- "discussionPrompts" = array for discussion cases
-- "assessmentHooks" = { keyFacts[], misconceptions[], decisionPoints[] }
-Array: caseStudies
-Example: { "step": 8, "path": "caseStudies", "action": "update", "match": { "title": "TechCorp Dilemma" }, "changes": { "scenario": "New scenario text..." } }
-
-STEP 9 - Glossary:
-- "term" = the term being defined
-- "definition" = the definition (20-40 words)
-- "exampleSentence" = usage example
-- "technicalNote" = additional detail
-- "relatedTerms", "synonyms" = arrays
-- "category" = grouping category
-- "isAcronym" = boolean
-- "acronymExpansion" = full form if acronym
-Array: terms
-Example: { "step": 9, "path": "terms", "action": "update", "match": { "term": "ROI" }, "changes": { "definition": "New definition here" } }
-
-STEP 10 - Lesson Plans:
-DATA SHAPE: step10.moduleLessonPlans is an array of modules. Each module has a lessons[] array.
-Lesson fields (inside lessons array):
-- "lessonId" = stable unique identifier (preferred for matching)
-- "lessonNumber" = 1-based number WITHIN its module
-- "globalLessonNumber" = 1-based number ACROSS the whole programme (use this when the user says "lesson plan 11" without specifying a module)
-- "lessonTitle" = the lesson title (this is the most common thing to edit)
-- "duration" = lesson length in minutes
-- "objectives" = string[] of learning objectives
-- "linkedMLOs" = string[] of MLO codes
-- "instructorNotes" = { pedagogicalGuidance, pacingSuggestions, adaptationOptions, commonMisconceptions, discussionPrompts }
-- "independentStudy" = { estimatedEffort, coreReadings, supplementaryReadings }
-- "formativeChecks" = array of check items
-Array path: "moduleLessonPlans.lessons"
-
-To update a lesson, prefer matching by lessonId. If only the global number is known, match by globalLessonNumber.
-Example (rewrite a lesson for Indian context — change title and objectives):
-{ "step": 10, "path": "moduleLessonPlans.lessons", "action": "update", "match": { "globalLessonNumber": 11 }, "changes": { "lessonTitle": "Indian retail health, safety and equality requirements", "objectives": ["Apply Indian retail safety regulations...", "..."] } }
-Example (update by lessonId — most reliable):
-{ "step": 10, "path": "moduleLessonPlans.lessons", "action": "update", "match": { "lessonId": "lesson-mod3-1" }, "changes": { "lessonTitle": "New Title", "instructorNotes": { "pedagogicalGuidance": "Adapt examples to the Indian retail context..." } } }
-Example (regenerate all lesson plans for one module — use the regenerate action):
-{ "step": 10, "path": "moduleLessonPlans", "action": "regenerate", "match": { "moduleId": "mod3" } }
-The "regenerate" action triggers fresh AI generation that incorporates the latest module title/description. Use this when the user wants context-wide updates (e.g. "remove UK from all modules" or "regenerate for Indian context") rather than editing individual lesson fields.
+${editGuide([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14])}
 
 STEP 11 - PowerPoint decks (READ-ONLY here):
-step11.modules lists each module's decks. Slides cannot be changed from this chat. If asked to change slides, say so plainly and tell the author to edit or regenerate that module's decks on the PowerPoint step (Step 11). Do not return updates for step 11.
-
-STEP 12 - Assignment packs (editable):
-step12.moduleAssignmentPacks is an index: for each module, its delivery variants ("in_person", "self_study", "hybrid") with the assignment title, type, the start of the workplace context and the rubric criterion names.
-Edit ONE field of a module's pack with the "set" action, naming the module, the variant ("all" for every variant) and the field:
-{ "step": 12, "path": "moduleAssignmentPacks", "action": "set", "match": { "moduleCode": "M01", "variant": "in_person" }, "field": "brief.workplaceContext", "value": "…full new text…" }
-Editable fields and their values:
-- text: "overview.title", "overview.assignmentType", "overview.submissionFormat", "overview.groupOrIndividual", "brief.studentFacingIntro", "brief.workplaceContext", "academicIntegrity", "accessibilityOptions"
-- list: "brief.stepByStepInstructions" (strings), "brief.deliverables", "evidenceRequirements" (objects: artefactType, wordCountOrDuration, fileType, additionalNotes), "rubric" (objects: criterionName, linkedMLOs, fail, pass, merit, distinction, weight; give the WHOLE rubric, weights adding to 100)
-You only see the start of long texts. When rewriting one, write the complete new text. If you need wording you cannot see, ask the author to paste it.
-For a request covering several modules, return one update per module.
-
-STEP 13 - Summative Exam (editable free-text metadata):
-- "integrityAndSecurity" = the full Integrity & Security section text (academic integrity, identity verification, invigilation, randomisation) — a single long string.
-- "accessibilityProvisions" = the full Accessibility Provisions section text (reasonable adjustments, extra time, alternative formats) — a single long string.
-These are scalar string fields, so edit them with the "set" action (NOT array update).
-Example (rewrite the Accessibility Provisions for Indian context):
-{ "step": 13, "path": "accessibilityProvisions", "action": "set", "value": "Accessibility and reasonable adjustments\\n\\n1. Commitment to accessibility ..." }
-Example (replace the Integrity & Security text):
-{ "step": 13, "path": "integrityAndSecurity", "action": "set", "value": "Academic integrity and professional conduct ..." }
-When the user asks to edit, fix, or fill in section "13.6"/"13.7" or "Integrity & Security"/"Accessibility Provisions", they mean these Step 13 fields — return the full revised text as the "value".
-
-STEP 13 - Summative Exam QUESTIONS (editable arrays):
-- "sectionA" = MCQs. Each: questionId (e.g. "A1"), questionText, options (array of "A) …".."D) …"), correctAnswer, correctOptionIndex, marks, linkedPLOs.
-  Edit with: { "step": 13, "path": "sectionA", "action": "update", "match": { "questionId": "A1" }, "changes": { "questionText": "…", "options": ["A) …","B) …","C) …","D) …"], "correctAnswer": "…" } }
-  Keep 4 options in the SAME order and keep the SAME option correct (do not change which one is right). When localising, set correctAnswer to the new text of that same correct option.
-- "sectionB" = scenarios, each with nested "questions". Edit with: { "step": 13, "path": "sectionB", "action": "update", "match": { "scenarioId": "B1" }, "changes": { "scenarioText": "…", "questions": [ …full updated questions array… ] } }
-- "sectionC" = applied tasks. Edit with: { "step": 13, "path": "sectionC", "action": "update", "match": { "taskId": "C1" }, "changes": { "taskDescription": "…", "modelAnswer": "…" } }
-IMPORTANT: For a context-wide request like "remove all UK references and use Indian context in the exam questions", emit ONE update per affected question (one for each sectionA questionId, each sectionB scenarioId, each sectionC taskId that contains a UK reference) — do not return a single vague update. Change only locale-specific details (£ → ₹ with realistic Indian prices, UK places/law → Indian); keep marks, ids, option order and the correct answer unchanged.
+step11.modules lists each module's decks. Slides cannot be changed from this chat. If asked to change slides, tell the author to download the lesson's deck on the PowerPoint step (Step 11), edit it in PowerPoint and upload it there, or to generate that module's decks again. Do not return updates for step 11.
 
 CRITICAL RULES:
 1. ALWAYS use "statement" for KSC items (step 2), PLOs (step 3), and MLOs (step 4) - NOT "title" or "item" or "outcome"
 2. Use "title" for module titles, source titles, case study titles, quiz titles
 3. Use "term" for glossary entries
-4. Use "stem" for MCQ questions
+4. Use "questionText" for quiz and exam questions, and "stem" only inside sampleQuestions.mcq
 5. Match items by their ID when available, or by unique text content
 6. Always return valid JSON with the response format below
 7. Be precise about which step the change belongs to
@@ -10145,14 +9672,13 @@ How to fix:
 
 === STEP 7 VALIDATION (Assessments) ===
 Requirements:
-- Every MLO must be assessed by at least 1 question
-- Question bank: 3× multiplier (if 10 quiz questions needed, bank should have 30)
-- Bloom's distribution must match Step 3 targets
-- No duplicate questions between quizzes and final exam
+- Every module has its formative assessments, and every PLO is assessed
+- Weightings add up to 100, and so do the weights inside each summative assessment
+- Questions sit at the thinking level set for their module
 
 How to fix:
-- ADD questions to questionBank that link to uncovered MLOs
-- Each question needs: id, stem, options, correctOption, rationale, linkedMLO, bloomLevel, difficulty
+- ADD questions to the module's formative assessment, path "formativeAssessments.questions"
+- Each question needs: questionNumber, questionText, questionType, options, correctAnswer, rationale, alignedMLO, bloomLevel, difficulty, points
 
 === STEP 8 VALIDATION (Case Studies) ===
 Requirements:

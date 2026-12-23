@@ -12,7 +12,9 @@ import { appliedSummary } from '@/components/workflow/CanvasChatbot';
  * Steps 4 and 10 keep their own upload; the steps listed here share one
  * (backend services/editedStepFile). Nothing changes until the author applies the list shown.
  */
-const STEPS = [1, 2, 3, 5, 6, 7, 8, 9, 12, 13];
+const STEPS = [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14];
+/** Step 11 takes one lesson's deck, edited in PowerPoint; the other steps a document. */
+const DECK_STEP = 11;
 
 type Update = {
   step?: number;
@@ -21,13 +23,19 @@ type Update = {
   match?: Record<string, unknown>;
   changes?: Record<string, unknown>;
   value?: unknown;
+  field?: string;
+  item?: Record<string, unknown>;
+  /** Written by the server for a slide, where the fields themselves would mean little. */
+  summary?: string;
 };
 type Proposal = { message: string; proposedChanges?: { updates?: Update[] }; changes: number };
 
 const describe = (u: Update): string =>
+  u.summary ||
   [
     u.action || 'change',
     u.path,
+    u.field,
     u.match ? Object.values(u.match).map(String).join(', ').slice(0, 80) : '',
   ]
     .filter(Boolean)
@@ -35,12 +43,13 @@ const describe = (u: Update): string =>
 
 /** The new wording of a change, so the author can check it against the edit they made. */
 function newWording(u: Update): string {
-  const parts = u.changes
-    ? Object.entries(u.changes).map(
+  const fields = u.changes || u.item;
+  const parts = fields
+    ? Object.entries(fields).map(
         ([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`
       )
-    : typeof u.value === 'string'
-      ? [u.value]
+    : u.value !== undefined
+      ? [typeof u.value === 'string' ? u.value : JSON.stringify(u.value)]
       : [];
   const text = parts.join('; ');
   return text ? ` → ${text.length > 240 ? `${text.slice(0, 240)}…` : text}` : '';
@@ -120,7 +129,9 @@ export default function UploadEditedFileControl({
   return (
     <section className="mx-6 mt-4 rounded-lg border border-teal-200 bg-white px-4 py-3 text-sm text-teal-800">
       <p>
-        Edited this step&apos;s file outside the system?{' '}
+        {stepNumber === DECK_STEP
+          ? 'Edited a lesson’s slides in PowerPoint?'
+          : 'Edited this step’s file outside the system?'}{' '}
         <button
           onClick={() => fileInput.current?.click()}
           disabled={busy !== null}
@@ -128,12 +139,16 @@ export default function UploadEditedFileControl({
         >
           {busy === 'reading' ? 'Reading the file…' : 'Upload the edited file'}
         </button>{' '}
-        <span className="text-teal-600">(Word, PDF or text)</span>
+        <span className="text-teal-600">
+          {stepNumber === DECK_STEP
+            ? '(one lesson’s .pptx, as downloaded here; the words of slides and notes are read)'
+            : '(Word, PDF or text)'}
+        </span>
       </p>
       <input
         ref={fileInput}
         type="file"
-        accept=".docx,.pdf,.md,.markdown,.txt"
+        accept={stepNumber === DECK_STEP ? '.pptx' : '.docx,.pdf,.md,.markdown,.txt'}
         className="hidden"
         onChange={(e) => e.target.files?.[0] && read(e.target.files[0])}
       />

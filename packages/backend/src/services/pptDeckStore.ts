@@ -19,9 +19,9 @@ import { getS3Client, isS3Configured } from './s3Service';
 import config from '../config';
 import { loggingService } from './loggingService';
 
-/** Deterministic S3 key for a module's full PPT decks. */
-function deckKey(workflowId: string, moduleId: string): string {
-  return `ppt-decks/${workflowId}/${encodeURIComponent(String(moduleId))}.json`;
+/** S3 key for a module's full PPT decks: one per module, or one per saved edit of it. */
+function deckKey(workflowId: string, moduleId: string, edit = ''): string {
+  return `ppt-decks/${workflowId}/${encodeURIComponent(String(moduleId))}${edit && `.${edit}`}.json`;
 }
 
 /** A slide carries heavy content fields; a stub keeps only what the UI needs. */
@@ -47,8 +47,15 @@ async function bodyToString(body: any): Promise<string> {
  * configured the module is returned unchanged (the caller still saves — the doc
  * may be large, but we never silently drop data). Returns the input unchanged if
  * there is no heavy content to offload.
+ *
+ * `edit` names a separate object, so the one a saved version of Step 11 points to is kept and
+ * the edit can be undone.
  */
-export async function offloadModuleDecks(workflowId: string, mod: any): Promise<any> {
+export async function offloadModuleDecks(
+  workflowId: string,
+  mod: any,
+  edit?: string
+): Promise<any> {
   if (!mod || !Array.isArray(mod.pptDecks) || mod.pptDecks.length === 0) return mod;
 
   const hasHeavy = mod.pptDecks.some((d: any) => (d?.slides || []).some(isHeavySlide));
@@ -63,7 +70,7 @@ export async function offloadModuleDecks(workflowId: string, mod: any): Promise<
   }
 
   const fullDecks = mod.pptDecks.map((d: any) => ({ deckId: d.deckId, slides: d.slides || [] }));
-  const key = deckKey(workflowId, mod.moduleId);
+  const key = deckKey(workflowId, mod.moduleId, edit);
   try {
     await getS3Client().send(
       new PutObjectCommand({

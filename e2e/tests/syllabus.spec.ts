@@ -87,20 +87,14 @@ test.describe('Step 14: Course Syllabus', () => {
     // Click Generate (button label changes once a syllabus already exists)
     await page.getByRole('button', { name: /Generate Syllabus|Regenerate Syllabus/ }).click();
 
-    // Preview heading + populated outcomes/schedule
-    await expect(page.getByText('Generated Syllabus Preview')).toBeVisible({
+    // The syllabi made, one per module, each with its own download button. The screen has had
+    // these headings since 19 November 2026; the test went on looking for the ones they replaced.
+    await expect(page.getByRole('heading', { name: /^Course Syllabi \(\d+\)$/ })).toBeVisible({
       timeout: 90_000,
     });
+    const overview = page.locator('section', { hasText: 'What the whole programme prepares' });
+    await expect(overview.locator('ol > li').first()).toBeVisible();
 
-    const previewSection = page
-      .locator('text=Generated Syllabus Preview')
-      .locator('xpath=ancestor::section');
-    await expect(previewSection.locator('ol > li').first()).toBeVisible();
-    await expect(previewSection.locator('table tbody tr').first()).toBeVisible();
-
-    // Per-module syllabi section (Logan's primary ask) renders with at
-    // least one module entry + a per-module download button.
-    await expect(page.getByText(/Per-Module Syllabi \(\d+\)/)).toBeVisible();
     const moduleDownloads = page.locator('details summary >> button:has-text("Download .docx")');
     expect(await moduleDownloads.count()).toBeGreaterThan(0);
 
@@ -109,7 +103,7 @@ test.describe('Step 14: Course Syllabus', () => {
     await expect(
       page.getByRole('button', { name: /Download All \(\d+ modules \.zip\)/ })
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: /Programme overview \.docx/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Overview + all courses .docx' })).toBeVisible();
   });
 
   test('export.docx endpoint returns a real Word document', async () => {

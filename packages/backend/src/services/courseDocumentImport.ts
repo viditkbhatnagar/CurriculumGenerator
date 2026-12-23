@@ -13,8 +13,12 @@ import {
   blocksToText,
   type CourseBlock,
 } from './courseDocumentBlocks';
-import { parseCourseBlocks, type ExtractedCourse } from './courseDocumentParser';
-import { extractWithModel, mergeCourses } from './courseDocumentModel';
+import {
+  parseCourseBlocks,
+  type ExtractedCourse,
+  type ExtractedModule,
+} from './courseDocumentParser';
+import { extractWithModel, leftOutFlags, mergeCourses, titleKey } from './courseDocumentModel';
 import { loggingService } from './loggingService';
 import {
   toBlueprint,
@@ -24,7 +28,6 @@ import {
 } from './courseDocumentMapping';
 
 export const COURSE_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
-const MAX_TEXT_CHARS = 400000;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pdfParse = require('pdf-parse/lib/pdf-parse');
@@ -66,6 +69,43 @@ function incomplete(course: ExtractedCourse): boolean {
   );
 }
 
+const numbered = (i: number) => `M${String(i + 1).padStart(2, '0')}`;
+
+/**
+ * The modules the headings gave, in their own order, with those only the model found put in
+ * where the document names them. They used to be dropped without a word (Sumith, 23 December
+ * 2026); the author is told which they are and can remove them.
+ */
+export function withModelsOwn(
+  byHeading: ExtractedModule[],
+  all: ExtractedModule[],
+  text: string
+): { modules: ExtractedModule[]; added: string[] } {
+  const known = new Set(byHeading.map((m) => titleKey(m.title)));
+  const extra = all.filter((m) => !known.has(titleKey(m.title)));
+  const at = (m: ExtractedModule) => text.toLowerCase().indexOf(m.title.toLowerCase());
+  const modules = byHeading.slice();
+  for (const m of extra) {
+    const next = at(m) < 0 ? -1 : modules.findIndex((other) => at(other) > at(m));
+    modules.splice(next < 0 ? modules.length : next, 0, { ...m, code: '' });
+  }
+  // Codes the document gives are kept; ones that only count the modules are counted again.
+  const counted = byHeading.every((m, i) => m.code === numbered(i));
+  const used = new Set(byHeading.map((m) => m.code));
+  let free = 0;
+  return {
+    modules: modules.map((m, i) => {
+      let code = counted ? numbered(i) : m.code;
+      while (!code) {
+        if (!used.has(numbered(free))) code = numbered(free);
+        free += 1;
+      }
+      return { ...m, code, sequenceOrder: i + 1 };
+    }),
+    added: extra.map((m) => m.title),
+  };
+}
+
 export async function importCourseDocument(input: {
   buffer?: Buffer;
   filename?: string;
@@ -75,7 +115,7 @@ export async function importCourseDocument(input: {
   const filename = input.filename || 'pasted text';
   const blocks = input.buffer
     ? await blocksFromFile(input.buffer, filename)
-    : blocksFromMarkdown(String(input.text || '').slice(0, MAX_TEXT_CHARS));
+    : blocksFromMarkdown(String(input.text || ''));
   if (!blocks.length) throw new Error('No readable text was found in that document.');
 
   let course = parseCourseBlocks(blocks);
@@ -87,19 +127,33 @@ export async function importCourseDocument(input: {
     // The rules read only what sits under a heading they know. Whatever they left blank is
     // looked for in the whole document; what they did read is kept as it is.
     try {
-      const viaModel = await extractWithModel(blocksToText(blocks), input.workflowId);
+      const text = blocksToText(blocks);
+      const viaModel = await extractWithModel(
+        text,
+        input.workflowId,
+        course.modules.map((m) => m.title)
+      );
       const merged = mergeCourses([course, viaModel]);
-      // Modules stay the ones the rules found, in the document's own order and codes; the
-      // model only fills their blanks.
-      const byTitle = new Map(merged.modules.map((m) => [m.title, m]));
-      const modules = course.modules.map((m) => ({ ...(byTitle.get(m.title) || m), code: m.code }));
+      // The model fills the blanks of the modules the headings gave, and may add its own.
+      const byTitle = new Map(merged.modules.map((m) => [titleKey(m.title), m]));
+      const { modules, added } = withModelsOwn(
+        course.modules.map((m) => ({ ...(byTitle.get(titleKey(m.title)) || m), code: m.code })),
+        merged.modules,
+        text
+      );
       course = {
         ...merged,
         modules,
         method: 'deterministic',
         flags: [
           'Parts the headings did not label were read by the model from the whole document. Check every field.',
-          ...viaModel.flags.filter((f) => /characters/.test(f)),
+          ...(added.length
+            ? [
+                `${added.length} module(s) are not under a heading the reader knows and were found by the model: ${added.join('; ')}. Remove any that is not a module of this programme.`,
+              ]
+            : []),
+          ...viaModel.flags.filter((f) => /characters|^Also named/.test(f)),
+          ...leftOutFlags(modules, viaModel.modules),
           ...mergeCourses([{ ...merged, modules }]).flags,
         ],
       };

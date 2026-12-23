@@ -82,7 +82,11 @@ export function normaliseModelCourse(raw: unknown): ExtractedCourse {
   return { programme, modules, flags: flagsFor(programme, modules), method: 'model' };
 }
 
-const plain = (t: string): string => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const plain = (t: string): string =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 
 /**
  * Programme text the model returned that is not in the document word for word. Checked in
@@ -119,7 +123,7 @@ export function splitForModel(text: string, limit = MODEL_PART_CHARS): string[] 
 
 // ponytail: titles are matched after dropping "Module 3:" style prefixes and punctuation; two
 // differently worded titles for one module stay two modules, which the author sees and merges.
-const titleKey = (title: string): string =>
+export const titleKey = (title: string): string =>
   title
     .toLowerCase()
     .replace(/^\s*(module|unit|course|week|m|u)\s*\d+\s*[:.\-–]?\s*/i, '')
@@ -170,8 +174,8 @@ export function mergeCourses(readings: ExtractedCourse[]): ExtractedCourse {
               totalHours: had.totalHours ?? m.totalHours,
               // The first reading that lists them wins. Joining them made a later part's lesson
               // objectives into module outcomes: a module with two outcomes came back with five.
-              // ponytail: a list cut by a part boundary keeps only its first half; parts are
-              // 100,000 characters, so this is rare, and the author reviews the list.
+              // A list the cut between two parts divided is joined before this (joinAcrossCut),
+              // and what is left out is named to the author (leftOutFlags).
               topics: had.topics.length ? had.topics : m.topics,
               outcomes: had.outcomes.length ? had.outcomes : m.outcomes,
               group: had.group || m.group,
@@ -200,6 +204,59 @@ export function mergeCourses(readings: ExtractedCourse[]): ExtractedCourse {
   };
 }
 
+/**
+ * A module's list that the cut between two parts divided, made whole: a later part's items are
+ * joined to it only when no other module is named between the list's last item and the new one,
+ * so objectives met further on in the document stay out. Changes `earlier` in place.
+ */
+export function joinAcrossCut(
+  earlier: ExtractedModule[],
+  later: ExtractedModule[],
+  before: string,
+  after: string
+): void {
+  const head = ` ${plain(before)} `;
+  const tail = ` ${plain(after)} `;
+  for (const m of later) {
+    const had = earlier.find((e) => titleKey(e.title) === titleKey(m.title));
+    if (!had) continue;
+    const others = [...earlier, ...later]
+      .map((o) => titleKey(o.title))
+      .filter((t) => t && t !== titleKey(m.title));
+    for (const key of ['topics', 'outcomes'] as const) {
+      const last = plain(had[key][had[key].length - 1] || '');
+      const from = last ? head.lastIndexOf(` ${last} `) : -1;
+      if (from < 0) continue;
+      const runsOn = m[key].filter((item) => {
+        const to = tail.indexOf(` ${plain(item)} `);
+        const between = `${head.slice(from)} ${tail.slice(0, Math.max(to, 0))} `;
+        return to >= 0 && !others.some((t) => between.includes(` ${t} `));
+      });
+      had[key] = union(had[key], runsOn);
+    }
+  }
+}
+
+/** What a reading lists for a module that the course does not carry, as a line for the author. */
+export function leftOutFlags(kept: ExtractedModule[], read: ExtractedModule[]): string[] {
+  const lines = kept.flatMap((m) => {
+    const same = read.filter((r) => titleKey(r.title) === titleKey(m.title));
+    const has = plain([...m.topics, ...m.outcomes].join(' | '));
+    const out = union(
+      [],
+      same.flatMap((r) => [...r.topics, ...r.outcomes])
+    ).filter((item) => !has.includes(plain(item)));
+    if (!out.length) return [];
+    const more = out.length > 6 ? `; and ${out.length - 6} more` : '';
+    return [`${m.title}: ${out.slice(0, 6).join('; ')}${more}`];
+  });
+  return lines.length
+    ? [
+        `The document also lists these further on. They look like lesson or assessment detail, so they were not added to the modules. Add any that belong in Step 4: ${lines.join(' / ')}.`,
+      ]
+    : [];
+}
+
 async function readPart(
   body: string,
   label: string,
@@ -207,7 +264,7 @@ async function readPart(
   known: string[] = []
 ): Promise<ExtractedCourse> {
   const knownBlock = known.length
-    ? `MODULES ALREADY FOUND in an earlier part of this document:\n${known.map((t) => `- ${t}`).join('\n')}\nWhere this part states topics, outcomes, credits or hours of one of them, return that module under exactly the title above. Objectives of a single lesson, activity or assessment are not module outcomes: leave them out. Add another module only where this part names one as a module of the programme.\n\n`
+    ? `MODULES ALREADY FOUND in this document:\n${known.map((t) => `- ${t}`).join('\n')}\nWhere this part states topics, outcomes, credits or hours of one of them, return that module under exactly the title above. Objectives of a single lesson, activity or assessment are not module outcomes: leave them out. Add another module only where this part names one as a module of the programme.\n\n`
     : '';
   const reply = await withUsageContext({ workflowId, step: 'import-course' }, () =>
     openaiService.generateContent(`${knownBlock}DOCUMENT${label}:\n\n${body}`, SYSTEM, {
@@ -225,9 +282,11 @@ async function readPart(
   }
 }
 
+/** `found` is the modules the document's headings already gave, by title. */
 export async function extractWithModel(
   text: string,
-  workflowId?: string
+  workflowId?: string,
+  found: string[] = []
 ): Promise<ExtractedCourse> {
   const all = splitForModel(text);
   const parts = all.slice(0, MODEL_MAX_PARTS);
@@ -235,24 +294,31 @@ export async function extractWithModel(
   // The first part is read alone, so the later parts can be told which modules exist. Read
   // without that, a part holding only quizzes and case studies returned each as a module:
   // one eight-module programme came back with 31.
-  const opening = await readPart(parts[0], label(0), workflowId);
-  const known = opening.modules.map((m) => m.title);
+  const opening = await readPart(parts[0], label(0), workflowId, found);
+  const known = union(
+    found,
+    opening.modules.map((m) => m.title)
+  );
   const later = await Promise.all(
     parts.slice(1).map((body, i) => readPart(body, label(i + 1), workflowId, known))
   );
   // A title first met in a later part with nothing stated under it is a heading, not a module.
   const knownKeys = new Set(known.map(titleKey));
-  for (const reading of later) {
-    reading.modules = reading.modules.filter(
-      (m) =>
+  const bare: string[] = [];
+  later.forEach((reading, i) => {
+    reading.modules = reading.modules.filter((m) => {
+      const isModule =
         knownKeys.has(titleKey(m.title)) ||
         m.topics.length > 0 ||
         m.outcomes.length > 0 ||
         m.credits !== null ||
         m.totalHours !== null ||
-        m.contactHours !== null
-    );
-  }
+        m.contactHours !== null;
+      if (!isModule) bare.push(m.title);
+      return isModule;
+    });
+    joinAcrossCut([opening, ...later][i].modules, reading.modules, parts[i], parts[i + 1]);
+  });
   const course = mergeCourses([opening, ...later]);
   // Each part numbered its own modules from M01; number them once across the document.
   course.modules = course.modules.map((m, i) => ({
@@ -269,6 +335,17 @@ export async function extractWithModel(
         }.`
   );
   course.flags.push(...notCopied(course, text));
+  course.flags.push(
+    ...leftOutFlags(
+      course.modules,
+      later.flatMap((r) => r.modules)
+    )
+  );
+  if (bare.length) {
+    course.flags.push(
+      `Also named like a module, with nothing stated under it, so not added: ${union([], bare).join('; ')}.`
+    );
+  }
   course.flags.unshift('This was read by the model from unstructured text. Check every field.');
   return course;
 }

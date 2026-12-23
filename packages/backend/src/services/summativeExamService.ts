@@ -713,7 +713,7 @@ Return ONLY valid JSON.`;
    * from the question's own correctAnswer/rationale (Section A) or modelAnswer
    * (Sections B/C); only the generic performance thresholds are templated.
    */
-  private generateMarkingScheme(
+  generateMarkingScheme(
     sectionA: SectionAQuestion[],
     sectionB: SectionBScenario[] | undefined,
     sectionC: SectionCTask[] | undefined
