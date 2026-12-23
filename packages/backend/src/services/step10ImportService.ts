@@ -9,7 +9,15 @@
  *   - topic coverage (exact topic, subtopics, practical activity, evidence)
  *   - the activity sequence (table)
  *   - required materials, instructor notes, adaptation options
+ *   - the case study block and the independent study readings
  *   - the independent activity block (table)
+ *
+ * The headings are read as the export prints them today and as it printed them before
+ * 22 September 2026, when "Learning Objectives:", "MLOs: … | PLOs: …" and "Case Files:" were
+ * reworded in the export and not here: edits under the new headings were dropped without a
+ * word, and the slide deck and case study lines were stored as readings (Sumith, 23 December
+ * 2026). Every line this reader takes nothing from is kept in `unread`, so the upload can
+ * tell the author which edits it did not take.
  *
  * Robust to Word/LibreOffice re-saves that flatten tables into paragraphs.
  * Modules are matched by a "{CODE}: {title}" heading or the following
@@ -36,6 +44,12 @@ export interface ParsedLesson {
   linkedMLOs?: string[];
   linkedPLOs?: string[];
   linkedKSCs?: string[];
+  /**
+   * The outcome lines as the export prints them since September 2026, one string per kind:
+   * "M1-LO1 — wording M1-LO2 — wording". The codes are read from them against the programme's
+   * own (see codesIn in step10Upload), since a code can also be named inside the wording.
+   */
+  alignment?: { mlo?: string; plo?: string; ksc?: string };
   objectives: string[];
   topicCoverage?: {
     exactTopic?: string;
@@ -57,12 +71,29 @@ export interface ParsedLesson {
     aiPlatformSupport?: string;
     studentEvidence?: string;
   };
+  /** "Case Study: title", "Type: … | Duration: … min" and "Purpose: …", as written. */
+  caseStudy?: {
+    caseTitle: string;
+    activityType?: string;
+    duration?: string;
+    learningPurpose?: string;
+  };
+  /** "Independent Study (N minutes):" and its reading lines, as written. */
+  independentStudy?: {
+    estimatedEffort?: number;
+    coreReadings?: string[];
+    supplementaryReadings?: string[];
+  };
+  /** The lines of this lesson the reader takes nothing from. */
+  unread?: string[];
 }
 
 export interface ParsedStep10Module {
   moduleCode: string;
   moduleTitle: string;
   lessons: ParsedLesson[];
+  /** The lines of the module, outside its lessons, the reader takes nothing from. */
+  unread?: string[];
 }
 
 export interface ParsedStep10 {
@@ -81,7 +112,17 @@ const CODE_TITLE_RE = /^([A-Za-z][A-Za-z0-9-]{0,30})\s*:\s+(.+)$/;
 const MODULE_CODE_HEADING_RE = /^([A-Z][A-Z0-9]*-?[A-Z0-9]*\d[A-Z0-9-]*)\s*:\s+(.+)$/;
 // Section labels that appear inside a lesson and end the objectives list.
 const LESSON_SUBHEADER_RE =
-  /^(Duration:|MLOs:|PLOs:|KSCs:|Learning Objectives:|Activity Sequence:|Required Materials:|Instructor Notes:|Adaptation Options:|Case Study|Independent Study:|Formative|Topic Coverage|Independent Activity Block:)/i;
+  /^(Duration:|MLOs:|PLOs:|KSCs:|Learning Objectives:|Lesson Learning Objectives|Module Learning Outcome\(s\)|Programme Learning Outcome\(s\)|Knowledge, Skills and Competenc|Activity Sequence:|Required Materials:|Instructor Notes:|Adaptation Options:|Case Study|Type:|Purpose:|Independent Study|Core Readings:|Supplementary Readings:|Formative|Topic Coverage|Independent Activity Block:)/i;
+// The outcome lines of a lesson, as printed since September 2026.
+const ALIGNMENT_LABELS: Array<['mlo' | 'plo' | 'ksc', RegExp]> = [
+  ['mlo', /Module Learning Outcome\(s\) addressed:/i],
+  ['plo', /Programme Learning Outcome\(s\):/i],
+  ['ksc', /Knowledge, Skills and Competenc(?:ies|es):/i],
+];
+// What the export prints after a module's last lesson, from Step 4 and Step 11. Without these
+// the lines under them were read into the last lesson's adaptation options.
+const MODULE_TAIL_RE =
+  /^(Independent Activities|Contact Activities \(Module Summary\)|PowerPoint Decks)\s*:?\s*$/i;
 // Headings that sit above a totals-style line but are NOT modules.
 const NON_MODULE_HEADING_RE =
   /^(Lesson Plans|Module Lesson Plans|Validation Summary|Summary Statistics|Generated:|Total Program|\d+(\.\d+)*\s)/i;
@@ -126,8 +167,70 @@ class Step10ImportService {
     let currentModule: ParsedStep10Module | null = null;
     let currentLesson: ParsedLesson | null = null;
     // Which free-text/bullet block we are currently inside a lesson.
-    let section: 'objectives' | 'materials' | 'notes' | 'adaptation' | null = null;
+    let section:
+      | 'objectives'
+      | 'materials'
+      | 'notes'
+      | 'adaptation'
+      | 'alignment'
+      | 'caseStudy'
+      | 'coreReadings'
+      | 'suppReadings'
+      | null = null;
+    // The outcome line last read, which a paragraph break made in Word continues.
+    let alignmentKey: 'mlo' | 'plo' | 'ksc' | null = null;
     const seenLessonNumbers = new Set<number>();
+
+    // The lines of an element, a table by its rows and a list by its items.
+    const linesOf = (i: number): string[] => {
+      const tag = tagOf(i);
+      const flat = (el: any) => $(el).text().replace(/\s+/g, ' ').trim();
+      if (tag === 'table') {
+        return $(children[i])
+          .find('tr')
+          .toArray()
+          .map((r) =>
+            $(r)
+              .find('td,th')
+              .toArray()
+              .map((c) => flat(c))
+              .join(' | ')
+          )
+          .filter((row) => row.replace(/[| ]/g, ''));
+      }
+      if (tag === 'ul' || tag === 'ol') {
+        return $(children[i]).find('li').toArray().map(flat).filter(Boolean);
+      }
+      return [textOf(i)].filter(Boolean);
+    };
+    // Kept, so the upload can say which edited lines it did not take.
+    const unread = (holder: { unread?: string[] }, i: number) => {
+      (holder.unread = holder.unread || []).push(...linesOf(i));
+    };
+    // The list the open block of the lesson is filling, if it is one of the lists.
+    const listOf = (L: ParsedLesson): string[] | null => {
+      if (section === 'objectives') return L.objectives;
+      if (section === 'materials') return (L.materials = L.materials || []);
+      if (section === 'adaptation') {
+        L.instructorNotes = L.instructorNotes || {};
+        return (L.instructorNotes.adaptationOptions = L.instructorNotes.adaptationOptions || []);
+      }
+      if (section === 'coreReadings' || section === 'suppReadings') {
+        const key = section === 'coreReadings' ? 'coreReadings' : 'supplementaryReadings';
+        L.independentStudy = L.independentStudy || {};
+        return (L.independentStudy[key] = L.independentStudy[key] || []);
+      }
+      return null;
+    };
+    // "Case Study: title" opens the case study block when its "Type: … | Duration: …" line follows.
+    const nextIsCaseType = (from: number): boolean => {
+      for (let j = from + 1; j < children.length; j++) {
+        const t = textOf(j);
+        if (!t) continue;
+        return /^Type:\s.*\|\s*Duration:/i.test(t);
+      }
+      return false;
+    };
 
     const finishLesson = () => {
       if (currentModule && currentLesson) currentModule.lessons.push(currentLesson);
@@ -189,18 +292,27 @@ class Step10ImportService {
           );
         }
         seenLessonNumbers.add(num);
+        // The outline printed for a very large programme carries the minutes in the heading:
+        // "Lesson 3: Title (90 minutes)". Read as part of the title, they were saved into it.
+        const outlined = lessonMatch[2].trim().match(/^(.*\S)\s*\((\d+)\s*minutes\)$/i);
         currentLesson = {
           lessonNumber: num,
-          lessonTitle: lessonMatch[2].trim(),
-          duration: null,
+          lessonTitle: outlined ? outlined[1] : lessonMatch[2].trim(),
+          duration: outlined ? Number(outlined[2]) : null,
           objectives: [],
         };
         section = null;
         continue;
       }
 
-      if (!currentLesson) continue;
-      const L = currentLesson;
+      // The module's own closing lists come after its last lesson and belong to no lesson.
+      if (currentLesson && MODULE_TAIL_RE.test(text)) finishLesson();
+
+      if (!currentLesson) {
+        unread(currentModule, idx);
+        continue;
+      }
+      const L: ParsedLesson = currentLesson;
 
       // Tables FIRST — route by header to activities or the independent block.
       // (Handled before the text checks because the independent table's text
@@ -260,8 +372,37 @@ class Step10ImportService {
             ),
             studentEvidence: at((h) => h.includes('evidence')),
           };
+        } else {
+          unread(L, idx);
         }
         section = null;
+        continue;
+      }
+
+      // A real list (a re-save can turn the "•" paragraphs into one) belongs to the open block,
+      // whatever its first item begins with.
+      if (tag === 'ul' || tag === 'ol') {
+        const list = listOf(L);
+        if (list) list.push(...linesOf(idx).map((t) => t.replace(/^[•‣◦-]\s*/, '')));
+        else unread(L, idx);
+        continue;
+      }
+
+      // The outcomes the lesson addresses, as printed since September 2026: one paragraph of
+      // "Module Learning Outcome(s) addressed: …", "Programme Learning Outcome(s): …" and
+      // "Knowledge, Skills and Competencies: …".
+      const labels = ALIGNMENT_LABELS.map(([key, re]) => ({ key, at: re.exec(text) }))
+        .filter((l) => l.at)
+        .sort((a, b) => a.at!.index - b.at!.index);
+      if (labels.length && labels[0].at!.index === 0) {
+        L.alignment = L.alignment || {};
+        labels.forEach((label, n) => {
+          const from = label.at!.index + label.at![0].length;
+          const to = n + 1 < labels.length ? labels[n + 1].at!.index : text.length;
+          L.alignment![label.key] = text.slice(from, to).trim();
+          alignmentKey = label.key;
+        });
+        section = 'alignment';
         continue;
       }
 
@@ -309,8 +450,47 @@ class Step10ImportService {
         continue;
       }
 
-      // Block sub-headers.
-      if (/^Learning Objectives:/i.test(text)) {
+      // The case study block. A "• Case study: …" line of the materials keeps its bullet here,
+      // so it is not taken for one.
+      const caseHead = text.match(/^Case Study:\s*(.+)$/i);
+      if (caseHead && (section !== 'materials' || nextIsCaseType(idx))) {
+        L.caseStudy = { caseTitle: caseHead[1].trim() };
+        section = 'caseStudy';
+        continue;
+      }
+      if (section === 'caseStudy' && L.caseStudy) {
+        const type = text.match(/^Type:\s*(.*?)\s*\|\s*Duration:\s*(.*?)\s*(?:min)?\s*$/i);
+        if (type) {
+          L.caseStudy.activityType = type[1];
+          L.caseStudy.duration = type[2];
+          continue;
+        }
+        const purpose = text.match(/^Purpose:\s*(.*)$/i);
+        if (purpose) {
+          L.caseStudy.learningPurpose = purpose[1].trim();
+          continue;
+        }
+      }
+
+      // Independent study: its minutes and its two reading lists.
+      const study = text.match(
+        /^Independent Study\s*\((\d+(?:\.\d+)?)\s*min(?:ute)?s?\)\s*:?\s*$/i
+      );
+      if (study) {
+        L.independentStudy = { ...(L.independentStudy || {}), estimatedEffort: Number(study[1]) };
+        section = null;
+        continue;
+      }
+      const readings = text.match(/^(Core|Supplementary) Readings\s*:?\s*$/i);
+      if (readings) {
+        section = /^core/i.test(readings[1]) ? 'coreReadings' : 'suppReadings';
+        listOf(L);
+        continue;
+      }
+
+      // Block sub-headers. "Lesson Learning Objectives (for this lesson only):" since
+      // September 2026, "Learning Objectives:" before.
+      if (/^(?:Lesson\s+)?Learning Objectives\b[^:]*:/i.test(text)) {
         section = 'objectives';
         continue;
       }
@@ -331,34 +511,29 @@ class Step10ImportService {
         continue;
       }
       // Topic-Coverage / Activity-Sequence / Independent headers reset section;
-      // their content is a table (handled below) or labelled lines (above).
-      if (/^(Topic Coverage|Activity Sequence|Contact Activity Sequence|Independent)/i.test(text)) {
+      // their content is a table (handled above) or labelled lines (above). Whole lines only:
+      // a paragraph of the instructor notes that began "Independent…" was taken for a heading
+      // and dropped, with every paragraph after it.
+      if (
+        /^(Topic Coverage(\s*\/\s*Practical Skill Coverage)?|(Contact )?Activity Sequence|Independent Activity Block|Independent Study)\s*:?\s*$/i.test(
+          text
+        )
+      ) {
         section = null;
         continue;
       }
 
       // Bullet / paragraph content for the active free-text section.
-      const pushLines = (target: string[]) => {
-        if (tag === 'ul' || tag === 'ol') {
-          $(children[idx])
-            .find('li')
-            .each((_, li) => {
-              const t = $(li).text().replace(/\s+/g, ' ').trim();
-              if (t) target.push(t.replace(/^[•‣◦-]\s*/, ''));
-            });
-        } else {
-          target.push(text.replace(/^[•‣◦-]\s*/, '').trim());
-        }
-      };
-      if (section === 'objectives') pushLines(L.objectives);
-      else if (section === 'materials' && L.materials) pushLines(L.materials);
-      else if (section === 'adaptation' && L.instructorNotes?.adaptationOptions)
-        pushLines(L.instructorNotes.adaptationOptions);
+      const list = listOf(L);
+      if (list) list.push(text.replace(/^[•‣◦-]\s*/, '').trim());
       else if (section === 'notes' && L.instructorNotes) {
         L.instructorNotes.pedagogicalGuidance = [L.instructorNotes.pedagogicalGuidance, text]
           .filter(Boolean)
           .join('\n\n');
-      }
+      } else if (section === 'alignment' && alignmentKey && L.alignment) {
+        // A line break made in Word inside the outcome lines.
+        L.alignment[alignmentKey] = `${L.alignment[alignmentKey] || ''} ${text}`.trim();
+      } else unread(L, idx);
     }
     finishModule();
 

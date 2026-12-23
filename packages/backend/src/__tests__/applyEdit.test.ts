@@ -502,3 +502,90 @@ describe('the second copies the screens and Word files read', () => {
     expect(doc.step13.overview.totalMarks).toBe(29);
   });
 });
+
+describe('programmes stored in older shapes', () => {
+  const question = {
+    step: 7,
+    path: 'formativeAssessments.questions',
+    action: 'update',
+    match: { assessmentId: 'f1', questionNumber: 1 },
+  };
+  // The route puts a new object in place of the item it changes, so each is read when needed.
+  const stored = () => doc.step7.formativeAssessments[0].questions[0];
+  const reading = () => doc.step6.readings[0];
+  const study = () => doc.step8.caseStudies[0];
+
+  it('takes a new answer by its place where the answer is stored as a place, and keeps it a number', async () => {
+    Object.assign(stored(), { options: ['Flour', 'Water', 'Salt'], correctAnswer: 0 });
+
+    const byPlace = await send(7, [{ ...question, changes: { correctAnswer: 2 } }]);
+    expect(byPlace.body.message).toBe('Applied 1 of 1 change.');
+    expect(stored().correctAnswer).toBe(2);
+
+    const byText = await send(7, [{ ...question, changes: { correctAnswer: 'Water' } }]);
+    expect(byText.status).toBe(200);
+    expect(stored().correctAnswer).toBe(1);
+    expect(stored().correctOptionIndex).toBeUndefined();
+
+    const beyond = await send(7, [{ ...question, changes: { correctAnswer: 3 } }]);
+    expect(beyond.status).toBe(400);
+    expect(beyond.body.error).toMatch(/not one of the question's options/);
+    expect(stored().correctAnswer).toBe(1);
+
+    // New options with the answer left alone: the place still names the correct one.
+    await send(7, [{ ...question, changes: { options: ['Flour', 'Warm water', 'Salt'] } }]);
+    expect(stored()).toMatchObject({ options: ['Flour', 'Warm water', 'Salt'], correctAnswer: 1 });
+  });
+
+  it('still refuses a number where the answer is stored as text', async () => {
+    Object.assign(stored(), { options: ['Flour', 'Water', 'Salt'], correctAnswer: 'Flour' });
+    const res = await send(7, [{ ...question, changes: { correctAnswer: 2 } }]);
+    expect(res.status).toBe(400);
+    expect(stored().correctAnswer).toBe('Flour');
+  });
+
+  it('keeps a text that is stored as a list a list', async () => {
+    reading().focusAreas = ['Gluten', 'Hydration'];
+    const focus = (focusAreas: unknown) =>
+      send(6, [
+        {
+          step: 6,
+          path: 'readings',
+          action: 'update',
+          match: { id: 'r1' },
+          changes: { focusAreas },
+        },
+      ]);
+
+    expect((await focus(['Gluten', 'Proving'])).status).toBe(200);
+    expect(reading().focusAreas).toEqual(['Gluten', 'Proving']);
+    expect((await focus('Proving only')).status).toBe(200);
+    expect(reading().focusAreas).toEqual(['Proving only']);
+
+    // Where it is stored as text, a list is still refused.
+    reading().focusAreas = 'Gluten';
+    expect((await focus(['Gluten', 'Proving'])).status).toBe(400);
+    expect(reading().focusAreas).toBe('Gluten');
+  });
+
+  it('takes objects in a list of texts only where objects are stored', async () => {
+    const objectives = (learningObjectives: unknown) =>
+      send(8, [
+        {
+          step: 8,
+          path: 'caseStudies',
+          action: 'update',
+          match: { id: 'cs1' },
+          changes: { teachingNote: { learningObjectives } },
+        },
+      ]);
+
+    study().teachingNote = { learningObjectives: ['Cost a loaf'] };
+    expect((await objectives([{ objective: 'Price a loaf' }])).status).toBe(400);
+    expect(study().teachingNote.learningObjectives).toEqual(['Cost a loaf']);
+
+    study().teachingNote = { learningObjectives: [{ objective: 'Cost a loaf' }] };
+    expect((await objectives([{ objective: 'Price a loaf' }])).status).toBe(200);
+    expect(study().teachingNote.learningObjectives).toEqual([{ objective: 'Price a loaf' }]);
+  });
+});

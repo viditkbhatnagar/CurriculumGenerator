@@ -2412,6 +2412,7 @@ function Step10ReuploadButton({
     modulesUnmatchedInFile: number;
     lessonsUpdated: number;
     lessonsAdded: number;
+    lessonsUnchanged?: number;
     warnings?: string[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -2475,14 +2476,18 @@ function Step10ReuploadButton({
             </h3>
             <div className="px-6 space-y-4 overflow-y-auto">
               <p className="text-sm text-teal-700">
-                <span className="font-medium">{pendingFile.name}</span> will update each
-                lesson&apos;s title, duration, Bloom level, objectives, topic coverage, activities,
-                instructor notes and independent-activity block (matched by module code and lesson
-                number), and add any new lessons. Nothing is deleted.
+                <span className="font-medium">{pendingFile.name}</span> will be compared with the
+                stored lessons (matched by module code and lesson number). Only what you edited is
+                saved: a lesson&apos;s title, duration, Bloom level, linked outcomes, objectives,
+                topic coverage, activities, materials, case study, independent study readings,
+                instructor notes and independent-activity block. New lessons are added. Lessons you
+                did not edit are left as they are, and nothing is deleted.
               </p>
               <p className="text-xs text-teal-600 bg-teal-50 border border-teal-200 rounded p-3">
-                The current Step 10 is saved to <strong>Version history</strong> first, so this can
-                be undone from the clock icon at the top of the step.
+                If anything changes, the current Step 10 is saved to{' '}
+                <strong>Version history</strong> first, so this can be undone from the clock icon at
+                the top of the step. Anything in the file that cannot be saved here is listed
+                afterwards under Notes.
               </p>
               {error && (
                 <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2">
@@ -2524,7 +2529,9 @@ function Step10ReuploadButton({
         <div className="fixed inset-0 bg-teal-900/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl border border-teal-200 w-full max-w-lg max-h-[85vh] flex flex-col">
             <h3 className="text-lg font-semibold text-teal-800 px-6 pt-6 pb-3">
-              Lesson plans updated
+              {result.lessonsUpdated + result.lessonsAdded > 0
+                ? 'Lesson plans updated'
+                : 'No changes saved'}
             </h3>
             <div className="px-6 space-y-4 overflow-y-auto">
               <ul className="text-sm text-teal-700 space-y-1">
@@ -2537,6 +2544,9 @@ function Step10ReuploadButton({
                 <li>
                   <strong>Lessons</strong>: {result.lessonsUpdated} updated, {result.lessonsAdded}{' '}
                   added
+                  {typeof result.lessonsUnchanged === 'number'
+                    ? `, ${result.lessonsUnchanged} unchanged`
+                    : ''}
                 </li>
               </ul>
               {result.warnings && result.warnings.length > 0 && (

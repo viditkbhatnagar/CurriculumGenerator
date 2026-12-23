@@ -25,6 +25,12 @@ export interface ParsedMlo {
   bloomLevel: string;
   verb: string;
   linkedPLOs: string[];
+  /**
+   * The "Linked KSCs" cell as written: "K1: wording… S2: wording…", or "-". Absent when the
+   * file has no such column. It was never read, so an edit to an outcome's competency links
+   * was dropped without a word (Sumith, 23 December 2026).
+   */
+  linkedKSCs?: string;
 }
 
 export interface ParsedTopic {
@@ -49,6 +55,8 @@ export interface ParsedModule {
 export interface ParsedCurriculum {
   modules: ParsedModule[];
   warnings: string[];
+  /** The lines of the Step 4 section this reader takes nothing from. */
+  unread: string[];
 }
 
 class CurriculumImportService {
@@ -67,6 +75,10 @@ class CurriculumImportService {
     let inStep4 = false;
     let currentModule: ParsedModule | null = null;
     const modules: ParsedModule[] = [];
+    // Kept, so the upload can say which edited lines it did not take.
+    const unread: string[] = [];
+    // The bullets a list heading has already read by looking ahead.
+    const taken = new Set<unknown>();
 
     // Helpers ------------------------------------------------------------
     const finishCurrent = () => {
@@ -87,7 +99,10 @@ class CurriculumImportService {
     // to recognise the paragraph just before it as a module heading. This is
     // robust to headings that carry no code (title-only) and to Word/LibreOffice
     // re-saves that reshuffle run boundaries.
-    const HOURS_RE = /Hours:\s*(\d+)\s*\(\s*Contact:\s*(\d+|-)\s*,\s*Independent:\s*(\d+|-)\s*\)/i;
+    // Decimals too: "Hours: 45 (Contact: 13.5, Independent: 31.5)" is how many programmes
+    // print, and read as whole numbers only, their Hours line was "not readable" on every upload.
+    const HOURS_RE =
+      /Hours:\s*(\d+(?:\.\d+)?)\s*\(\s*Contact:\s*(\d+(?:\.\d+)?|-)\s*,\s*Independent:\s*(\d+(?:\.\d+)?|-)\s*\)/i;
     // Optional "{CODE}: {title}" prefix. A real module code is uppercase and
     // carries at least one digit (DFE101, CAFHN-406-1701, MOD201). Requiring a
     // digit stops a normal title that merely contains a colon — e.g.
@@ -152,6 +167,7 @@ class CurriculumImportService {
       const text = $el.text().replace(/\s+/g, ' ').trim();
 
       if (!text && tag !== 'table' && tag !== 'ul') continue;
+      if (taken.has(el)) continue;
 
       // Section transitions ---------------------------------------------
       if (!inStep4) {
@@ -201,7 +217,10 @@ class CurriculumImportService {
         continue;
       }
 
-      if (!currentModule) continue;
+      if (!currentModule) {
+        if (text) unread.push(text);
+        continue;
+      }
 
       // Description --------------------------------------------------------
       if (/^Description:/i.test(text)) {
@@ -299,7 +318,7 @@ class CurriculumImportService {
       // from the next sibling <ul>.
       const modeForHeading = this.detectListHeading(text);
       if (modeForHeading) {
-        const list = this.collectFollowingBullets($, el);
+        const list = this.collectFollowingBullets($, el, taken);
         list.forEach((line) => {
           if (modeForHeading === 'topics') {
             const m = line.match(/^\[?(\d+)\]?\s+(.+?)(?:\s*\((\d+(?:\.\d+)?)h?\))?\s*$/);
@@ -324,6 +343,9 @@ class CurriculumImportService {
         });
         continue;
       }
+
+      // Nothing above took this line: the module's "Level: …" line, or one the author added.
+      if (text) unread.push(text);
     }
 
     finishCurrent();
@@ -344,7 +366,7 @@ class CurriculumImportService {
       warnings: warnings.length,
     });
 
-    return { modules, warnings };
+    return { modules, warnings, unread };
   }
 
   /**
@@ -370,6 +392,7 @@ class CurriculumImportService {
       else if (h.includes('bloom')) colIndex.bloom = i;
       else if (h === 'verb') colIndex.verb = i;
       else if (h.includes('linked plo') || h === 'plos' || h === 'plo') colIndex.plos = i;
+      else if (h.includes('ksc') || h.includes('linked competenc')) colIndex.kscs = i;
     });
     // Statement is almost always the column right after the code column.
     if (colIndex.statement === undefined && colIndex.code !== undefined) {
@@ -396,6 +419,7 @@ class CurriculumImportService {
           .split(/[,;]+/)
           .map((s) => s.trim())
           .filter((s) => s && s !== '-'),
+        ...(colIndex.kscs === undefined ? {} : { linkedKSCs: cell(colIndex.kscs) }),
       });
     }
     return { mlos, ok: true };
@@ -413,13 +437,18 @@ class CurriculumImportService {
    * elements rather than a single <ul>. Walk forward from the heading until
    * we hit a non-bullet paragraph and collect the lines either way.
    */
-  private collectFollowingBullets($: cheerio.CheerioAPI, headingEl: any): string[] {
+  private collectFollowingBullets(
+    $: cheerio.CheerioAPI,
+    headingEl: any,
+    taken?: Set<unknown>
+  ): string[] {
     const lines: string[] = [];
     let next: any = headingEl.next;
     while (next) {
       const $n = $(next);
       const tag = next.tagName?.toLowerCase?.() || '';
       if (tag === 'ul' || tag === 'ol') {
+        taken?.add(next);
         $n.find('li').each((_, li) => {
           const t = $(li).text().replace(/\s+/g, ' ').trim();
           if (t) lines.push(t.replace(/^•\s*/, ''));
@@ -436,6 +465,7 @@ class CurriculumImportService {
         // doesn't look like a bullet we've reached the end of the block.
         if (/^[•-]\s*/.test(text)) {
           lines.push(text.replace(/^[•-]\s*/, '').trim());
+          taken?.add(next);
           next = next.next;
           continue;
         }
@@ -452,6 +482,7 @@ class CurriculumImportService {
           // Keep the raw text — the Topics branch still needs any "[n]" prefix
           // to recover the sequence number.
           lines.push(text);
+          taken?.add(next);
           next = next.next;
           continue;
         }

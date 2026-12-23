@@ -37,7 +37,14 @@ type Json = any;
 /** The steps that take an edited file here. */
 export const EDITED_FILE_STEPS = [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14];
 
-/** ponytail: one comparison; a longer file is refused with the reason, not cut. Read it in parts if authors meet this. */
+/**
+ * The most of a file one comparison is shown. A longer file is never cut: when it is an edited
+ * copy of the system's own print it is compared by the parts of it that differ (see
+ * partsThatDiffer), and otherwise it is refused with the reason. Authors met the limit at once:
+ * the system's own download is longer than this for Step 7 in 11 of 26 real programmes and for
+ * Step 12 in 12 of 15, and Step 7 has no download of one module to fall back on (Sumith,
+ * 23 December 2026).
+ */
 export const EDITED_FILE_MAX_CHARS = 120000;
 
 /** Why this step does not take an edited file here, or null when it does. */
@@ -49,28 +56,81 @@ export function editedFileRefusal(step: number): string | null {
   return `Step ${step} does not take an edited file.`;
 }
 
-/** Why this file cannot be compared, or null when it can. */
+/** Why this file cannot be read at all, or null when it can. */
 export function editedFileProblem(text: string): string | null {
   if (!text.trim()) return 'No readable text was found in that file.';
-  if (text.length > EDITED_FILE_MAX_CHARS) {
-    return `That file has ${text.length.toLocaleString('en-GB')} characters; up to ${EDITED_FILE_MAX_CHARS.toLocaleString('en-GB')} can be compared at once. Upload the download of this step alone, or of one module.`;
-  }
   return null;
+}
+
+/**
+ * Why a file longer than one comparison can show cannot be compared by its parts either: it
+ * is not an edited copy of the system's download (`differing` undefined), or it differs from
+ * it in too many places.
+ */
+export function tooLongProblem(text: string, differing?: number): string {
+  const size = `That file has ${text.length.toLocaleString('en-GB')} characters; up to ${EDITED_FILE_MAX_CHARS.toLocaleString('en-GB')} can be compared at once`;
+  return differing === undefined
+    ? `${size}, unless it is an edited copy of this step's own download, which is compared by the parts that were changed. Upload the edited download of this step alone, or of one module.`
+    : `${size}, and it differs from the stored step in ${differing.toLocaleString('en-GB')} lines, too many to compare in one go. Upload the edits in smaller batches, or the download of one module.`;
 }
 
 /**
  * The stored content the file is compared with: the whole step, or when that is too large the
  * modules the file names. Refused with the reason when still too large; never cut.
+ *
+ * `printed` is the differing parts of a file that is a copy of the system's print. The items
+ * those lines print are then kept whatever module they belong to: a glossary term belongs to
+ * none the lines name, and narrowed to modules alone, the very term the author had edited was
+ * not among what the comparison was shown.
  */
 export function contentToCompare(
   content: Json,
   modules: Json[],
   text: string,
-  max = COMPARE_CONTENT_CHARS
+  max = COMPARE_CONTENT_CHARS,
+  printed?: string
 ): { content: Json } | { problem: string } {
   const fits = (c: Json) => JSON.stringify(c).length <= max;
   if (fits(content)) return { content };
   const named = contentForModules(content, modulesNamed(modules, text));
+  if (printed) {
+    // The end of a line is stored wording; its start can be a label the print adds.
+    const ends = [
+      ...new Set(
+        printed
+          .split(/\n|\|/)
+          .map(plain)
+          .filter((l) => l.length >= 25)
+          .flatMap((l) => [l.slice(-40), l.slice(-25)])
+      ),
+    ];
+    const prints = (item: Json) => {
+      const words = plain(JSON.stringify(item ?? null).replace(/\\[nrt]/g, ' '));
+      return ends.some((end) => words.includes(end));
+    };
+    const withItems = Object.fromEntries(
+      Object.entries(content).map(([key, list]) => [
+        key,
+        Array.isArray(list)
+          ? list.filter((item) => (named[key] as Json[]).includes(item) || prints(item))
+          : list,
+      ])
+    );
+    if (fits(withItems)) return { content: withItems };
+    // Items tied to no module (the terms of a glossary, often) all count as belonging to the
+    // modules named. When they are what makes the step too large, only those the parts print
+    // are kept: "upload a file that covers a few modules" is no help for a list that has none.
+    const untied = contentForModules(content, []);
+    const tiedOrPrinted = Object.fromEntries(
+      Object.entries(withItems).map(([key, list]) => [
+        key,
+        Array.isArray(list)
+          ? list.filter((item) => !(untied[key] as Json[]).includes(item) || prints(item))
+          : list,
+      ])
+    );
+    if (fits(tiedOrPrinted)) return { content: tiedOrPrinted };
+  }
   if (fits(named)) return { content: named };
   return {
     problem:
@@ -139,6 +199,10 @@ async function printOf(workflow: Json, step: number): Promise<string> {
  * file is not an edited copy of that print (a PDF, whose lines break elsewhere, or a document
  * of the author's own). A line the print adds itself, such as "Proposed for institutional
  * approval", used to be reported as the author's edit.
+ *
+ * Whether the file is a copy of the print is judged by its words alone. The lines themselves
+ * are compared as written, spacing apart: compared by their words, a reference corrected only
+ * in its punctuation or capitals came back as "The file is the same as the stored step".
  */
 export function linesThatDiffer(
   print: string,
@@ -146,14 +210,70 @@ export function linesThatDiffer(
 ): { gone: string[]; fresh: string[]; partial: boolean } | null {
   const lines = (s: string) =>
     s.split('\n').filter((l) => plain(l) && !/^generated /.test(plain(l)));
+  const written = (l: string) => l.replace(/\s+/g, ' ').trim();
   const printed = lines(print);
   const file = lines(text);
-  const inPrint = new Set(printed.map(plain));
-  const inFile = new Set(file.map(plain));
-  const fresh = file.filter((l) => !inPrint.has(plain(l)));
-  if (!file.length || fresh.length > file.length / 2) return null;
-  const gone = printed.filter((l) => !inFile.has(plain(l)));
+  const words = new Set(printed.map(plain));
+  if (!file.length || file.filter((l) => !words.has(plain(l))).length > file.length / 2)
+    return null;
+  const inPrint = new Set(printed.map(written));
+  const inFile = new Set(file.map(written));
+  const fresh = file.filter((l) => !inPrint.has(written(l)));
+  const gone = printed.filter((l) => !inFile.has(written(l)));
   return { gone, fresh, partial: gone.length > printed.length / 2 };
+}
+
+/**
+ * The parts of a file that differ from the system's print, and the same places in the print:
+ * each differing line with the lines around it and the headings it stands under, "[…]" where
+ * lines are left out. Null when the file is not an edited copy of the print. It is what a
+ * comparison is shown of a file too long to show whole: nothing in it is cut, and every line
+ * left out is one the file and the print word alike.
+ */
+export function partsThatDiffer(
+  print: string,
+  text: string,
+  around = 3
+): { file: string; print: string; differing: number } | null {
+  const differ = linesThatDiffer(print, text);
+  if (!differ) return null;
+  const written = (l: string) => l.replace(/\s+/g, ' ').trim();
+  const part = (source: string, changed: string[]) => {
+    const flagged = new Set(changed.map(written));
+    const lines = source.split('\n');
+    const keep = lines.map(() => false);
+    lines.forEach((line, i) => {
+      if (!flagged.has(written(line))) return;
+      const from = Math.max(0, i - around);
+      const to = Math.min(lines.length - 1, i + around);
+      for (let k = from; k <= to; k += 1) keep[k] = true;
+      // The headings it stands under say which module and which item the line belongs to.
+      let level = Infinity;
+      for (let k = i - 1; k >= 0 && level > 1; k -= 1) {
+        const heading = /^(#+) /.exec(lines[k]);
+        if (heading && heading[1].length < level) {
+          level = heading[1].length;
+          keep[k] = true;
+        }
+      }
+    });
+    const out: string[] = [];
+    let gap = false;
+    lines.forEach((line, i) => {
+      if (!keep[i]) gap = true;
+      else {
+        if (gap && out.length) out.push('[…]');
+        out.push(line);
+        gap = false;
+      }
+    });
+    return out.join('\n');
+  };
+  return {
+    file: part(text, differ.fresh),
+    print: differ.partial ? '' : part(print, differ.gone),
+    differing: differ.fresh.length + (differ.partial ? 0 : differ.gone.length),
+  };
 }
 
 export function editedFilePrompts(
@@ -161,7 +281,9 @@ export function editedFilePrompts(
   filename: string,
   text: string,
   content: Json,
-  print = ''
+  print = '',
+  // Given for a file too long, or a step too large, to show whole (see partsThatDiffer).
+  parts?: { file: string; print: string; narrowed?: boolean }
 ) {
   const lines = linesThatDiffer(print, text);
   const listed = (list: string[]) => list.join('\n') || '(none)';
@@ -193,13 +315,23 @@ ${editGuide([step])}
 
 Reply with JSON only:
 { "message": "one or two plain sentences for the author", "updates": [ … ] }`;
-  const user = `STEP ${step} AS STORED (complete):
+  const stored = parts?.narrowed
+    ? `STEP ${step} AS STORED (only the modules and the items the differing parts fall in; the rest is not shown and has not changed)`
+    : `STEP ${step} AS STORED (complete)`;
+  const file = parts
+    ? `THE EDITED FILE "${filename}" is too long to show whole. THE PARTS OF IT THAT DIFFER from the system's print, each with the lines around it and the headings it stands under. "[…]" stands for lines left out, every one of which is worded exactly as stored:
+${parts.file || '(none)'}
+
+THE SAME PLACES IN THE SYSTEM'S PRINT of the stored step:
+${parts.print || '(none)'}`
+    : `THE EDITED FILE "${filename}" (complete):
+${text}`;
+  const user = `${stored}:
 ${JSON.stringify(content)}
 
 ${evidence}
 
-THE EDITED FILE "${filename}" (complete):
-${text}`;
+${file}`;
   return { system, user };
 }
 
@@ -245,14 +377,37 @@ export async function compareEditedFile(
   text: string
 ) {
   const content = await storedContent(workflow, step);
-  const compared = contentToCompare(content, workflow.step4?.modules || [], text);
-  if ('problem' in compared) throw new Error(compared.problem);
   const print = await printOf(workflow, step);
   const lines = linesThatDiffer(print, text);
   if (lines && !lines.fresh.length && !lines.gone.length) {
     return { message: 'The file is the same as the stored step.', updates: [] };
   }
-  const { system, user } = editedFilePrompts(step, filename, text, compared.content, print);
+  // A file too long to show whole, or a step too large to send whole, is compared by the parts
+  // of the file that differ from the system's print, when the file is an edited copy of it.
+  const modules = workflow.step4?.modules || [];
+  const tooLong = text.length > EDITED_FILE_MAX_CHARS;
+  const tooLarge = JSON.stringify(content ?? null).length > COMPARE_CONTENT_CHARS;
+  const differing = tooLong || tooLarge ? partsThatDiffer(print, text) : null;
+  if (tooLong) {
+    if (!differing) throw new Error(tooLongProblem(text));
+    if (differing.file.length + differing.print.length > EDITED_FILE_MAX_CHARS) {
+      throw new Error(tooLongProblem(text, differing.differing));
+    }
+  }
+  // A step too large is narrowed to the modules the differing parts fall in; without them (a
+  // PDF, or a document of the author's own), to the modules the file names.
+  const within = differing ? `${differing.file}\n${differing.print}` : text;
+  const compared = contentToCompare(
+    content,
+    modules,
+    within,
+    COMPARE_CONTENT_CHARS,
+    differing ? within : undefined
+  );
+  if ('problem' in compared) throw new Error(compared.problem);
+  const parts =
+    differing && (tooLong || tooLarge) ? { ...differing, narrowed: tooLarge } : undefined;
+  const { system, user } = editedFilePrompts(step, filename, text, compared.content, print, parts);
   const reply = await withUsageContext({ workflowId: String(workflow._id), step }, () =>
     openaiService.generateContent(user, system, {
       maxTokens: 128000,

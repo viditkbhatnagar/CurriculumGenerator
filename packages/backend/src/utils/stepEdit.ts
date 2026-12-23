@@ -654,8 +654,16 @@ function storedNames(item: Json, key: string, shape: Shape): string[] {
 
 // ---------------------------------------------------------------- values
 
-/** The answer key kept true to the options, or refused when the answer is not one of them. */
-function settleAnswer(item: Json, given: Json): Json {
+/**
+ * The answer key kept true to the options, or refused when the answer is not one of them.
+ *
+ * Older programmes keep a quiz answer as the place of the correct option, counted from 0, with
+ * no correctOptionIndex beside it: 1,630 questions in 15 programmes on 23 December 2026. A new
+ * answer given the same way was refused as "not one of the question's options". There the
+ * answer is taken by its place and stays a number, which is what those programmes' screens and
+ * Word files read.
+ */
+function settleAnswer(item: Json, given: Json, stored?: Json): Json {
   const options = item.options;
   if (!Array.isArray(options) || !options.length || !options.every((o) => typeof o === 'string'))
     return item;
@@ -663,6 +671,7 @@ function settleAnswer(item: Json, given: Json): Json {
     return item;
   const bare = (s: string) => low(s.replace(/^\s*[A-H][).:]\s*/, ''));
   const labelled = options.every((o: string) => /^\s*[A-H][).:]\s/.test(o));
+  const byPlace = typeof stored?.correctAnswer === 'number' && !has(item, 'correctOptionIndex');
   let at = Number(item.correctOptionIndex);
   if (has(given, 'correctAnswer')) {
     const answer = String(item.correctAnswer);
@@ -670,8 +679,10 @@ function settleAnswer(item: Json, given: Json): Json {
     at = letter
       ? letter[1].charCodeAt(0) - 65
       : options.findIndex((o: string) => bare(o) === bare(answer));
+    if (byPlace && Number.isInteger(given.correctAnswer)) at = given.correctAnswer;
     if (at < 0 || at >= options.length)
       refuse(`the correct answer "${short(answer)}" is not one of the question's options`);
+    if (byPlace) return { ...item, correctAnswer: at };
   }
   if (!Number.isInteger(at) || at < 0 || at >= options.length) return item;
   const text = options[at];
@@ -688,8 +699,16 @@ function merged(stored: Json, incoming: Json, field: Field, label: string, kept:
   if (incoming === null && field === 'number') return null;
   if (field === 'text') {
     // The assistant is shown long texts cut (contentWithin); one written back cut would be lost.
-    if (typeof incoming === 'string' && CUT_MARK.test(incoming))
+    if (CUT_MARK.test(typeof incoming === 'string' ? incoming : JSON.stringify(incoming ?? '')))
       return refuse(`the new ${label} is only the part of the text the assistant was shown`);
+    // Some texts are kept as a list on older programmes: a reading's focus areas in 15 of
+    // them, a teaching note's answer guidance in 8. The assistant is shown the list and sent
+    // one back, which was refused as "takes text". What is stored as a list stays a list.
+    if (Array.isArray(stored)) {
+      if (Array.isArray(incoming)) return incoming;
+      if (typeof incoming === 'string' && stored.every((x) => typeof x === 'string'))
+        return [incoming];
+    }
     if (typeof incoming === 'string') return incoming;
     if (typeof incoming === 'number') return String(incoming);
     if (isObject(stored) && isObject(incoming)) return { ...stored, ...incoming };
@@ -706,10 +725,15 @@ function merged(stored: Json, incoming: Json, field: Field, label: string, kept:
   }
   if (field === 'texts') {
     if (!Array.isArray(incoming)) return refuse(`${label} takes a list of texts`);
+    // A few older programmes hold objects in such a list (a teaching note's learning
+    // objectives); theirs is taken in the shape it has.
+    const objects = Array.isArray(stored) && stored.some(isObject);
     return incoming.map((x) =>
       typeof x === 'string' || typeof x === 'number'
         ? String(x)
-        : refuse(`${label} takes a list of texts`)
+        : objects && isObject(x)
+          ? x
+          : refuse(`${label} takes a list of texts`)
     );
   }
   return isShape(field)
@@ -744,7 +768,7 @@ function mergedObject(stored: Json, incoming: Json, shape: Shape, label: string,
     for (const name of storedNames(stored, key, shape))
       result[name] = merged(stored?.[name], value, shape[name], `${label}.${key}`, kept);
   }
-  return settleAnswer(result, given);
+  return settleAnswer(result, given, stored);
 }
 
 /** Do these two describe the same item? By identifier when both have one, otherwise by name. */

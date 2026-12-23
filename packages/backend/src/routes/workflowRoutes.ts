@@ -61,6 +61,14 @@ import { courseSpecificationExportService } from '../services/courseSpecificatio
 import { curriculumImportService } from '../services/curriculumImportService';
 import { step10ImportService } from '../services/step10ImportService';
 import {
+  applyParsedLessonFields,
+  lessonUploadContext,
+  partsLeftOut,
+  printedModule,
+  unreadLines,
+} from '../services/step10Upload';
+import { kscIds, mergeUploadedStep4, printedStep4 } from '../services/step4Upload';
+import {
   completedModuleIds as step10CompletedModuleIds,
   summariseFromStubs,
   lessonsHeld,
@@ -405,123 +413,6 @@ function makeBlankLesson(lessonNumber: number, lessonTitle: string, duration: nu
     formativeChecks: [],
     userAdded: true,
   };
-}
-
-/**
- * Apply the editable fields parsed from an uploaded Step 10 lesson onto the
- * live lesson. Updates only fields actually present in the file; the activity
- * sequence is rebuilt from the file but preserves each activity's non-rendered
- * sub-fields (teaching method, resources, instructor/student actions) by
- * matching on title then sequence order, so editing/reordering the visible
- * columns doesn't wipe or mis-attach them.
- */
-function applyParsedLessonFields(live: any, pl: any, modCode?: string): void {
-  if (pl.lessonTitle) live.lessonTitle = pl.lessonTitle;
-  if (pl.duration !== null && pl.duration > 0) live.duration = pl.duration;
-  if (Array.isArray(pl.objectives) && pl.objectives.length > 0) live.objectives = pl.objectives;
-  if (pl.bloomLevel) live.bloomLevel = pl.bloomLevel;
-  if (pl.linkedMLOs?.length) live.linkedMLOs = pl.linkedMLOs;
-  if (pl.linkedPLOs?.length) live.linkedPLOs = pl.linkedPLOs;
-  if (pl.linkedKSCs?.length) live.linkedKSCs = pl.linkedKSCs;
-  if (pl.topicCoverage) live.topicCoverage = { ...(live.topicCoverage || {}), ...pl.topicCoverage };
-  if (pl.independentActivity) {
-    live.independentActivity = { ...(live.independentActivity || {}), ...pl.independentActivity };
-  }
-  if (pl.instructorNotes) {
-    live.instructorNotes = live.instructorNotes || {};
-    if (pl.instructorNotes.pedagogicalGuidance) {
-      live.instructorNotes.pedagogicalGuidance = pl.instructorNotes.pedagogicalGuidance;
-    }
-    if (pl.instructorNotes.pacingSuggestions) {
-      live.instructorNotes.pacingSuggestions = pl.instructorNotes.pacingSuggestions;
-    }
-    if (pl.instructorNotes.adaptationOptions?.length) {
-      live.instructorNotes.adaptationOptions = pl.instructorNotes.adaptationOptions;
-    }
-  }
-  // Required Materials. The export renders three line shapes — "PPT Deck: …",
-  // "Case Files: a, b" and "Reading: <citation> (N min)" — so parse each back to
-  // the right field. readingReferences are rebuilt from the file (the SME's
-  // edited list); pptDeckRef/caseFiles are only replaced when their line is
-  // present, otherwise the existing values are preserved.
-  if (Array.isArray(pl.materials) && pl.materials.length > 0) {
-    const existing = live.materials && typeof live.materials === 'object' ? live.materials : {};
-    const readingReferences: any[] = [];
-    let pptDeckRef: string = existing.pptDeckRef || '';
-    const newCaseFiles: string[] = [];
-    let sawCaseLine = false;
-    for (const raw of pl.materials) {
-      const line = String(raw).trim();
-      if (!line) continue;
-      if (/^PPT Deck:/i.test(line)) {
-        pptDeckRef = line.replace(/^PPT Deck:\s*/i, '').trim();
-      } else if (/^Case Files?:/i.test(line)) {
-        sawCaseLine = true;
-        line
-          .replace(/^Case Files?:\s*/i, '')
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .forEach((c) => newCaseFiles.push(c));
-      } else {
-        const minMatch = line.match(/\((\d+)\s*min\)\s*$/i);
-        const citation = line
-          .replace(/^Reading:\s*/i, '')
-          .replace(/\s*\(\d+\s*min\)\s*$/i, '')
-          .trim();
-        if (citation) {
-          readingReferences.push({
-            sourceId: '',
-            citation,
-            estimatedMinutes: minMatch ? Number(minMatch[1]) : 0,
-          });
-        }
-      }
-    }
-    live.materials = {
-      ...existing,
-      readingReferences,
-      pptDeckRef,
-      caseFiles: sawCaseLine
-        ? Array.from(new Set(newCaseFiles))
-        : Array.isArray(existing.caseFiles)
-          ? existing.caseFiles
-          : [],
-    };
-  }
-  if (Array.isArray(pl.activities) && pl.activities.length > 0) {
-    const existing: any[] = Array.isArray(live.activities) ? live.activities : [];
-    const norm = (s: string) => (s || '').trim().toLowerCase();
-    const consumed = new Set<any>();
-    // Match each parsed activity to a live one by title first (survives reorder),
-    // then by sequence order, so its non-rendered sub-fields follow the edited row.
-    const matchExisting = (pa: any): any => {
-      const t = norm(pa.title);
-      const byTitle = t ? existing.find((a) => !consumed.has(a) && norm(a.title) === t) : null;
-      if (byTitle) return byTitle;
-      const bySeq = existing.find((a) => !consumed.has(a) && a.sequenceOrder === pa.sequenceOrder);
-      return bySeq || null;
-    };
-    live.activities = pl.activities.map((pa: any, i: number) => {
-      const matched = matchExisting(pa);
-      if (matched) consumed.add(matched);
-      const ex = matched || {};
-      return {
-        ...ex,
-        activityId: ex.activityId || `${modCode || 'M'}-L${live.lessonNumber}-A${i + 1}`,
-        sequenceOrder: pa.sequenceOrder || i + 1,
-        title: pa.title,
-        type: pa.type || ex.type || 'mini_lecture',
-        duration: pa.duration || ex.duration || 0,
-        description: pa.description || ex.description || '',
-        involvesAI: pa.type === 'ai_activity' || ex.involvesAI === true,
-        teachingMethod: ex.teachingMethod || '',
-        resources: ex.resources || [],
-        instructorActions: ex.instructorActions || [],
-        studentActions: ex.studentActions || [],
-      };
-    });
-  }
 }
 
 // Programme-structure spreadsheet a faculty member uploads before Step 4.
@@ -2705,6 +2596,12 @@ Draft the next MLO (#${nextOutcomeNumber}) for this module. It must complement t
  * step4 to match. Modules match by moduleCode and MLOs by code; items
  * missing from the upload are deleted (strict mode). The previous step4
  * is snapshotted to version history first so SMEs can undo a bad import.
+ *
+ * Step 4 is first printed as the export prints it today and read back by the same reader
+ * (services/step4Upload), and only what the file words differently is saved: a module, an
+ * outcome, a topic or an activity the author did not edit is left exactly as it is stored,
+ * and an unedited file saves nothing. What the file changes and the upload does not take is
+ * listed in `warnings`.
  */
 router.post('/:id/step4/import', validateJWT, loadUser, (req: Request, res: Response) => {
   curriculumDocxUpload.single('file')(req, res, async (err: unknown) => {
@@ -2736,144 +2633,28 @@ router.post('/:id/step4/import', validateJWT, loadUser, (req: Request, res: Resp
         });
       }
 
+      const step4 = (workflow as any).step4;
+      // Step 4 as the export prints it today, read by the same reader as the file: printed
+      // module N is stored module N. Only what the file words differently is saved.
+      const source: any =
+        typeof (workflow as any).toObject === 'function' ? (workflow as any).toObject() : workflow;
+      const print = await printedStep4(source);
+      const {
+        modules: newModules,
+        summary,
+        nothingChanged,
+      } = mergeUploadedStep4(step4.modules, parsed, print, kscIds(source.step2));
+      if (nothingChanged) {
+        summary.warnings.push(
+          'Nothing was saved: the modules in the file read the same as the stored ones.'
+        );
+        loggingService.info('Curriculum re-import changed nothing', { workflowId: id, summary });
+        return res.json({ success: true, data: summary });
+      }
+
       // Snapshot the current Step 4 so the import can be undone from
       // the Version-history modal in the UI.
       await snapshotStep(id, 4);
-
-      const step4 = (workflow as any).step4;
-      const liveByCode = new Map<string, any>();
-      // Generated modules store their code under `code` (frontend shape); the
-      // typed model calls it `moduleCode`. Match on whichever is present, and
-      // keep a normalised-title map as a fallback for code-less headings.
-      const norm = (s: string) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const liveByTitle = new Map<string, any>();
-      step4.modules.forEach((m: any) => {
-        const code = m.code || m.moduleCode;
-        if (code) liveByCode.set(code, m);
-        if (m.title) liveByTitle.set(norm(m.title), m);
-      });
-
-      const summary = {
-        modulesAdded: 0,
-        modulesUpdated: 0,
-        modulesDeleted: 0,
-        mlosAdded: 0,
-        mlosUpdated: 0,
-        mlosDeleted: 0,
-        warnings: parsed.warnings,
-      };
-
-      const matchedLiveIds = new Set<string>();
-
-      // Rebuild step4.modules in upload order so SME reorderings stick.
-      const newModules: any[] = [];
-      parsed.modules.forEach((pmod, idx) => {
-        const existing =
-          (pmod.moduleCode && liveByCode.get(pmod.moduleCode)) || liveByTitle.get(norm(pmod.title));
-        const updated: any = existing
-          ? { ...existing }
-          : {
-              id: `mod-imported-${crypto.randomBytes(6).toString('hex')}`,
-              isCore: true,
-              prerequisites: [],
-              linkedPLOs: [],
-              credits: 0,
-            };
-
-        if (existing) {
-          matchedLiveIds.add(existing.id);
-          summary.modulesUpdated += 1;
-        } else {
-          summary.modulesAdded += 1;
-        }
-
-        // Canonical code lives on `code` (what the UI + downstream read); we
-        // mirror it to `moduleCode` so the typed model stays consistent too.
-        const code = pmod.moduleCode || updated.code || updated.moduleCode || '';
-        updated.code = code;
-        updated.moduleCode = code;
-        updated.title = pmod.title || updated.title;
-        updated.description = pmod.description || updated.description || '';
-        updated.sequence = idx + 1;
-        updated.sequenceOrder = idx + 1;
-        if (pmod.totalHours !== null) updated.totalHours = pmod.totalHours;
-        if (pmod.contactHours !== null) updated.contactHours = pmod.contactHours;
-        if (pmod.independentHours !== null) {
-          updated.selfStudyHours = pmod.independentHours; // frontend field
-          updated.independentHours = pmod.independentHours; // typed-model field
-        }
-
-        // MLO merge — match by code (real data uses id === code), preserve id.
-        const liveMlos = Array.isArray(updated.mlos) ? updated.mlos : [];
-        const liveMloByCode = new Map<string, any>();
-        liveMlos.forEach((m: any) => {
-          if (m.code) liveMloByCode.set(m.code, m);
-        });
-        const uploadedMloCodes = new Set(pmod.mlos.map((m) => m.code).filter(Boolean) as string[]);
-
-        const newMlos: any[] = [];
-        pmod.mlos.forEach((pmlo, mIdx) => {
-          const existingMlo = pmlo.code ? liveMloByCode.get(pmlo.code) : undefined;
-          const mloCode = pmlo.code || existingMlo?.code || `M${idx + 1}-LO${mIdx + 1}`;
-          const newMlo: any = existingMlo
-            ? { ...existingMlo }
-            : {
-                id: mloCode, // real MLOs use id === code; keep that convention
-                competencyLinks: [],
-              };
-          if (!existingMlo) summary.mlosAdded += 1;
-          else summary.mlosUpdated += 1;
-
-          newMlo.code = mloCode;
-          newMlo.outcomeNumber = mIdx + 1;
-          newMlo.statement = pmlo.statement;
-          newMlo.bloomLevel = pmlo.bloomLevel || newMlo.bloomLevel || 'apply';
-          newMlo.verb = pmlo.verb || newMlo.verb || '';
-          newMlo.linkedPLOs = pmlo.linkedPLOs;
-
-          newMlos.push(newMlo);
-        });
-        // Count deletions: live MLOs whose code didn't appear in the upload.
-        liveMlos.forEach((m: any) => {
-          if (m.code && !uploadedMloCodes.has(m.code)) summary.mlosDeleted += 1;
-        });
-        updated.mlos = newMlos;
-
-        // Topics replace wholesale — they have weak identity (sequence numbers
-        // shift) and SMEs typically edit the whole list. The export doesn't
-        // carry a topic's description/linkedMLOs, so preserve those from the
-        // matching existing topic (by title) instead of dropping them.
-        const liveTopics: any[] = Array.isArray(updated.topics) ? updated.topics : [];
-        const liveTopicByTitle = new Map<string, any>();
-        liveTopics.forEach((t: any) => {
-          // Stored topics are usually plain strings, which carry no id or description to keep.
-          const title = topicTitle(t);
-          if (title) liveTopicByTitle.set(norm(title), typeof t === 'string' ? {} : t);
-        });
-        updated.topics = pmod.topics.map((t, tIdx) => {
-          const prior = liveTopicByTitle.get(norm(t.title));
-          return {
-            id: prior?.id || `topic-${crypto.randomBytes(4).toString('hex')}`,
-            sequence: t.sequence || tIdx + 1,
-            title: t.title,
-            hours: t.hours,
-            description: prior?.description || '',
-            ...(prior?.linkedMLOs ? { linkedMLOs: prior.linkedMLOs } : {}),
-          };
-        });
-
-        // Activities — string arrays; replace wholesale, drop empties.
-        updated.contactActivities = pmod.contactActivities.filter((s) => s.trim());
-        updated.independentActivities = pmod.independentActivities.filter((s) => s.trim());
-
-        newModules.push(updated);
-      });
-
-      // Strict-mode deletions: live modules not matched by any uploaded module
-      // are removed. The snapshot above lets the SME recover from the modal.
-      step4.modules.forEach((m: any) => {
-        if (!matchedLiveIds.has(m.id)) summary.modulesDeleted += 1;
-      });
 
       // Year, level and position for the new list (services/moduleLevels); author values stay.
       step4.modules = withModuleLevels(newModules, workflow.step1);
@@ -8589,12 +8370,15 @@ router.post(
 
 /**
  * POST /api/v3/workflow/:id/step10/import
- * Accept an edited Step 10 (Lesson Plans) Word export and apply the editable
- * fields back: per module (matched by code, then title), each lesson matched
- * by lesson number — lesson title, duration and objectives are updated; extra
- * lessons in the file are appended. Other rich lesson content (activities,
- * materials, notes) is preserved, and nothing is deleted. step10 is
- * snapshotted first so the import can be rolled back.
+ * Upload an edited Step 10 Word export (full or per-module). Modules are matched by code and
+ * lessons by title then number. Each matched module is first printed as the export prints it
+ * today and read back by the same reader, and only what the file words differently is saved
+ * (services/step10Upload): title, duration, Bloom level, linked outcomes, objectives, topic
+ * coverage, activities, materials, instructor notes, the case study block, the independent
+ * study readings and the independent activity block. An unedited file therefore saves
+ * nothing. Extra lessons in the file are added, and nothing is deleted. What the file changes
+ * and the upload does not take is listed in `warnings`. step10 is snapshotted before the
+ * first save so the import can be rolled back.
  */
 router.post('/:id/step10/import', validateJWT, loadUser, (req: Request, res: Response) => {
   curriculumDocxUpload.single('file')(req, res, async (err: unknown) => {
@@ -8641,9 +8425,10 @@ router.post('/:id/step10/import', validateJWT, loadUser, (req: Request, res: Res
         });
       }
 
-      await snapshotStep(id, 10);
-
       const norm = (s: string) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      // Steps 2, 3, 4, 8 and 11 as plain data: the export prints a lesson from them too.
+      const source: any =
+        typeof (workflow as any).toObject === 'function' ? (workflow as any).toObject() : workflow;
       // The import edits lesson bodies, which live in their own collection — the workflow
       // document holds counts only. Matching against the stubs would find every module and
       // no lessons inside any of them, so the whole file would read as unmatched.
@@ -8670,8 +8455,11 @@ router.post('/:id/step10/import', validateJWT, loadUser, (req: Request, res: Res
         modulesUnmatchedInFile: 0,
         lessonsUpdated: 0,
         lessonsAdded: 0,
+        // Lessons the file words exactly as they are stored: nothing is written for them.
+        lessonsUnchanged: 0,
         warnings: parsed.warnings,
       };
+      const quoted = (line: string) => `"${line.length > 120 ? `${line.slice(0, 120)}…` : line}"`;
       if (dupeCodes.size > 0) {
         summary.warnings.push(
           `This workflow has more than one module sharing a code (${[...dupeCodes].join(', ')}); matches for those rely on the module title instead.`
@@ -8736,8 +8524,16 @@ router.post('/:id/step10/import', validateJWT, loadUser, (req: Request, res: Res
         }
 
         summary.modulesMatched += 1;
-        touched.add(liveMod);
         if (!Array.isArray(liveMod.lessons)) liveMod.lessons = [];
+        const modLabel = liveMod.moduleCode || liveMod.code || liveMod.moduleTitle || 'Module';
+        // The module as the export prints it today, read by the same reader as the file, so
+        // that only what the file words differently is saved.
+        const print = await printedModule(source, liveMod);
+        const cites = lessonUploadContext(source, liveMod);
+        const note = (text: string) => summary.warnings.push(`${modLabel}, ${text}`);
+        const storedLessons: any[] = [...liveMod.lessons];
+        const lessonsBefore = JSON.stringify(liveMod.lessons);
+        const leftOut: string[] = [];
         // Match lessons by title FIRST, then by number. Title is stable across
         // a Word edit that deletes/reorders lessons (which shifts numbers), so
         // matching by number alone could update the wrong lesson. Each live
@@ -8779,17 +8575,55 @@ router.post('/:id/step10/import', validateJWT, loadUser, (req: Request, res: Res
           }
           if (live) {
             consumed.add(live);
-            applyParsedLessonFields(live, pl, liveMod.moduleCode || liveMod.code);
-            summary.lessonsUpdated += 1;
+            const candidate = print?.lessons[storedLessons.indexOf(live)];
+            const printed =
+              candidate && candidate.lessonNumber === Number(live.lessonNumber)
+                ? candidate
+                : undefined;
+            const was = JSON.stringify(live);
+            applyParsedLessonFields(live, pl, { ...cites, printed, note });
+            const parts = partsLeftOut(pl, printed);
+            if (parts.length) leftOut.push(`Lesson ${pl.lessonNumber}: ${parts.join(', ')}`);
+            if (JSON.stringify(live) !== was) summary.lessonsUpdated += 1;
+            else summary.lessonsUnchanged += 1;
           } else {
             const newLesson: any = makeBlankLesson(
               pl.lessonNumber || liveMod.lessons.length + 1,
               pl.lessonTitle || 'New lesson',
               pl.duration && pl.duration > 0 ? pl.duration : 90
             );
-            applyParsedLessonFields(newLesson, pl, liveMod.moduleCode || liveMod.code);
+            applyParsedLessonFields(newLesson, pl, { ...cites, note });
             liveMod.lessons.push(newLesson);
             summary.lessonsAdded += 1;
+          }
+        }
+
+        // What the file changes and this upload does not take, said and not passed over.
+        if (leftOut.length > 0) {
+          summary.warnings.push(
+            `${modLabel}: the file leaves out parts that are stored. They were kept, as this upload does not delete: ${leftOut
+              .slice(0, 6)
+              .join(
+                '; '
+              )}${leftOut.length > 6 ? `; and ${leftOut.length - 6} more lesson(s)` : ''}.`
+          );
+        }
+        const absent = storedLessons.filter((l) => !consumed.has(l)).length;
+        if (absent > 0) {
+          summary.warnings.push(
+            `${modLabel}: ${absent} stored lesson${absent > 1 ? 's are' : ' is'} not in the file and ${absent > 1 ? 'were' : 'was'} kept, as this upload does not delete lessons.`
+          );
+        }
+        if (print) {
+          const asStored = new Set(print.unread);
+          const extra = [...new Set(unreadLines(pmod).filter((line) => !asStored.has(line)))];
+          if (extra.length > 0) {
+            summary.warnings.push(
+              `${modLabel}: ${extra.length} line${extra.length > 1 ? 's' : ''} of the file differ${extra.length > 1 ? '' : 's'} from what the system prints and ${extra.length > 1 ? 'are' : 'is'} not taken by this upload, being printed from other steps or worked out by the system: ${extra
+                .slice(0, 5)
+                .map(quoted)
+                .join('; ')}${extra.length > 5 ? `; and ${extra.length - 5} more` : ''}.`
+            );
           }
         }
 
@@ -8797,7 +8631,7 @@ router.post('/:id/step10/import', validateJWT, loadUser, (req: Request, res: Res
         if (positional.length > 0) {
           const eg = positional[0];
           summary.warnings.push(
-            `Module ${liveMod.moduleCode || liveMod.code}: ${positional.length} lesson${
+            `Module ${modLabel}: ${positional.length} lesson${
               positional.length > 1 ? 's were' : ' was'
             } updated by position because the title${
               positional.length > 1 ? 's differ' : ' differs'
@@ -8807,17 +8641,37 @@ router.post('/:id/step10/import', validateJWT, loadUser, (req: Request, res: Res
           );
         }
 
+        // A module the file words exactly as it is stored is left exactly as it is.
+        if (JSON.stringify(liveMod.lessons) === lessonsBefore) continue;
+        touched.add(liveMod);
+
         // Renumber + recompute the module's totals.
         liveMod.lessons.sort((a: any, b: any) => (a.lessonNumber || 0) - (b.lessonNumber || 0));
         liveMod.lessons.forEach((l: any, i: number) => {
           l.lessonNumber = i + 1;
         });
         liveMod.totalLessons = liveMod.lessons.length;
-        liveMod.totalContactHours = liveMod.lessons.reduce(
-          (s: number, l: any) => s + (l.duration || 0) / 60,
-          0
-        );
+        // To the minute: summed as fractions of an hour, 17 lessons printed as
+        // "Total Contact Hours: 49.99999999999999".
+        liveMod.totalContactHours =
+          Math.round(
+            (liveMod.lessons.reduce((s: number, l: any) => s + (Number(l.duration) || 0), 0) / 60) *
+              100
+          ) / 100;
       }
+
+      if (touched.size === 0) {
+        if (summary.modulesMatched > 0) {
+          summary.warnings.push(
+            'Nothing was saved: the lessons in the file read the same as the stored ones.'
+          );
+        }
+        loggingService.info('Step 10 re-import changed nothing', { workflowId: id, summary });
+        return res.json({ success: true, data: summary });
+      }
+
+      // Kept in Version history, so the import can be undone.
+      await snapshotStep(id, 10);
 
       // Store every module the import touched, then recompute the summary from the stubs.
       for (const plan of touched) {
