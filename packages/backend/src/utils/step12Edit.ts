@@ -45,6 +45,29 @@ const same = (a: unknown, b: unknown) =>
   typeof b === 'string' &&
   a.trim().toLowerCase() === b.trim().toLowerCase();
 
+type Item = Record<string, unknown>;
+const isItem = (v: unknown): v is Item => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * A rewritten list with the parts of its items the writer left out filled in from the stored
+ * ones: a new wording for one criterion used to cost it its marks. The new list is the whole
+ * list, so an item left out of it is gone. A criterion's marks follow its weight.
+ */
+function overStored(field: string, stored: unknown, list: unknown[]): unknown[] {
+  const old = Array.isArray(stored) ? stored.filter(isItem) : [];
+  const next = list.map((item) => {
+    if (!isItem(item)) return item;
+    const name = item.criterionName ?? item.artefactType;
+    const was = old.find((o) => same(o.criterionName ?? o.artefactType, name));
+    return { ...was, ...item };
+  });
+  const total = old.reduce((sum, o) => sum + (Number(o.marks) || 0), 0);
+  if (field !== 'rubric' || !total) return next;
+  return next.map((item) =>
+    isItem(item) ? { ...item, marks: Math.round((Number(item.weight) || 0) * total) / 100 } : item
+  );
+}
+
 /** The packs with the edit applied, or why it cannot be. The input is not changed. */
 export function applyStep12Edit(
   packs: Pack[],
@@ -77,12 +100,15 @@ export function applyStep12Edit(
   const variants = { ...(pack.variants || {}) };
   for (const name of names) {
     const current = variants[name] || {};
+    const parent = key ? (current[section] as Record<string, unknown>) || {} : current;
+    const stored = parent[key || section];
+    const fresh = kind === 'list' ? overStored(field, stored, value as unknown[]) : value;
     variants[name] = key
-      ? {
-          ...current,
-          [section]: { ...((current[section] as Record<string, unknown>) || {}), [key]: value },
-        }
-      : { ...current, [section]: value };
+      ? { ...current, [section]: { ...parent, [key]: fresh } }
+      : { ...current, [section]: fresh };
+  }
+  if (JSON.stringify(variants) === JSON.stringify(pack.variants)) {
+    return { problem: `${field} already holds that, so nothing changed` };
   }
   const next = packs.slice();
   next[target] = { ...pack, variants };

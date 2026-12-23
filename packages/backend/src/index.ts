@@ -37,6 +37,7 @@ import { createSimulationsRouter } from './routes/simulations';
 import newWorkflowRoutes from './routes/newWorkflowRoutes';
 import workflowRoutes from './routes/workflowRoutes';
 import bookIngestionRoutes from './routes/bookIngestionRoutes';
+import applyEditRoutes from './routes/applyEditRoutes';
 import courseImportRoutes from './routes/courseImportRoutes';
 import creditRoutes from './routes/creditRoutes';
 import regulatoryRoutes from './routes/regulatoryRoutes';
@@ -259,6 +260,7 @@ app.use('/api/v2', newWorkflowRoutes);
 app.use('/api/v3/workflow', workflowRoutes);
 app.use('/api/v3/workflow', bookIngestionRoutes);
 app.use('/api/v3/workflow', courseImportRoutes);
+app.use('/api/v3/workflow', applyEditRoutes);
 app.use('/api/v3/workflow', creditRoutes);
 app.use('/api/v3/regulatory', regulatoryRoutes);
 

@@ -13,6 +13,8 @@ import { blocksFromMarkdown, blocksFromHtml } from '../services/courseDocumentBl
 import { parseCourseBlocks, parseTitleLine, splitLabelled } from '../services/courseDocumentParser';
 import { toStep1Prefill, toBlueprint, academicLevelFrom } from '../services/courseDocumentMapping';
 import {
+  joinAcrossCut,
+  leftOutFlags,
   mergeCourses,
   normaliseModelCourse,
   notCopied,
@@ -266,10 +268,74 @@ describe('model fallback', () => {
     expect(sent.reduce((n, p) => n + p.length, 0)).toBeGreaterThan(text.length * 0.99);
     expect(result.course.programme.purpose).toBe('Train bakers');
     expect(result.blueprint.map((m) => m.title)).toEqual(['Module 1: Bread', 'Pastry']);
-    // Topics the first part listed are kept; a later part only fills what was blank.
+    // Topics the first part listed are kept; what a later part adds is named, not lost.
     expect(result.blueprint[0].sourceTopics).toEqual(['dough']);
+    expect(result.course.flags.join(' ')).toMatch(/Module 1: Bread: ovens/);
     expect(result.blueprint[0].sourceOutcomes).toEqual(['Bake a loaf']);
     expect(result.course.flags.join(' ')).toMatch(/whole document was read/);
+  });
+
+  it('reads all of a pasted text, past the 400,000 characters it used to stop at', async () => {
+    const line = `${'This course teaches bread and pastry baking in prose only. '.repeat(20)}\n`;
+    const text = `${line.repeat(400)}The last sentence names the ovens.`;
+    expect(text.length).toBeGreaterThan(450000);
+    generate.mockImplementation(async (prompt: string) =>
+      JSON.stringify({ purpose: /names the ovens/.test(prompt) ? 'Read to the end' : '' })
+    );
+    const { course } = await importCourseDocument({ text });
+    expect(course.programme.purpose).toBe('Read to the end');
+    expect(course.flags.join(' ')).toMatch(/whole document was read/);
+  });
+
+  it('keeps a module only the model found, in its place, and says so', async () => {
+    const text = [
+      '# Baking',
+      '## Module 1: Bread',
+      'Topics: dough, proving',
+      'The third term is given to a unit on Sourdough Cultures, taught in the bakery.',
+      '## Module 2: Pastry',
+      'Topics: lamination',
+    ].join('\n\n');
+    generate.mockResolvedValue(
+      JSON.stringify({
+        modules: [{ title: 'Bread' }, { title: 'Sourdough Cultures', topics: ['starters'] }],
+      })
+    );
+    const { course, blueprint } = await importCourseDocument({ text });
+    expect(String(generate.mock.calls[0][0])).toMatch(/ALREADY FOUND[^]*Bread[^]*Pastry/);
+    expect(blueprint.map((m) => [m.code, m.title])).toEqual([
+      ['M01', 'Bread'],
+      ['M02', 'Sourdough Cultures'],
+      ['M03', 'Pastry'],
+    ]);
+    expect(course.flags.join(' ')).toMatch(/found by the model: Sourdough Cultures/);
+  });
+
+  it('joins a list the cut between two parts divided, and only that one', () => {
+    const [bread, pastry] = normaliseModelCourse({
+      modules: [
+        { title: 'Bread', topics: ['Dough', 'Proving'] },
+        { title: 'Pastry', topics: ['Butter'] },
+      ],
+    }).modules;
+    const later = () =>
+      normaliseModelCourse({
+        modules: [
+          { title: 'Pastry', topics: ['Lamination'] },
+          { title: 'Bread', topics: ['Oven safety quiz'] },
+        ],
+      }).modules;
+    joinAcrossCut(
+      [bread, pastry],
+      later(),
+      'Bread\nDough\nProving\nPastry\nButter\n',
+      'Lamination\nLessons\nBread\nOven safety quiz'
+    );
+    expect(pastry.topics).toEqual(['Butter', 'Lamination']);
+    expect(bread.topics).toEqual(['Dough', 'Proving']);
+    expect(leftOutFlags([bread, pastry], later())).toEqual([
+      expect.stringMatching(/Bread: Oven safety quiz\.$/),
+    ]);
   });
 
   it('says when the model summarised a field rather than copying it', () => {

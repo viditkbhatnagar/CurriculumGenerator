@@ -111,3 +111,32 @@ describe('step12Index', () => {
     });
   });
 });
+
+describe('a rewritten rubric', () => {
+  const rubric = [
+    { criterionName: 'Evidence', pass: 'p', fail: 'f', weight: 60, marks: 30 },
+    { criterionName: 'Writing', pass: 'p', fail: 'f', weight: 40, marks: 20 },
+  ];
+  const stored = [{ moduleCode: 'M1', variants: { hybrid: { rubric } } }];
+  const edit = (value: unknown) =>
+    applyStep12Edit(stored, {
+      match: { moduleCode: 'M1', variant: 'hybrid' },
+      field: 'rubric',
+      value,
+    }) as any;
+
+  it('keeps the wording it leaves out, and marks follow the weights', () => {
+    const { packs: next } = edit([
+      { criterionName: 'Evidence', pass: 'better', weight: 50 },
+      { criterionName: 'Writing', weight: 50 },
+    ]);
+    expect(next[0].variants.hybrid.rubric).toEqual([
+      { criterionName: 'Evidence', pass: 'better', fail: 'f', weight: 50, marks: 25 },
+      { criterionName: 'Writing', pass: 'p', fail: 'f', weight: 50, marks: 25 },
+    ]);
+  });
+
+  it('is refused when it changes nothing', () => {
+    expect(edit(rubric).problem).toMatch(/already/);
+  });
+});

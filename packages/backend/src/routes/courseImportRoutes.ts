@@ -17,12 +17,12 @@ import {
   importCourseDocument,
 } from '../services/courseDocumentImport';
 import { blocksToText } from '../services/courseDocumentBlocks';
+import { compareEditedDeck } from '../services/editedDeck';
 import {
-  editedFileMessage,
+  compareEditedFile,
   editedFileProblem,
   editedFileRefusal,
 } from '../services/editedStepFile';
-import { workflowService } from '../services/workflowService';
 import { applyProgrammeHours } from '../services/moduleBlueprintService';
 import { toBlueprint } from '../services/courseDocumentMapping';
 
@@ -167,9 +167,7 @@ router.post(
         const file = (req as Request & { file?: Express.Multer.File }).file;
         if (!file) return fail(res, 400, 'Upload the edited file.');
 
-        const workflow = await CurriculumWorkflow.findById(req.params.id)
-          .select(`step${step}.approvedAt step${step}.notRequired`)
-          .lean();
+        const workflow = await CurriculumWorkflow.findById(req.params.id).lean();
         if (!workflow) return fail(res, 404, 'Workflow not found');
         const stored = (
           workflow as unknown as Record<string, { notRequired?: unknown } | undefined>
@@ -178,26 +176,29 @@ router.post(
           return fail(res, 400, `Step ${step} has nothing stored to compare the file with.`);
         }
 
-        const text = blocksToText(await blocksFromFile(file.buffer, file.originalname));
-        const problem = editedFileProblem(text);
-        if (problem) return fail(res, 422, problem);
-
-        const result = await workflowService.canvasEdit({
-          workflowId: req.params.id,
-          stepNumber: step,
-          userMessage: editedFileMessage(step, file.originalname, text),
-        });
-        const updates = Array.isArray(result.proposedChanges?.updates)
-          ? result.proposedChanges.updates
-          : [];
+        let characters: number | undefined;
+        let result: { message: string; updates: unknown[] };
+        if (step === 11) {
+          if (!/\.pptx$/i.test(file.originalname)) {
+            return fail(res, 400, 'Upload the edited PowerPoint (.pptx) file of one lesson.');
+          }
+          result = await compareEditedDeck(workflow, file.buffer);
+        } else {
+          const text = blocksToText(await blocksFromFile(file.buffer, file.originalname));
+          const problem = editedFileProblem(text);
+          if (problem) return fail(res, 422, problem);
+          characters = text.length;
+          result = await compareEditedFile(workflow, step, file.originalname, text);
+        }
+        const { message, updates } = result;
         res.json({
           success: true,
           data: {
-            message: result.message,
-            proposedChanges: updates.length ? result.proposedChanges : undefined,
+            message,
+            proposedChanges: updates.length ? { updates } : undefined,
             // Counted here, not taken from the model's own account of what it changed.
             changes: updates.length,
-            characters: text.length,
+            characters,
           },
         });
       } catch (error) {
