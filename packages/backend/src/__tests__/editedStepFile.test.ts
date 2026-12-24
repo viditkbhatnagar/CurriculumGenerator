@@ -300,6 +300,172 @@ describe('a file too long to show whole', () => {
   });
 });
 
+describe('a line written more than once, or moved', () => {
+  // Atharva, 24 December 2026: one source printed under four modules and taken out of one, or
+  // a line only moved, left the same set of lines and came back as "The file is the same".
+  const SHARED = 'Smith, J. (2020). The science of baking. Oven Press.';
+  const modules = ['Bread', 'Cake', 'Pastry', 'Biscuits'].map((title, i) => ({
+    id: `mod${i + 1}`,
+    code: `M${i + 1}`,
+    title,
+  }));
+  const stored = (): any => ({
+    _id: '6b2b781d052158442900eded',
+    projectName: 'Baking',
+    step1: { programTitle: 'Baking' },
+    step4: { modules },
+    step5: {
+      sources: modules.flatMap((m, i) => [
+        { id: `own${i + 1}`, moduleId: m.id, citation: `Baker, A. (202${i}). On ${m.title}.` },
+        { id: `shared${i + 1}`, moduleId: m.id, citation: SHARED },
+      ]),
+    },
+  });
+  const printOf = async (workflow: unknown) =>
+    blocksToText(
+      await blocksFromFile(
+        await wordExportService.generateStepDocument(workflow as any, 5),
+        'p.docx'
+      )
+    );
+  /** The lines of a print, and the places of the copies of the shared source. */
+  const copies = (print: string) => {
+    const lines = print.split('\n');
+    const at = lines.flatMap((line, i) => (line.includes(SHARED) ? [i] : []));
+    return { lines, at };
+  };
+
+  it('one copy taken out is a difference, found where it stood', async () => {
+    const print = await printOf(stored());
+    const { lines, at } = copies(print);
+    expect(at).toHaveLength(4);
+    const file = lines.filter((_, i) => i !== at[2]).join('\n');
+    expect(linesThatDiffer(print, file)).toEqual({
+      gone: [`- ${SHARED}`],
+      fresh: [],
+      partial: false,
+    });
+    // Only the place it was taken from is shown, not the three copies still there.
+    const parts = partsThatDiffer(print, file, 1) as { file: string; print: string };
+    expect(parts.print).toContain('M3: Pastry — Sources');
+    expect(parts.print).not.toContain('M1: Bread — Sources');
+    expect(parts.print.split(SHARED)).toHaveLength(2);
+
+    ask.mockClear();
+    reply({
+      message: 'One source was removed from M3.',
+      updates: [{ path: 'sources', action: 'remove', match: { id: 'shared3' } }],
+    });
+    const result = await compareEditedFile(stored(), 5, 'sources.docx', file);
+    expect(result.message).not.toMatch(/same as the stored step/);
+    const [user] = ask.mock.calls[0];
+    expect(user).toMatch(
+      /Only in the file:\n\(none\)\nOnly in the system's print:\n- Smith, J\..*\[under .*M3: Pastry — Sources; after the line "- Baker, A\. \(2022\)\. On Pastry\."\]\n/
+    );
+    expect(result.updates).toHaveLength(1);
+  });
+
+  it('a copy added in another place is a difference', async () => {
+    const one = stored();
+    one.step5.sources = one.step5.sources.filter((s: any) => s.id !== 'shared4');
+    const print = await printOf(one);
+    const file = `${print}\n- ${SHARED}`;
+    expect(linesThatDiffer(print, file)).toEqual({
+      gone: [],
+      fresh: [`- ${SHARED}`],
+      partial: false,
+    });
+    ask.mockClear();
+    reply({ message: '', updates: [] });
+    await compareEditedFile(one, 5, 'sources.docx', file);
+    expect(ask.mock.calls[0][0]).toMatch(
+      /Only in the file:\n- Smith, J\..*\[under .*M4: Biscuits — Sources; after the line /
+    );
+  });
+
+  it('a line moved is a difference at both of its places', async () => {
+    const print = await printOf(stored());
+    const lines = print.split('\n');
+    const from = lines.findIndex((line) => line.includes('On Bread.'));
+    const moved = lines.filter((_, i) => i !== from).concat(lines[from]);
+    const file = moved.join('\n');
+    expect(linesThatDiffer(print, file)).toEqual({
+      gone: [lines[from]],
+      fresh: [lines[from]],
+      partial: false,
+    });
+    ask.mockClear();
+    reply({ message: 'One source was moved to M4.', updates: [] });
+    const result = await compareEditedFile(stored(), 5, 'sources.docx', file);
+    expect(result.message).toBe('One source was moved to M4.');
+    const [user] = ask.mock.calls[0];
+    expect(user).toMatch(/Only in the file:\n- Baker, A\. \(2020\)\. On Bread\..*\[under .*M4: /);
+    expect(user).toMatch(
+      /Only in the system's print:\n- Baker, A\. \(2020\)\. On Bread\..*\[under .*M1: /
+    );
+  });
+
+  it('a line written once and reworded is listed as before, with no note', async () => {
+    const print = await printOf(stored());
+    const file = print.replace('On Cake.', 'On Cake, second edition.');
+    ask.mockClear();
+    reply({ message: '', updates: [] });
+    await compareEditedFile(stored(), 5, 'sources.docx', file);
+    expect(ask.mock.calls[0][0]).toMatch(
+      /Only in the file:\n- Baker, A\. \(2021\)\. On Cake, second edition\.\nOnly in the system's print:\n- Baker, A\. \(2021\)\. On Cake\.\n/
+    );
+  });
+
+  it('the download itself is still the same as the stored step, repeated lines and all', async () => {
+    const print = await printOf(stored());
+    ask.mockClear();
+    expect((await compareEditedFile(stored(), 5, 'sources.docx', print)).message).toMatch(
+      /same as the stored step/
+    );
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('holds in a document too long to match line by line in one table', () => {
+    // 6,000 lines: 40 modules, each with 149 lines of its own and one line every module has.
+    const print = Array.from({ length: 40 }, (_, m) => [
+      `# Module ${m + 1}`,
+      ...Array.from({ length: 148 }, (_, i) => `Module ${m + 1} holds line ${i + 1}`),
+      'A line every module has',
+    ])
+      .flat()
+      .join('\n');
+    const lines = print.split('\n');
+    const shared = lines.flatMap((line, i) => (line === 'A line every module has' ? [i] : []));
+    const edited = lines
+      .map((line, i) => (i === 1 || i === lines.length - 2 ? `${line}, edited` : line))
+      .filter((_, i) => i !== shared[19] && i !== 3000);
+    edited.splice(4500, 0, lines[3000]);
+    const file = edited.join('\n');
+    expect(linesThatDiffer(print, file)).toEqual({
+      gone: [lines[1], lines[shared[19]], lines[3000], lines[lines.length - 2]],
+      fresh: [`${lines[1]}, edited`, lines[3000], `${lines[lines.length - 2]}, edited`],
+      partial: false,
+    });
+    const parts = partsThatDiffer(print, file, 0) as { file: string; print: string };
+    expect(parts.print.split('A line every module has')).toHaveLength(2);
+    expect(parts.print).toContain('# Module 20\n[…]\nA line every module has');
+  });
+
+  it('holds where no line is written only once', () => {
+    // 5,000 lines, the same five over and over: nothing to split the document at.
+    const five = ['Aim', 'Method', 'Result', 'Review', 'Close'];
+    const lines = Array.from({ length: 5000 }, (_, i) => five[i % 5]);
+    const print = ['Start', ...lines, 'Finish'].join('\n');
+    const file = ['Opening', ...lines.filter((_, i) => i !== 2502), 'Ending'].join('\n');
+    expect(linesThatDiffer(print, file)).toEqual({
+      gone: ['Start', 'Result', 'Finish'],
+      fresh: ['Opening', 'Ending'],
+      partial: false,
+    });
+    expect(linesThatDiffer(print, print)).toEqual({ gone: [], fresh: [], partial: false });
+  });
+});
+
 describe('the differences offered', () => {
   it('are only those that can be applied; the rest are named with the reason', async () => {
     reply({
