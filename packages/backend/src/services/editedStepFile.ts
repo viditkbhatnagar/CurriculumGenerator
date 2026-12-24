@@ -194,6 +194,168 @@ async function printOf(workflow: Json, step: number): Promise<string> {
   }
 }
 
+const written = (l: string) => l.replace(/\s+/g, ' ').trim();
+
+/** The lines that say something, each with its place among all the lines of its document. */
+const saying = (s: string) =>
+  s
+    .split('\n')
+    .map((line, at) => ({ line, at }))
+    .filter(({ line }) => plain(line) && !/^generated /.test(plain(line)));
+
+// The most cells of the table that finds the longest run of lines two stretches share.
+const SHARED_CELLS = 4000000;
+
+/**
+ * Which lines of `a` and of `b` the other does not have at the same place in the run of lines:
+ * the lines a reader comparing the two side by side would mark. Lines are matched in order, so
+ * one copy of a repeated line taken out is found where it was, and a line moved is found at
+ * both of its places. A stretch too long to match exactly is split at the lines each side has
+ * once; where it has none, lines are matched in the order they come, which can only mark more.
+ */
+function unmatched(a: string[], b: string[]): { a: number[]; b: number[] } {
+  const keptA = new Uint8Array(a.length);
+  const keptB = new Uint8Array(b.length);
+  const work: Array<[number, number, number, number]> = [[0, a.length, 0, b.length]];
+  while (work.length) {
+    let [a0, a1, b0, b1] = work.pop() as [number, number, number, number];
+    while (a0 < a1 && b0 < b1 && a[a0] === b[b0]) {
+      keptA[a0] = 1;
+      keptB[b0] = 1;
+      a0 += 1;
+      b0 += 1;
+    }
+    while (a0 < a1 && b0 < b1 && a[a1 - 1] === b[b1 - 1]) {
+      a1 -= 1;
+      b1 -= 1;
+      keptA[a1] = 1;
+      keptB[b1] = 1;
+    }
+    if (a0 === a1 || b0 === b1) continue;
+    const n = a1 - a0;
+    const m = b1 - b0;
+
+    if (n * m <= SHARED_CELLS) {
+      // The longest run of lines the two stretches share, from each place to the end.
+      const width = m + 1;
+      const run = new Uint16Array((n + 1) * width);
+      for (let i = n - 1; i >= 0; i -= 1) {
+        for (let j = m - 1; j >= 0; j -= 1) {
+          run[i * width + j] =
+            a[a0 + i] === b[b0 + j]
+              ? run[(i + 1) * width + j + 1] + 1
+              : Math.max(run[(i + 1) * width + j], run[i * width + j + 1]);
+        }
+      }
+      let i = 0;
+      let j = 0;
+      while (i < n && j < m) {
+        if (a[a0 + i] === b[b0 + j]) {
+          keptA[a0 + i] = 1;
+          keptB[b0 + j] = 1;
+          i += 1;
+          j += 1;
+        } else if (run[(i + 1) * width + j] >= run[i * width + j + 1]) i += 1;
+        else j += 1;
+      }
+      continue;
+    }
+
+    // Too long for the table: the lines each stretch has exactly once, kept in the order both
+    // have them, split it into shorter stretches.
+    const seen = new Map<string, { inA: number; inB: number; times: number }>();
+    for (let i = a0; i < a1; i += 1) {
+      const entry = seen.get(a[i]);
+      if (entry) entry.times += 1;
+      else seen.set(a[i], { inA: i, inB: -1, times: 1 });
+    }
+    for (let j = b0; j < b1; j += 1) {
+      const entry = seen.get(b[j]);
+      if (!entry) continue;
+      if (entry.inB < 0 && entry.times === 1) entry.inB = j;
+      else entry.times += 1;
+    }
+    const once: Array<[number, number]> = [];
+    for (let i = a0; i < a1; i += 1) {
+      const entry = seen.get(a[i]);
+      if (entry && entry.times === 1 && entry.inB >= 0) once.push([i, entry.inB]);
+    }
+    // The longest run of those lines that stands in the same order on both sides.
+    const tops: number[] = [];
+    const before: number[] = once.map(() => -1);
+    once.forEach(([, inB], k) => {
+      let low = 0;
+      let high = tops.length;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (once[tops[mid]][1] < inB) low = mid + 1;
+        else high = mid;
+      }
+      if (low > 0) before[k] = tops[low - 1];
+      tops[low] = k;
+    });
+    const ordered: Array<[number, number]> = [];
+    for (let k = tops.length ? tops[tops.length - 1] : -1; k >= 0; k = before[k]) {
+      ordered.unshift(once[k]);
+    }
+
+    if (ordered.length) {
+      let fromA = a0;
+      let fromB = b0;
+      for (const [i, j] of ordered) {
+        keptA[i] = 1;
+        keptB[j] = 1;
+        work.push([fromA, i, fromB, j]);
+        fromA = i + 1;
+        fromB = j + 1;
+      }
+      work.push([fromA, a1, fromB, b1]);
+      continue;
+    }
+
+    // No line to split at: each line of b takes the next line of a worded the same.
+    const places = new Map<string, { at: number[]; next: number }>();
+    for (let i = a0; i < a1; i += 1) {
+      const entry = places.get(a[i]);
+      if (entry) entry.at.push(i);
+      else places.set(a[i], { at: [i], next: 0 });
+    }
+    let from = a0;
+    for (let j = b0; j < b1; j += 1) {
+      const entry = places.get(b[j]);
+      if (!entry) continue;
+      while (entry.next < entry.at.length && entry.at[entry.next] < from) entry.next += 1;
+      if (entry.next === entry.at.length) continue;
+      keptA[entry.at[entry.next]] = 1;
+      keptB[j] = 1;
+      from = entry.at[entry.next] + 1;
+    }
+  }
+  const left = (kept: Uint8Array) => [...kept.keys()].filter((i) => !kept[i]);
+  return { a: left(keptA), b: left(keptB) };
+}
+
+type Placed = { line: string; at: number };
+
+/** linesThatDiffer, with the place of each line among all the lines of its document. */
+function linesApart(
+  print: string,
+  text: string
+): { gone: Placed[]; fresh: Placed[]; partial: boolean } | null {
+  const printed = saying(print);
+  const file = saying(text);
+  const words = new Set(printed.map(({ line }) => plain(line)));
+  if (!file.length || file.filter(({ line }) => !words.has(plain(line))).length > file.length / 2)
+    return null;
+  const apart = unmatched(
+    printed.map(({ line }) => written(line)),
+    file.map(({ line }) => written(line))
+  );
+  const gone = apart.a.map((i) => printed[i]);
+  const fresh = apart.b.map((i) => file[i]);
+  return { gone, fresh, partial: gone.length > printed.length / 2 };
+}
+
 /**
  * The lines that differ between the system's print of the step and the file, or null when the
  * file is not an edited copy of that print (a PDF, whose lines break elsewhere, or a document
@@ -203,24 +365,37 @@ async function printOf(workflow: Json, step: number): Promise<string> {
  * Whether the file is a copy of the print is judged by its words alone. The lines themselves
  * are compared as written, spacing apart: compared by their words, a reference corrected only
  * in its punctuation or capitals came back as "The file is the same as the stored step".
+ *
+ * They are compared in the order they stand, not as two sets of lines (Atharva, 24 December
+ * 2026): a source printed under four modules and taken out of one, or a line moved to another
+ * place, left the same set of lines, and also came back as "The file is the same".
  */
 export function linesThatDiffer(
   print: string,
   text: string
 ): { gone: string[]; fresh: string[]; partial: boolean } | null {
-  const lines = (s: string) =>
-    s.split('\n').filter((l) => plain(l) && !/^generated /.test(plain(l)));
-  const written = (l: string) => l.replace(/\s+/g, ' ').trim();
-  const printed = lines(print);
-  const file = lines(text);
-  const words = new Set(printed.map(plain));
-  if (!file.length || file.filter((l) => !words.has(plain(l))).length > file.length / 2)
-    return null;
-  const inPrint = new Set(printed.map(written));
-  const inFile = new Set(file.map(written));
-  const fresh = file.filter((l) => !inPrint.has(written(l)));
-  const gone = printed.filter((l) => !inFile.has(written(l)));
-  return { gone, fresh, partial: gone.length > printed.length / 2 };
+  const apart = linesApart(print, text);
+  return (
+    apart && {
+      gone: apart.gone.map(({ line }) => line),
+      fresh: apart.fresh.map(({ line }) => line),
+      partial: apart.partial,
+    }
+  );
+}
+
+/** The places of the headings a line stands under: which module and which item it belongs to. */
+function headingsAbove(lines: string[], at: number): number[] {
+  const places: number[] = [];
+  let level = Infinity;
+  for (let k = at - 1; k >= 0 && level > 1; k -= 1) {
+    const heading = /^(#+) /.exec(lines[k]);
+    if (heading && heading[1].length < level) {
+      level = heading[1].length;
+      places.unshift(k);
+    }
+  }
+  return places;
 }
 
 /**
@@ -235,28 +410,17 @@ export function partsThatDiffer(
   text: string,
   around = 3
 ): { file: string; print: string; differing: number } | null {
-  const differ = linesThatDiffer(print, text);
+  const differ = linesApart(print, text);
   if (!differ) return null;
-  const written = (l: string) => l.replace(/\s+/g, ' ').trim();
-  const part = (source: string, changed: string[]) => {
-    const flagged = new Set(changed.map(written));
+  const part = (source: string, changed: Placed[]) => {
     const lines = source.split('\n');
     const keep = lines.map(() => false);
-    lines.forEach((line, i) => {
-      if (!flagged.has(written(line))) return;
-      const from = Math.max(0, i - around);
-      const to = Math.min(lines.length - 1, i + around);
+    for (const { at } of changed) {
+      const from = Math.max(0, at - around);
+      const to = Math.min(lines.length - 1, at + around);
       for (let k = from; k <= to; k += 1) keep[k] = true;
-      // The headings it stands under say which module and which item the line belongs to.
-      let level = Infinity;
-      for (let k = i - 1; k >= 0 && level > 1; k -= 1) {
-        const heading = /^(#+) /.exec(lines[k]);
-        if (heading && heading[1].length < level) {
-          level = heading[1].length;
-          keep[k] = true;
-        }
-      }
-    });
+      for (const k of headingsAbove(lines, at)) keep[k] = true;
+    }
     const out: string[] = [];
     let gap = false;
     lines.forEach((line, i) => {
@@ -276,6 +440,35 @@ export function partsThatDiffer(
   };
 }
 
+/**
+ * The differing lines of one document, as the comparison is told them. A line the other
+ * document also has, or its own has more than once, is not placed by its words: it is listed
+ * with the headings it stands under and the line before it, so that the copy taken out of one
+ * module is not looked for in another.
+ */
+function listed(source: string, changed: Placed[], other: string): string {
+  if (!changed.length) return '(none)';
+  const lines = source.split('\n');
+  const times = new Map<string, number>();
+  for (const line of lines) times.set(written(line), (times.get(written(line)) || 0) + 1);
+  const elsewhere = new Set(other.split('\n').map(written));
+  const title = (line: string) => written(line.replace(/^#+ /, ''));
+  return changed
+    .map(({ line, at }) => {
+      const key = written(line);
+      if ((times.get(key) || 0) < 2 && !elsewhere.has(key)) return line;
+      const under = headingsAbove(lines, at).map((k) => title(lines[k]));
+      let prior = at - 1;
+      while (prior >= 0 && !plain(lines[prior])) prior -= 1;
+      const where = [
+        under.length ? `under ${under.join(' > ')}` : '',
+        prior >= 0 ? `after the line "${written(lines[prior]).slice(0, 120)}"` : 'the first line',
+      ];
+      return `${line}   [${where.filter(Boolean).join('; ')}]`;
+    })
+    .join('\n');
+}
+
 export function editedFilePrompts(
   step: number,
   filename: string,
@@ -285,16 +478,15 @@ export function editedFilePrompts(
   // Given for a file too long, or a step too large, to show whole (see partsThatDiffer).
   parts?: { file: string; print: string; narrowed?: boolean }
 ) {
-  const lines = linesThatDiffer(print, text);
-  const listed = (list: string[]) => list.join('\n') || '(none)';
+  const lines = linesApart(print, text);
   const evidence = lines
-    ? `THE LINES THAT DIFFER from the system's own print of this step. Every difference lies in these lines; all the others are as stored.
+    ? `THE LINES THAT DIFFER from the system's own print of this step, compared line by line in the order they stand. Every difference lies in these lines; all the others are as stored. Some lines are followed by a note in square brackets, [under …; after the line …]. The note is not part of the line: it says where that copy of the line stands, because the same line is also written elsewhere. A copy missing from the file was removed at that place only; a copy only in the file was added at that place, or moved there.
 Only in the file:
-${listed(lines.fresh)}
+${listed(text, lines.fresh, print)}
 Only in the system's print:
-${lines.partial ? '(not listed: the file holds only part of the step. Look for removals within the modules it covers.)' : listed(lines.gone)}`
+${lines.partial ? '(not listed: the file holds only part of the step. Look for removals within the modules it covers.)' : listed(print, lines.gone, text)}`
     : `STORED ITEMS WHOSE NAME IS NOT IN THE FILE. Each was removed (delete it), renamed (update it), or is one this kind of file does not print (leave it):
-${listed(notInFile(content, text).slice(0, 100))}`;
+${notInFile(content, text).slice(0, 100).join('\n') || '(none)'}`;
   const system = `You compare an edited copy of one step of a curriculum, Step ${step}, with the step as it is stored, and list every difference as a change that makes the stored step match the file. The author made the edits; you only find them. Never improve, correct or complete anything yourself.
 
 RULES
