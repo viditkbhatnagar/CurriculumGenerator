@@ -9,6 +9,7 @@ import { useFolders, type Folder } from '@/hooks/useFolders';
 import FolderSidebar from '@/components/workflow/FolderSidebar';
 import ShareFolderDialog from '@/components/workflow/ShareFolderDialog';
 import MoveToFolderModal from '@/components/workflow/MoveToFolderModal';
+import AddFinishedCourse from '@/components/workflow/AddFinishedCourse';
 import {
   DndContext,
   DragOverlay,
@@ -828,6 +829,13 @@ export default function WorkflowListPage() {
                   )}
                 </button>
               </div>
+
+              <AddFinishedCourse
+                onAdded={() => {
+                  setShowCreateModal(false);
+                  refetchWorkflows();
+                }}
+              />
             </motion.div>
           </motion.div>
         )}

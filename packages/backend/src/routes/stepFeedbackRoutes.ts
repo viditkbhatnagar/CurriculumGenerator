@@ -32,11 +32,22 @@ async function listEntries(query: any): Promise<any[]> {
     .limit(MAX_LISTED)
     .lean();
   const ids = Array.from(new Set(rows.map((r) => String(r.workflowId))));
-  const programmes: any[] = await CurriculumWorkflow.find({ _id: { $in: ids } })
-    .select('projectName')
+  const programmes: any[] = await CurriculumWorkflow.find({
+    _id: { $in: ids },
+    // Names deletedAt to get deleted programmes too: a private one stays private.
+    deletedAt: { $nin: [] },
+  })
+    .select('projectName privateToOwner deletedAt')
     .lean();
-  const names = new Map(programmes.map((p) => [String(p._id), p.projectName || 'Untitled']));
-  return rows.map((r) => ({
+  // Asked for by course id, a private course has already passed its owner check (privateCourse).
+  const hidden = new Set(
+    filter.workflowId ? [] : programmes.filter((p) => p.privateToOwner).map((p) => String(p._id))
+  );
+  const names = new Map(
+    programmes.filter((p) => !p.deletedAt).map((p) => [String(p._id), p.projectName || 'Untitled'])
+  );
+  const shown = rows.filter((r) => !hidden.has(String(r.workflowId)));
+  return shown.map((r) => ({
     id: String(r._id),
     workflowId: String(r.workflowId),
     programme: names.get(String(r.workflowId)) || 'Deleted programme',

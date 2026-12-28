@@ -116,6 +116,7 @@ import { isStepDone, recordStepApproved } from '../services/stepGating';
 import { stepRunStatus } from '../services/stepRunStatus';
 import { retryNotice } from '../services/stepRetry';
 import { requirePreviousApproval } from '../middleware/approvalGate';
+import { coursesListedFor, HIDE_PRIVATE } from '../middleware/privateCourse';
 import { requireCreditSystem } from './creditRoutes';
 import { complianceOf, standardOf, creditConfirmedAt } from '../services/credit/programme';
 import { matchPattern, rebalanceModule, EDITABLE_FIELDS } from '../services/credit/modules';
@@ -639,8 +640,8 @@ router.get('/', validateJWT, loadUser, async (req: Request, res: Response) => {
     const { status, step } = req.query;
 
     // Faculty (and any non-admin role) only see their own programs.
-    // Administrators see everything — useful for support and overview.
-    const query: any = role === 'administrator' ? {} : { createdBy: userId };
+    // Administrators see everything except other people's private courses.
+    const query: any = coursesListedFor({ id: userId, role });
     if (status) query.status = status;
     if (step) query.currentStep = parseInt(step as string);
 
@@ -841,7 +842,7 @@ router.get('/deleted', validateJWT, loadUser, async (req: Request, res: Response
     if ((req as any).user?.role !== 'administrator') {
       return res.status(403).json({ success: false, error: 'Administrators only' });
     }
-    const deleted = await CurriculumWorkflow.find({ deletedAt: { $ne: null } })
+    const deleted = await CurriculumWorkflow.find({ ...HIDE_PRIVATE, deletedAt: { $ne: null } })
       .select('projectName deletedAt deletedBy createdBy')
       .sort({ deletedAt: -1 })
       .lean();
@@ -9037,7 +9038,7 @@ router.get('/analytics/dashboard', async (req: Request, res: Response) => {
     }
 
     // Recent workflows
-    const recentWorkflows = await CurriculumWorkflow.find()
+    const recentWorkflows = await CurriculumWorkflow.find(HIDE_PRIVATE)
       .sort({ createdAt: -1 })
       .limit(10)
       .select('projectName status currentStep createdAt updatedAt');

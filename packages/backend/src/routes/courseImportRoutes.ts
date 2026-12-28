@@ -9,7 +9,8 @@
  */
 import express, { Request, Response } from 'express';
 import multer from 'multer';
-import { validateJWT, loadUser } from '../middleware/auth';
+import { validateJWT, loadUser, requireRole, requireSignedIn } from '../middleware/auth';
+import { UserRole } from '../types/auth';
 import { loggingService } from '../services/loggingService';
 import { CurriculumWorkflow } from '../models/CurriculumWorkflow';
 import {
@@ -28,6 +29,7 @@ import { applyProgrammeHours } from '../services/moduleBlueprintService';
 import { toBlueprint } from '../services/courseDocumentMapping';
 import { cleanContent, hasContent, type CourseContent } from '../services/courseContent';
 import { ImportedCourse } from '../models/ImportedCourse';
+import { FinishedCourseError, importFinishedCourse } from '../services/finishedCourseImport';
 
 const router = express.Router();
 
@@ -38,6 +40,45 @@ const upload = multer({
 
 const fail = (res: Response, status: number, error: string) =>
   res.status(status).json({ success: false, error });
+
+/** Larger than a document: a finished course carries every lesson and slide (about 1MB a module). */
+const uploadCourse = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 40 * 1024 * 1024, files: 1 },
+}).single('file');
+
+/**
+ * POST /import-finished — a course finished on another copy of the generator (field "file", as
+ * GET /:id returns it) into the account of `ownerEmail`, as a private course. Sent again by the
+ * same person, it replaces the copy here.
+ */
+router.post(
+  '/import-finished',
+  validateJWT,
+  loadUser,
+  requireSignedIn,
+  requireRole(UserRole.ADMINISTRATOR, UserRole.FACULTY),
+  (req: Request, res: Response) => {
+    uploadCourse(req, res, async (err: unknown) => {
+      const file = (req as Request & { file?: Express.Multer.File }).file;
+      if (err || !file) return fail(res, 400, 'Choose a course file of up to 40 MB.');
+      try {
+        const importedBy = String(req.user?.id);
+        const result = await importFinishedCourse(
+          file.buffer.toString('utf8'),
+          req.body?.ownerEmail,
+          importedBy
+        );
+        loggingService.info('Finished course added', { ...result, importedBy });
+        res.status(result.replaced ? 200 : 201).json({ success: true, data: result });
+      } catch (error) {
+        if (error instanceof FinishedCourseError) return fail(res, error.status, error.message);
+        loggingService.error('Error adding a finished course', { error });
+        fail(res, 500, 'Could not add that course. Nobody but its owner can see what was saved.');
+      }
+    });
+  }
+);
 
 /** POST /:id/import-course/parse — a file (field "file") or JSON { text }. Saves nothing. */
 router.post('/:id/import-course/parse', validateJWT, loadUser, (req: Request, res: Response) => {

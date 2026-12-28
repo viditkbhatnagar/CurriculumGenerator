@@ -54,6 +54,7 @@ import aiStatusRoutes from './routes/aiStatusRoutes';
 import standaloneRoutes from './routes/standaloneRoutes';
 import { EXPORT_PATHS, exportRequestSlot } from './middleware/exportLimit';
 import { requireLoginWhenEnabled } from './middleware/auth';
+import { privateCourseGuard } from './middleware/privateCourse';
 
 dotenv.config();
 
@@ -204,6 +205,9 @@ app.use((req, res, next) => {
 
 // Sign-in for every /api route once REQUIRE_AUTH is on (middleware/auth); a no-op until then.
 app.use('/api', requireLoginWhenEnabled);
+
+// A private course answers to its owner's login only (middleware/privateCourse).
+app.use('/api', privateCourseGuard);
 
 // At most two downloads are prepared at once (middleware/exportLimit): each can need 500MB+.
 app.use(EXPORT_PATHS, exportRequestSlot);
