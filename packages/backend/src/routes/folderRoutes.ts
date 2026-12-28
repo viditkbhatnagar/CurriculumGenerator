@@ -11,7 +11,7 @@
  */
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { validateJWT, loadUser } from '../middleware/auth';
+import { validateJWT, loadUser, requireSignedIn } from '../middleware/auth';
 import { loggingService } from '../services/loggingService';
 import Folder from '../models/Folder';
 import { CurriculumWorkflow } from '../models/CurriculumWorkflow';
@@ -43,7 +43,7 @@ function serializeFolder(f: any, userId: string) {
  * Lightweight users list for the "share folder" picker. Registered
  * before the /:id routes so "users" is never read as a folder id.
  */
-router.get('/users', validateJWT, loadUser, async (_req: Request, res: Response) => {
+router.get('/users', validateJWT, loadUser, requireSignedIn, async (_req, res) => {
   try {
     const users = await User.find({}).select('email role profile').sort({ email: 1 }).limit(500);
     res.json({

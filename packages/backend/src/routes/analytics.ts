@@ -15,6 +15,7 @@ import { monitoringService } from '../services/monitoringService';
 import { loggingService } from '../services/loggingService';
 import { analyticsStorageService } from '../services/analyticsStorageService';
 import { stringParam } from '../utils/requestValues';
+import { validateJWT, loadUser, requireSignedIn } from '../middleware/auth';
 
 const router = express.Router();
 
@@ -273,7 +274,7 @@ router.get('/projects', async (req: Request, res: Response, next: NextFunction) 
  * GET /api/analytics/users
  * Get user engagement data
  */
-router.get('/users', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/users', validateJWT, loadUser, requireSignedIn, async (req, res, next) => {
   try {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
