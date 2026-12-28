@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
+import { downloadFile } from '@/lib/download';
 import { CurriculumWorkflow, Step14SyllabusInputs } from '@/types/workflow';
 import { toast } from '@/stores/toastStore';
 
@@ -140,26 +141,17 @@ export default function Step14View({ workflow, onComplete, onRefresh }: Props) {
     }
   };
 
-  const handleDownload = () => {
-    // The api client adds an Authorization header from localStorage; for the
-    // export endpoint we let the browser handle the download via a normal
-    // anchor click. Adjust origin via NEXT_PUBLIC_API_URL.
-    const base = process.env.NEXT_PUBLIC_API_URL || '';
-    window.open(`${base}/api/v3/workflow/${workflow._id}/step14/export.docx`, '_blank');
-  };
-
-  const handleDownloadModule = (moduleId: string) => {
-    const base = process.env.NEXT_PUBLIC_API_URL || '';
-    window.open(
-      `${base}/api/v3/workflow/${workflow._id}/step14/module/${moduleId}/export.docx`,
-      '_blank'
+  // Through downloadFile, not a plain link: a link carries no login, and a private course answers
+  // only to its owner's.
+  const download = (path: string, filename: string) =>
+    downloadFile(`/api/v3/workflow/${workflow._id}/step14/${path}`, filename).catch((err) =>
+      toast.error('Download failed', err instanceof Error ? err.message : 'Please try again')
     );
-  };
 
-  const handleDownloadAll = () => {
-    const base = process.env.NEXT_PUBLIC_API_URL || '';
-    window.open(`${base}/api/v3/workflow/${workflow._id}/step14/export-all.zip`, '_blank');
-  };
+  const handleDownload = () => download('export.docx', 'Syllabus.docx');
+  const handleDownloadModule = (moduleId: string) =>
+    download(`module/${moduleId}/export.docx`, `Syllabus-${moduleId}.docx`);
+  const handleDownloadAll = () => download('export-all.zip', 'Syllabus.zip');
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">

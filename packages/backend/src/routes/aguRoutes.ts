@@ -11,6 +11,7 @@
  */
 import { Router, Request, Response } from 'express';
 import { validateJWT, loadUser } from '../middleware/auth';
+import { HIDE_PRIVATE } from '../middleware/privateCourse';
 import { loggingService } from '../services/loggingService';
 import { AGU_CATALOGUE_V1_4, catalogueCourse } from '../agu/catalogue/catalogueV1_4';
 import { AguCourseDraft, IAguCourseDraft } from '../agu/model/AguCourseDraft';
@@ -203,7 +204,7 @@ async function startIfAllowed(
 
 /** Programmes as the pathways need them: title, position, status and publication. */
 async function programmeSummaries() {
-  return CurriculumWorkflow.find({})
+  return CurriculumWorkflow.find(HIDE_PRIVATE)
     .select('projectName step1.programTitle currentStep status publication')
     .lean();
 }

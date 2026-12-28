@@ -1404,6 +1404,11 @@ export interface ICurriculumWorkflow extends Document {
   deletedAt?: Date | null;
   deletedBy?: string;
 
+  /** Only the owner's login may see it, administrators included (middleware/privateCourse). */
+  privateToOwner?: boolean;
+  /** Who added a course finished on another copy (services/finishedCourseImport). */
+  importedBy?: mongoose.Types.ObjectId;
+
   // The institution's assessment rules, as it states them (services/assessmentRules).
   assessmentRules?: AssessmentRules;
   /** Passages each step's knowledge-base search gave the model (services/kbEvidence). */
@@ -1665,6 +1670,9 @@ const CurriculumWorkflowSchema = new Schema<ICurriculumWorkflow>(
 
     deletedAt: { type: Date },
     deletedBy: { type: String },
+
+    privateToOwner: { type: Boolean },
+    importedBy: { type: Schema.Types.ObjectId, ref: 'User' },
 
     publication: { type: Schema.Types.Mixed },
     // The institution's assessment rules, as it states them (services/assessmentRules).
