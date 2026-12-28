@@ -182,7 +182,6 @@ router.get('/projects/published', async (req: Request, res: Response) => {
 
     const projects = await CurriculumProject.find({ status: 'published' })
       .populate('promptId', 'promptTitle domain level')
-      .populate('smeId', 'name email')
       .sort({ 'stageProgress.stage5.publishedAt': -1 })
       .limit(parseInt(limit as string));
 
@@ -239,9 +238,7 @@ router.get('/projects', validateJWT, loadUser, async (req: Request, res: Respons
  */
 router.get('/projects/:id', async (req: Request, res: Response) => {
   try {
-    const project = await CurriculumProject.findById(req.params.id)
-      .populate('promptId')
-      .populate('smeId', 'name email');
+    const project = await CurriculumProject.findById(req.params.id).populate('promptId');
 
     if (!project) {
       return res.status(404).json({

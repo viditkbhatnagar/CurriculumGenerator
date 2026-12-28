@@ -176,7 +176,7 @@ class PromptLibraryService {
 
       const prompts = await CoursePrompt.find(query)
         .sort({ usageCount: -1, createdAt: -1 })
-        .populate('createdBy', 'email profile')
+        .populate('createdBy', 'profile')
         .populate('variantOf', 'promptTitle courseCode')
         .populate('relatedCourses', 'promptTitle courseCode')
         .lean();
@@ -199,7 +199,7 @@ class PromptLibraryService {
   async getPromptById(promptId: string): Promise<ICoursePrompt | null> {
     try {
       const prompt = await CoursePrompt.findById(promptId)
-        .populate('createdBy', 'email profile')
+        .populate('createdBy', 'profile')
         .populate('variantOf', 'promptTitle courseCode')
         .populate('relatedCourses', 'promptTitle courseCode')
         .lean();
